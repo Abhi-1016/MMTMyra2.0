@@ -2356,6 +2356,7 @@ class TripStore {
   }
 
   toggleHotelSelection(hotelId) {
+    if (!Array.isArray(this.state.selectedHotelIds)) this.state.selectedHotelIds = [];
     const exists = this.state.selectedHotelIds.includes(hotelId);
     if (exists) {
       this.state.selectedHotelIds = this.state.selectedHotelIds.filter(id => id !== hotelId);

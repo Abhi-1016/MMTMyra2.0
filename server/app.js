@@ -129,13 +129,15 @@ function loadOrCreateSecret(file) {
 
 function readJson(req) {
   return new Promise((resolve, reject) => {
-    let size = 0; const chunks = [];
+    let size = 0; let tooLarge = false; const chunks = [];
     req.on('data', c => {
+      if (tooLarge) return;
       size += c.length;
-      if (size > MAX_BODY) { const e = new Error('Payload too large'); e.statusCode = 413; reject(e); req.destroy(); return; }
+      if (size > MAX_BODY) { tooLarge = true; chunks.length = 0; const e = new Error('Payload too large'); e.statusCode = 413; reject(e); return; }
       chunks.push(c);
     });
     req.on('end', () => {
+      if (tooLarge) return;
       try { resolve(chunks.length ? JSON.parse(Buffer.concat(chunks).toString('utf8')) : {}); }
       catch { const e = new Error('Malformed JSON body'); e.statusCode = 400; reject(e); }
     });

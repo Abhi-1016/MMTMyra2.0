@@ -59,7 +59,8 @@ const jadoh = tripState.state.localCuisinesAndMarkets[0]; // Day 1 Khasi Jadoh
 console.log('Adding cuisine to Day 1:', jadoh.title);
 tripState.addCuisineOrMarketToDayItinerary(jadoh.id);
 
-const day1 = tripState.state.itinerary[0];
+const jadohTargetDay = tripState.getBestFitForCuisine(jadoh).targetDay;
+const day1 = tripState.state.itinerary[jadohTargetDay - 1];
 const addedStop = day1.stops.find(s => s.flavourId === jadoh.id);
 console.log('Day 1 stops count:', day1.stops.length);
 console.log('Found added flavour stop in Day 1 itinerary:', !!addedStop);

@@ -26,7 +26,7 @@ console.log('Cuisine stop successfully inserted in itinerary:', !!addedStop, 'at
 tripState.approveItineraryAndProceedToBooking();
 console.log('After approval, subStep is:', tripState.state.itinerarySubStep);
 console.log('Flight options count:', tripState.state.flightOptions.length);
-console.log('Hotel options count:', tripState.state.hotelOptions.length);
+console.log('Hotel options count:', (tripState.state.locationHotelOptions || []).length);
 
 // 5. Select flight & hotel
 tripState.selectFlight('fl-indigo-group');

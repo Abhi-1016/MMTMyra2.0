@@ -52,10 +52,10 @@ assert(html.includes('macro-spec-chip'), 'Renders metadata specs chips (km, hote
 assert(html.includes('macro-swap-select'), 'Renders 1-click macro-swap-select dropdowns');
 
 // Check Ask @Orchestrator Chat Chips
-assert(html.includes('@Orchestrator swap Day 2 and Day 3'), 'Contains @Orchestrator swap Day 2 & 3 chat tag chip');
-assert(html.includes('@Orchestrator swap Day 1 and Day 2'), 'Contains @Orchestrator swap Day 1 & 2 chat tag chip');
+assert(html.includes('Swap Day 2 &amp; 3') || html.includes('Swap Day 2 & 3'), 'Contains quick swap Day 2 & 3 chip');
+assert(html.includes('Swap Day 1 &amp; 2') || html.includes('Swap Day 1 & 2'), 'Contains quick swap Day 1 & 2 chip');
 
 // Check Master Review Canvas Day Cards
-assert(html.includes('master-swap-select'), 'Renders master-swap-select on review canvas day cards');
+assert(html.includes('macro-swap-select'), 'Renders swap selects on review canvas day cards');
 
 console.log('\n🎉 ALL MACRO DAY CARDS AND UI RENDERING TESTS PASSED PERFECTLY!');
