@@ -1,75 +1,24 @@
-// scratch/server.js - Lightweight zero-dependency HTTP server
+// scratch/server.js - Zero-dependency HTTP server for the Group Trip Orchestrator.
+// Serves the static app and the governed agent API (POST /agent, /api/*). Live LLM inference is enabled when
+// LLM_API_KEY is set in the environment or a local .env file (never committed); otherwise the API runs in
+// clearly labelled Simulation Mode.
 import http from 'http';
-import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
+import { loadEnv } from '../server/env.js';
+import { createApp } from '../server/app.js';
+import { createProviderFromEnv } from '../server/llm-provider.js';
 
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
-const rootDir = path.resolve(__dirname, '..');
+const rootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+loadEnv(path.join(rootDir, '.env'));
 
-const PORT = 8080;
+const PORT = Number(process.env.PORT) || 8080;
+let llm = null;
+try { llm = createProviderFromEnv(process.env); } catch (err) { console.error(`⚠️  LLM provider not started: ${err.message}`); }
+const app = createApp({ rootDir, llm, llmInfo: { provider: process.env.LLM_PROVIDER || 'gemini', model: process.env.LLM_MODEL || 'gemini-3.5-flash-lite' } });
 
-const MIME_TYPES = {
-  '.html': 'text/html; charset=utf-8',
-  '.js': 'text/javascript; charset=utf-8',
-  '.mjs': 'text/javascript; charset=utf-8',
-  '.css': 'text/css; charset=utf-8',
-  '.json': 'application/json; charset=utf-8',
-  '.png': 'image/png',
-  '.jpg': 'image/jpeg',
-  '.jpeg': 'image/jpeg',
-  '.gif': 'image/gif',
-  '.svg': 'image/svg+xml',
-  '.ico': 'image/x-icon',
-  '.woff': 'font/woff',
-  '.woff2': 'font/woff2',
-  '.ttf': 'font/ttf',
-  '.webp': 'image/webp'
-};
-
-const server = http.createServer((req, res) => {
-  res.setHeader('Access-Control-Allow-Origin', '*');
-  res.setHeader('Access-Control-Allow-Methods', 'GET, HEAD, OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', '*');
-
-  if (req.method === 'OPTIONS') {
-    res.writeHead(204);
-    res.end();
-    return;
-  }
-
-  let reqPath = req.url.split('?')[0];
-  if (reqPath === '/' || reqPath === '') {
-    reqPath = '/index.html';
-  }
-
-  const safePath = path.normalize(reqPath).replace(/^(\.\.[\/\\])+/, '');
-  const filePath = path.join(rootDir, safePath);
-
-  fs.stat(filePath, (err, stats) => {
-    if (err || !stats.isFile()) {
-      res.writeHead(404, { 'Content-Type': 'text/plain' });
-      res.end(`404 Not Found: ${reqPath}`);
-      return;
-    }
-
-    const ext = path.extname(filePath).toLowerCase();
-    const contentType = MIME_TYPES[ext] || 'application/octet-stream';
-
-    res.writeHead(200, {
-      'Content-Type': contentType,
-      'Content-Length': stats.size,
-      'Cache-Control': 'no-cache'
-    });
-
-    const stream = fs.createReadStream(filePath);
-    stream.pipe(res);
-  });
-});
-
-server.listen(PORT, '0.0.0.0', () => {
-  console.log(`🚀 RMDP Web Server running at:`);
+http.createServer((req, res) => { app.handle(req, res); }).listen(PORT, '0.0.0.0', () => {
+  console.log('🚀 Group Trip Orchestrator server running at:');
   console.log(`   Local:   http://localhost:${PORT}/index.html`);
-  console.log(`   Network: http://127.0.0.1:${PORT}/index.html`);
+  console.log(`   Mode:    ${llm ? `LIVE LLM (${process.env.LLM_PROVIDER || 'gemini'} / ${process.env.LLM_MODEL || 'gemini-3.5-flash-lite'})` : 'Simulation Mode — Live LLM inference unavailable'}`);
 });
