@@ -1,4 +1,4 @@
-// js/state.js - Reactive State Manager for Myra 2.0 Customer Journey
+// js/state.js - Reactive State Manager for Group Trip Orchestrator Customer Journey
 
 import { TRIP_METADATA, MEMBERS, JOURNEY_STAGES, SCORING_FACTORS, ITINERARY_DAYS, CHAT_MESSAGES, BOOKING_PIPELINE, DISRUPTION_SCENARIO } from './data.js';
 
@@ -173,7 +173,7 @@ class StateStore {
     this.notify("CHAT_UPDATED", { message: newMsg });
 
     // AI automated intervention logic:
-    // If tagged @Myra or mentions budget / conflict / lock
+    // If tagged @Orchestrator or mentions budget / conflict / lock
     if (text.toLowerCase().includes("@myra") || text.toLowerCase().includes("budget") || text.toLowerCase().includes("conflict") || text.toLowerCase().includes("recommend")) {
       setTimeout(() => {
         let aiResponseText = "";
@@ -196,7 +196,7 @@ class StateStore {
 
         const aiMsg = {
           id: `m-${Date.now()}`,
-          sender: "Myra AI",
+          sender: "Group Trip Orchestrator",
           senderRole: "Assistant",
           isAI: true,
           text: aiResponseText,

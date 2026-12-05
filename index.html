@@ -3,30 +3,40 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>MakeMyTrip — Group Travel with Myra 2.0 (Conversational Itinerary OS)</title>
-  <meta name="description" content="MakeMyTrip official group travel platform powered by Myra 2.0. Full-screen conversational itinerary builder and agentic booking operating system." />
+  <title>Group Trip Orchestrator — Multi-Agent Collaborative Travel Planner</title>
+  <meta name="description" content="Group Trip Orchestrator: governed multi-agent collaborative group travel planning proof of concept with human-in-the-loop approvals, deterministic policy guardrails, and live LLM orchestration." />
   <link rel="stylesheet" href="css/mmt-theme.css" />
 </head>
 <body>
 
+  <!-- Persistent Synthetic Data & Mode Transparency Banner (Section 11) -->
+  <div id="gto-transparency-banner" style="position: sticky; top: 0; z-index: 1200; background: #0f172a; color: #e2e8f0; font-size: 11.5px; padding: 6px 16px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; border-bottom: 1px solid #334155;">
+    <div>
+      <strong>Academic Proof of Concept:</strong> Simulated travel inventory, bookings and payments. Live AI reasoning is used in enabled agent workflows. No real financial transactions are executed.
+    </div>
+    <div id="gto-mode-indicator" style="font-weight: 800; padding: 2px 10px; border-radius: 999px; background: #1e293b; color: #fbbf24; border: 1px solid #475569;">
+      Simulation Mode — Checking backend status...
+    </div>
+  </div>
+
   <!-- Device Shell (Responsive Desktop Web or Native Mobile App Frame) -->
   <div class="device-viewport-wrapper" id="device-wrapper">
 
-    <!-- 1. MakeMyTrip Authentic Dark Navy Header -->
+    <!-- 1. Global Dark Navy Header -->
     <header class="mmt-global-header">
       <div class="mmt-header-container">
         <!-- Brand Logo -->
         <div class="mmt-brand-logo" id="btn-brand-logo">
           <div class="mmt-logo-text">
-            <span class="make">make</span><span class="my">my</span><span class="trip">trip</span>
+            <span class="make">group</span><span class="my">trip</span><span class="trip">orchestrator</span>
           </div>
-          <span class="mmt-myra-badge">MYRA 2.0</span>
+          <span class="mmt-myra-badge">MULTI-AGENT POC</span>
         </div>
 
         <!-- Header Utilities -->
         <div class="mmt-header-utilities">
-          <!-- 27-Stage Journey Spec & HITL Guide Modal Trigger -->
-          <button class="btn-spec-guide" id="btn-open-spec-modal" title="View official 27-Stage Journey Specification & Loopholes">
+          <!-- Governance & Spec Modal Trigger -->
+          <button class="btn-spec-guide" id="btn-open-spec-modal" title="View 27-Stage Journey Specification & Governance Decision Rights">
             <span>📋</span> Journey Spec & HITL
           </button>
 
@@ -42,7 +52,7 @@
           </div>
 
           <!-- Desktop vs Mobile App Mode Switcher -->
-          <button class="device-toggle-btn" id="btn-device-toggle" title="Switch between MMT Desktop Website and MMT Mobile App">
+          <button class="device-toggle-btn" id="btn-device-toggle" title="Switch between Desktop Website and Mobile App View">
             <span id="device-mode-icon">📱</span>
             <span id="device-mode-text">Mobile App View</span>
           </button>
@@ -50,8 +60,7 @@
       </div>
     </header>
 
-    <!-- 2. MakeMyTrip Iconic Service Navigation Bar -->
-    <!-- Requirement 1: Only Group Trips is clickable and named 'Group Trips' -->
+    <!-- 2. Service Navigation Bar -->
     <nav class="mmt-services-bar">
       <div class="mmt-services-container">
         <div class="mmt-service-item">
@@ -83,21 +92,19 @@
           <span class="service-label">Cabs</span>
         </div>
         <!-- ONLY CLICKABLE ITEM -->
-        <a class="mmt-service-item is-clickable active" id="nav-item-grouptrips" title="Plan Collaborative Group Travel with Myra">
+        <a class="mmt-service-item is-clickable active" id="nav-item-grouptrips" title="Plan Collaborative Group Travel with Group Trip Orchestrator">
           <span class="service-icon">👥</span>
           <span class="service-label">Group Trips</span>
         </a>
       </div>
     </nav>
 
-    <!-- Requirement 2: Top progress bar removed! Flow is intuitive inside search and Myra chat. -->
-
     <!-- 3. Dynamic Main View Area (Search Widget & Home Content) -->
     <main id="mmt-view-root">
       <!-- Injected by JavaScript -->
     </main>
 
-    <!-- 4. Full-Screen Myra Chat Workspace Mount Point (Requirement 7) -->
+    <!-- 4. Full-Screen Orchestrator Workspace Mount Point -->
     <div id="mmt-fullscreen-chat-root"></div>
 
     <!-- 5. Spec & HITL Modal Mount Point -->

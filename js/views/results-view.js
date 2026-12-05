@@ -1,4 +1,4 @@
-// js/views/results-view.js - MMT Flight & Stay Search Results with Myra Group Scoring (Stages 7-11 & Section 7)
+// js/views/results-view.js - Flight & Stay Search Results with Group Trip Orchestrator Group Scoring (Stages 7-11 & Section 7)
 
 import { mmtState } from '../mmt-state.js';
 
@@ -13,19 +13,19 @@ export function renderResultsView(container) {
       <div class="results-top-banner">
         <div>
           <span style="font-size: 11px; color: #7e7e7e; text-transform: uppercase; font-weight: 700;">
-            MMT Flight & Hotel Search • Meghalaya Group Escape
+            Flight & Hotel Search • Meghalaya Group Escape
           </span>
           <h2 class="results-title">Bengaluru (BLR) ➔ Guwahati (GAU) • 16 Oct 2026</h2>
         </div>
         <div class="results-sort-bar">
           <span style="color: #777;">Sort By:</span>
-          <strong>Myra Group Fit (Recommended) ▼</strong>
+          <strong>Group Trip Orchestrator Group Fit (Recommended) ▼</strong>
         </div>
       </div>
 
       <!-- Main Layout: Filters Sidebar + Results Stream -->
       <div class="results-layout-grid" style="margin-top: 20px;">
-        <!-- Left Sidebar: Authentic MMT Filters + Myra Scoring Config -->
+        <!-- Left Sidebar: Authentic Group Trip Orchestrator Filters + Group Trip Orchestrator Scoring Config -->
         <aside class="mmt-filters-sidebar">
           <h3 class="filter-heading">Filters & Constraints</h3>
 
@@ -104,7 +104,7 @@ export function renderResultsView(container) {
             <div class="mmt-flight-card ${fl.isRecommended ? 'is-recommended' : ''}">
               ${fl.isRecommended ? `
                 <div class="card-top-tag">
-                  <span>👑 #1 Recommended by Myra AI</span>
+                  <span>👑 #1 Recommended by Group Trip Orchestrator</span>
                   <span>• 4 Seats Available at ₹${fl.price.toLocaleString()}</span>
                 </div>
               ` : ''}
@@ -148,7 +148,7 @@ export function renderResultsView(container) {
                 </div>
               </div>
 
-              <!-- Myra Group Fit Explainability Footer -->
+              <!-- Group Trip Orchestrator Group Fit Explainability Footer -->
               <div class="myra-fit-card-footer">
                 <div style="display: flex; align-items: center; gap: 8px;">
                   <span class="fit-score-pill ${fl.groupFitScore < 50 ? 'score-alert' : ''}">
@@ -189,7 +189,7 @@ export function renderResultsView(container) {
                 </div>
 
                 <div style="margin-top: 10px; font-size: 11.5px; color: #2d5885; background: #eef6ff; padding: 6px 10px; border-radius: 4px;">
-                  <strong>Myra 2.0 Fit (${h.groupFitScore}%):</strong> ${h.fitHighlights.join(' • ')}
+                  <strong>Group Trip Orchestrator Fit (${h.groupFitScore}%):</strong> ${h.fitHighlights.join(' • ')}
                 </div>
               </div>
 

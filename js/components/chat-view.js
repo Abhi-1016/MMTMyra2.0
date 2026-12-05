@@ -13,12 +13,12 @@ export function renderChatView(container) {
         <div class="chat-group-info">
           <div class="chat-group-avatar">
             <span class="group-initials">MG</span>
-            <span class="ai-status-indicator pulse-green" title="Myra AI: Passive Listener"></span>
+            <span class="ai-status-indicator pulse-green" title="Group Trip Orchestrator: Passive Listener"></span>
           </div>
           <div>
             <h3 class="chat-group-name">Meghalaya Monsoon Squad 🌦️</h3>
             <div class="chat-substatus">
-              <span class="status-passive">🤖 Myra AI: Passive Mode (Level 0)</span>
+              <span class="status-passive">🤖 Group Trip Orchestrator: Passive Mode (Level 0)</span>
               <span class="divider-dot">•</span>
               <span class="member-count">4 Members active</span>
             </div>
@@ -56,7 +56,7 @@ export function renderChatView(container) {
 
               ${m.card ? `
                 <div class="chat-interactive-card">
-                  <div class="card-tag">🤖 Myra Verified Suggestion</div>
+                  <div class="card-tag">🤖 Group Trip Orchestrator Verified Suggestion</div>
                   <h4 class="card-item-title">${m.card.title}</h4>
                   <div class="card-item-details">
                     <span class="card-price">${m.card.price}</span>
@@ -81,7 +81,7 @@ export function renderChatView(container) {
           type="text" 
           id="chat-text-input" 
           class="chat-text-input" 
-          placeholder="Message group or tag @Myra for flight/stay/itinerary help..." 
+          placeholder="Message group or tag @Orchestrator for flight/stay/itinerary help..." 
           autocomplete="off"
         />
         <button type="submit" class="chat-send-btn" id="btn-chat-send" aria-label="Send message">

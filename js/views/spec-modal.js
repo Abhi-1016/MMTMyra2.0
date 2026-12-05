@@ -2,6 +2,8 @@
 
 import { mmtState } from '../mmt-state.js';
 import { JOURNEY_STAGES, PERMISSION_LEVELS } from '../data.js';
+import { AGENT_SPECS } from '../agents/agent-specs.js';
+import { POLICY_CONFIG } from '../governance/policy-config.js';
 
 export function renderSpecModal(container) {
   const isOpen = mmtState.state.isSpecModalOpen;
@@ -19,7 +21,7 @@ export function renderSpecModal(container) {
             <span style="font-size: 22px;">📋</span>
             <div>
               <h3 style="font-size: 16px; font-weight: 800; color: #fff;">
-                MakeMyTrip Myra 2.0 Customer Journey Specification
+                Group Trip Orchestrator Customer Journey Specification
               </h3>
               <span style="font-size: 11px; color: #a4c2e6;">
                 Architecture, 27 Journey Stages, Loopholes & HITL Principles
@@ -30,6 +32,26 @@ export function renderSpecModal(container) {
         </div>
 
         <div class="spec-modal-body">
+          <!-- 7-Agent Architecture & Decision Rights -->
+          <div style="background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 8px; padding: 14px; margin-bottom: 16px;">
+            <h4 style="font-size: 14px; font-weight: 800; color: #0a223d; margin-bottom: 8px;">
+              Seven-Agent Architecture & Decision Rights (LLM proposes • Rules verify • Humans approve • System executes)
+            </h4>
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 8px; font-size: 11px; margin-bottom: 10px;">
+              ${Object.values(AGENT_SPECS).map(a => `
+                <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 6px; padding: 8px;">
+                  <div style="font-weight: 800; color: #0f172a;">${a.name}</div>
+                  <div style="color: #0369a1; font-weight: 700; font-size: 10px;">${a.executionMode}</div>
+                  <div style="color: #475569; margin-top: 3px;">${a.decisionRights}</div>
+                </div>
+              `).join('')}
+            </div>
+            <div style="font-size: 11px; color: #334155;">
+              <strong>Decision Rights Matrix:</strong>
+              ${POLICY_CONFIG.decisionRights.map(r => `<span style="display:inline-block; background:#e2e8f0; padding:2px 6px; border-radius:4px; margin:2px 4px 2px 0;"><strong>${r.decision}:</strong> ${r.agent} → <em>${r.humanAuthority}</em></span>`).join('')}
+            </div>
+          </div>
+
           <!-- 6-Level HITL Permission Framework (Section 6) -->
           <div style="background: #f0f7ff; border: 1px solid #c2e0ff; border-radius: 8px; padding: 14px; margin-bottom: 20px;">
             <h4 style="font-size: 14px; font-weight: 800; color: #003e6b; margin-bottom: 8px;">

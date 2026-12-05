@@ -1,4 +1,4 @@
-// js/views/payment-view.js - MMT Progressive Mandate Payment Gateway (Stages 19-20 & Section 9)
+// js/views/payment-view.js - Group Trip Orchestrator Progressive Mandate Payment Gateway (Stages 19-20 & Section 9)
 
 import { mmtState } from '../mmt-state.js';
 
@@ -18,7 +18,7 @@ export function renderPaymentView(container) {
 
       <!-- Progressive Mandate Explainer -->
       <div style="background: #e6f7ec; border-left: 4px solid #1ab64f; border-radius: 4px; padding: 14px 18px; margin-bottom: 20px; font-size: 13px; color: #008542;">
-        <strong>Section 9 Safeguard — Individual Authorisations:</strong> MMT does not hold pooled customer money in an informal account. Each member signs an individual UPI/Card mandate. Funds are progressively captured strictly as each booking component is successfully confirmed.
+        <strong>Section 9 Safeguard — Individual Authorisations:</strong> Group Trip Orchestrator does not hold pooled customer money in an informal account. Each member signs an individual UPI/Card mandate. Funds are progressively captured strictly as each booking component is successfully confirmed.
       </div>
 
       <div class="review-booking-container">
