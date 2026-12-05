@@ -36,14 +36,15 @@ const accounts = mmtState.state.grantexAccounts;
 console.log('Total member vaults:', accounts.length);
 accounts.forEach(a => {
   console.log(`- ${a.memberName}: Deposit ₹${a.initialDeposit}, Balance ₹${a.balance}, Token: ${a.grantexToken}, Status: ${a.grantStatus}`);
-  if (!a.grantexToken.startsWith('grntx_pinelabs_')) throw new Error(`Invalid token format for ${a.memberName}`);
+  if (!a.grantexToken.startsWith('gw_sim_')) throw new Error(`Invalid token format for ${a.memberName}`);
 });
 
 // Authorize individual member
 mmtState.authorizeGrantexDeposit('user-1');
 console.log('After Kabir deposit, Kabir status:', mmtState.state.grantexAccounts.find(a => a.memberId === 'user-1').grantStatus);
 
-// Authorize all members
+// Each member individually authorizes their own Group Wallet deposit (Decision Rights)
+mmtState.state.members.forEach(m => mmtState.depositMemberGrantexContribution(m.id, null, m.id));
 mmtState.authorizeAllGrantexAccounts();
 const allAuthorized = mmtState.state.grantexAccounts.every(a => a.grantStatus === 'authorized');
 console.log('All members authorized?:', allAuthorized);

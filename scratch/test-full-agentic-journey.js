@@ -51,9 +51,10 @@ mmtState.approveItineraryAndProceedToBooking();
 assert(mmtState.state.itinerarySubStep === 'grantex_accounts', "Advanced to Step 5: grantex_accounts");
 assert(mmtState.state.maxUnlockedSubStep >= 5, "Step 5 unlocked");
 
-// Authorize Grantex Vaults
+// Each member individually approves their own Group Wallet share (Decision Rights)
+mmtState.state.members.forEach(m => mmtState.depositMemberGrantexContribution(m.id, null, m.id));
 mmtState.authorizeAllGrantexAccounts();
-assert(mmtState.state.grantexAccounts.every(a => a.grantStatus === 'authorized'), "All 4 members authorized Pine Labs Grantex vaults");
+assert(mmtState.state.grantexAccounts.every(a => a.grantStatus === 'authorized'), "All 4 members individually authorized Group Wallet vaults");
 const initialDeposit = mmtState.state.grantexAccounts[0].initialDeposit;
 assert(initialDeposit === 22000, "Initial member vault deposit is ₹22,000");
 
@@ -74,10 +75,12 @@ assert(mmtState.state.originAirport === 'DEL', "Origin airport set to DEL");
 mmtState.castFlightVote('user_kabir', 'flight_indigo_noon');
 assert(mmtState.state.flightVotes['user_kabir'] === 'flight_indigo_noon', "Kabir voted for flight_indigo_noon");
 
-// Execute Autonomous Flight Booking via Grantex
+// Re-confirm individual payment shares after transit mode change (Approval Invalidation Rule)
+mmtState.state.members.forEach(m => mmtState.depositMemberGrantexContribution(m.id, null, m.id));
+// Execute Autonomous Flight Booking via Group Wallet
 mmtState.executeAgenticFlightBooking();
 assert(mmtState.state.isFlightBooked === true, "Flight booked successfully");
-assert(typeof mmtState.state.flightBookingPnr === 'string' && mmtState.state.flightBookingPnr.startsWith('MMT-6E-'), "Flight PNR generated");
+assert(typeof mmtState.state.flightBookingPnr === 'string' && mmtState.state.flightBookingPnr.startsWith('GTO-6E-'), "Flight PNR generated");
 assert(mmtState.state.grantexAccounts[0].spent === 8900, "Grantex vault debited ₹8,900 for flight");
 assert(mmtState.state.grantexAccounts[0].balance === 13100, "Grantex vault balance is ₹13,100");
 assert(mmtState.state.itinerarySubStep === 'hotels_booking', "Auto-advanced to Step 7: hotels_booking");
@@ -121,7 +124,7 @@ assert(mmtState.state.selectedCabId === 'cab-innova-crysta', "Switched back to I
 // Execute Grantex Booking for Sightseeing Cab
 mmtState.executeAgenticCabBooking();
 assert(mmtState.state.isCabBooked === true, "Sightseeing cab booked");
-assert(typeof mmtState.state.cabBookingPnr === 'string' && mmtState.state.cabBookingPnr.startsWith('MMT-CAB-'), "Cab booking PNR generated");
+assert(typeof mmtState.state.cabBookingPnr === 'string' && mmtState.state.cabBookingPnr.startsWith('GTO-CAB-'), "Cab booking PNR generated");
 assert(mmtState.state.itinerarySubStep === 'activities_prebook', "Auto-advanced to Step 9: activities_prebook");
 assert(mmtState.state.maxUnlockedSubStep >= 9, "Step 9 unlocked");
 const cabCost = 3200; // Innova Crysta costPerPerson
@@ -139,7 +142,7 @@ assert(mmtState.state.selectedPrebookActivityIds.length === 3, "Toggled back on 
 // Execute Pre-Booking via Grantex
 mmtState.executeAgenticActivityPrebooking();
 assert(mmtState.state.isActivitiesPrebooked === true, "Activity passes pre-booked");
-assert(typeof mmtState.state.activitiesPnr === 'string' && mmtState.state.activitiesPnr.startsWith('MMT-ACT-'), "Activity passes PNR generated");
+assert(typeof mmtState.state.activitiesPnr === 'string' && mmtState.state.activitiesPnr.startsWith('GTO-ACT-'), "Activity passes PNR generated");
 
 const finalSpent = mmtState.state.grantexAccounts[0].spent;
 const finalBalance = mmtState.state.grantexAccounts[0].balance;
@@ -152,6 +155,7 @@ freshState.advanceFromMacroOverview();
 freshState.synthesizeDayItinerary(2);
 freshState.advanceFromScheduleToCuisines();
 freshState.approveItineraryAndProceedToBooking();
+freshState.state.members.forEach(m => freshState.depositMemberGrantexContribution(m.id, null, m.id));
 freshState.authorizeAllGrantexAccounts();
 freshState.advanceFromGrantexToFlights();
 
