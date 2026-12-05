@@ -53,8 +53,8 @@ function rid() { return `corr-${Math.random().toString(36).slice(2, 10)}`; }
 
 export class Orchestrator {
   // llm: async ({agent, task, system, user, schema, correlationId}) => {ok, text, provider, model, usage, error, errorType}
-  constructor({ engine, llm = null, logInteraction = null }) {
-    this.engine = engine; this.llm = llm; this.logInteraction = logInteraction;
+  constructor({ engine, llm = null, logInteraction = null, retryDelayMs = 1200 }) {
+    this.engine = engine; this.llm = llm; this.logInteraction = logInteraction; this.retryDelayMs = retryDelayMs;
   }
 
   get liveEnabled() { return !!this.llm; }
@@ -150,6 +150,8 @@ export class Orchestrator {
         e.state.counters.llmFailures += 1;
         e.audit('LLM_FAILURE', { agent, task, errorType: res.errorType, error: res.error, correlationId }, agent, 'error');
         this.logInteraction?.({ ...log, validation: 'not-run', error: res.error, errorType: res.errorType });
+        const transient = ['rate-limit', 'timeout', 'network-error'].includes(res.errorType) || /HTTP 5\d\d/.test(res.error || '');
+        if (transient && attempt < POLICY.llmMaxRetries) { await new Promise(r => setTimeout(r, this.retryDelayMs)); continue; }
         return { ok: false, reason: res.errorType || 'provider-error', error: res.error };
       }
       const parsed = parseJsonStrict(res.text);
@@ -190,7 +192,7 @@ export class Orchestrator {
     if (llm.ok) { proposal = llm.value; source = SOURCE.LLM; provider = `${llm.provider}/${llm.model}`; }
     else {
       source = SOURCE.FALLBACK;
-      proposal = this.deterministicDates(travellers, windows);
+      proposal = this.deterministicDates(travellers, windows, llm.error || llm.reason);
       proposal.fallbackReason = llm.reason;
     }
     proposal.alternatives = (proposal.alternatives || []).filter(a => /^\d{4}-\d{2}-\d{2}$/.test(a.startDate) && /^\d{4}-\d{2}-\d{2}$/.test(a.endDate));
@@ -203,7 +205,7 @@ export class Orchestrator {
     return { ok: true, proposalId: p.id, source, proposal: p };
   }
 
-  deterministicDates(travellers, windows) {
+  deterministicDates(travellers, windows, reason = 'live LLM unavailable') {
     const e = this.engine;
     const flights = e.catalog.flights.filter(f => !R.flightHardConstraintViolations(f, travellers).length).sort((a, b) => a.farePerPersonPaise - b.farePerPersonPaise);
     if (!windows.length) {
@@ -217,7 +219,7 @@ export class Orchestrator {
       proposedStartDate: best.startDate, proposedEndDate: best.endDate, tripDurationDays: best.days, recommendedFlightId: flights[0]?.id || '',
       alternatives: windows.filter(w => w !== best).slice(0, 3).map(w => ({ startDate: w.startDate, endDate: w.endDate, note: `${w.days}-day window` })),
       conflicts: [], affectedTravellerIds: [], tradeOffs: ['Deterministic fallback picks the longest all-available window and cheapest constraint-safe flight'],
-      justification: `FALLBACK (no live LLM): longest window where all ${travellers.length} travellers are available; ${flights[0]?.airline || 'no flight'} respects departure constraints.`,
+      justification: `FALLBACK (${reason}): longest window where all ${travellers.length} travellers are available; ${flights[0]?.airline || 'no flight'} respects departure constraints.`,
       requiredApprovals: ['Trip Admin']
     };
   }

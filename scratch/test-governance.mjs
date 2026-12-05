@@ -12,7 +12,7 @@ function check(id, name, cond, detail = '') {
   else { failed++; results.push(`FAIL ${id} ${name} ${detail}`); console.log(`  ✗ [${id}] ${name} ${detail}`); }
 }
 let t0 = Date.parse('2026-12-05T09:00:00Z');
-const mk = (llm = null) => { const engine = new GovernanceEngine({ clock: () => t0 }); const orch = new Orchestrator({ engine, llm }); return { engine, orch }; };
+const mk = (llm = null) => { const engine = new GovernanceEngine({ clock: () => t0 }); const orch = new Orchestrator({ engine, llm, retryDelayMs: 10 }); return { engine, orch }; };
 const proposals = (e, type) => Object.values(e.state.proposals).filter(p => p.type === type);
 const goodDates = (o = {}) => ({ proposedStartDate: '2026-10-16', proposedEndDate: '2026-10-19', tripDurationDays: 4, recommendedFlightId: 'fl-del-indigo-best', alternatives: [], conflicts: [], affectedTravellerIds: [], tradeOffs: ['t'], justification: 'Fits all supplied availability.', requiredApprovals: ['Trip Admin'], ...o });
 const catalog = buildCatalog();
@@ -180,6 +180,11 @@ console.log('\n10. API failure');
   check(10.2, 'Failure audited with outcome=error', engine.state.audit.some(a => a.type === 'LLM_FAILURE' && a.outcome === 'error'));
   const rl = createFixtureProvider(() => ({ ok: false, errorType: 'rate_limit', error: 'HTTP 429' }));
   const z = mk(rl); await z.orch.dispatch('user-1', 'SYNTHESIZE_DATES');
+  let n503 = 0;
+  const flaky = createFixtureProvider(() => (++n503 === 1 ? { ok: false, errorType: 'provider-error', error: 'Provider HTTP 503' } : goodDates()));
+  const f = mk(flaky); await f.orch.dispatch('user-1', 'SYNTHESIZE_DATES');
+  check(10.4, 'Transient HTTP 503 retried once, then live result accepted', n503 === 2 && proposals(f.engine, 'travel_dates').pop().source === 'live-llm');
+  check(10.5, 'Fallback justification states the real failure reason', /Timed out/.test(p.payload.justification), p.payload.justification);
   check(10.3, 'Rate limit → fallback', proposals(z.engine, 'travel_dates').pop().source === 'fallback-simulation');
 }
 
