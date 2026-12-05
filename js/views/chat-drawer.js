@@ -1,4 +1,4 @@
-// js/views/chat-drawer.js - Docked WhatsApp-style MakeMyTrip Group Chat & Ambient AI (Stage 10)
+// js/views/chat-drawer.js - Docked WhatsApp-style Group Trip Orchestrator Group Chat & Ambient AI (Stage 10)
 
 import { mmtState } from '../mmt-state.js';
 
@@ -23,7 +23,7 @@ export function renderChatDrawer(container) {
           </div>
           <div>
             <div class="drawer-title">Meghalaya Squad (4)</div>
-            <div class="drawer-sub">🤖 Myra AI: Passive Listener (Level 0)</div>
+            <div class="drawer-sub">🤖 Group Trip Orchestrator: Passive Listener (Level 0)</div>
           </div>
         </div>
         <button class="btn-close-drawer" id="btn-close-chat-drawer">&times;</button>
@@ -63,7 +63,7 @@ export function renderChatDrawer(container) {
         <input 
           type="text" 
           id="drawer-chat-input" 
-          placeholder="Message or tag @Myra for flight/food..." 
+          placeholder="Message or tag @Orchestrator for flight/food..." 
           autocomplete="off" 
         />
         <button type="submit" aria-label="Send">➔</button>

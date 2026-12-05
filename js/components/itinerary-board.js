@@ -39,7 +39,7 @@ export function renderItineraryBoard(container) {
         <div class="backtracking-callout">
           <div class="callout-icon">✨</div>
           <div class="callout-text">
-            <strong>Myra Itinerary Agent Optimization:</strong> Reordered Nohkalikai Waterfalls before Mawsmai Caves on Day 2. Eliminates hill backtracking, syncs with daylight photography windows, and places lunch at Orange Roots (pure veg) along the transit path.
+            <strong>Group Trip Orchestrator Itinerary Agent Optimization:</strong> Reordered Nohkalikai Waterfalls before Mawsmai Caves on Day 2. Eliminates hill backtracking, syncs with daylight photography windows, and places lunch at Orange Roots (pure veg) along the transit path.
           </div>
         </div>
       ` : ''}

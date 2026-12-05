@@ -59,9 +59,10 @@ const jadoh = mmtState.state.localCuisinesAndMarkets[0]; // Day 1 Khasi Jadoh
 console.log('Adding cuisine to Day 1:', jadoh.title);
 mmtState.addCuisineOrMarketToDayItinerary(jadoh.id);
 
-const day1 = mmtState.state.itinerary[0];
+const bestFit1 = mmtState.getBestFitForCuisine(jadoh);
+const day1 = mmtState.state.itinerary[bestFit1.targetDay - 1];
 const addedStop = day1.stops.find(s => s.flavourId === jadoh.id);
-console.log('Day 1 stops count:', day1.stops.length);
+console.log(`Day ${bestFit1.targetDay} stops count:`, day1.stops.length);
 console.log('Found added flavour stop in Day 1 itinerary:', !!addedStop);
 console.log('Time slot assigned:', addedStop?.time);
 console.log('Stop title:', addedStop?.title);
@@ -70,7 +71,8 @@ if (!addedStop) throw new Error('Cuisine stop was not added to itinerary!');
 const tea = mmtState.state.localCuisinesAndMarkets[5]; // Day 2 High-Tea (flavour-6)
 console.log('Adding high-tea to Day 2:', tea.title);
 mmtState.addCuisineOrMarketToDayItinerary(tea.id);
-const day2 = mmtState.state.itinerary[1];
+const bestFit2 = mmtState.getBestFitForCuisine(tea);
+const day2 = mmtState.state.itinerary[bestFit2.targetDay - 1];
 const addedTeaStop = day2.stops.find(s => s.flavourId === tea.id);
 console.log('Found added tea stop in Day 2 itinerary:', !!addedTeaStop);
 if (!addedTeaStop) throw new Error('Tea stop was not added to Day 2 itinerary!');

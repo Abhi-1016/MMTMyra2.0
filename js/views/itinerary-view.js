@@ -1,4 +1,4 @@
-// js/views/itinerary-view.js - MMT Holiday Package Day-Wise Itinerary & Route Optimization (Stages 12-15)
+// js/views/itinerary-view.js - Group Trip Orchestrator Holiday Package Day-Wise Itinerary & Route Optimization (Stages 12-15)
 
 import { mmtState } from '../mmt-state.js';
 
@@ -12,7 +12,7 @@ export function renderItineraryView(container) {
       <div style="background: #ffffff; border: 1px solid #e7e7e7; border-radius: 8px; padding: 16px 20px; margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px;">
         <div>
           <span style="font-size: 11px; font-weight: 700; color: #7e7e7e; text-transform: uppercase;">
-            MakeMyTrip Holiday Packages • Myra 2.0 Collaborative Planner
+            Group Trip Orchestrator Holiday Packages • Group Trip Orchestrator Collaborative Planner
           </span>
           <h2 style="font-size: 20px; font-weight: 800; color: #0a223d;">
             Meghalaya 4-Day Group Route & Experiences
@@ -41,7 +41,7 @@ export function renderItineraryView(container) {
       <!-- Anti-Backtracking Callout Banner -->
       ${isOptimized ? `
         <div style="background: #e6f7ec; border-left: 4px solid #1ab64f; border-radius: 4px; padding: 12px 18px; margin-bottom: 20px; font-size: 13px; color: #008542;">
-          <strong>Stage 13 — Avoided Backtracking:</strong> Myra re-sequenced Day 2's stops so the group visits Nohkalikai Falls during peak daylight visibility before descending to Mawsmai Caves, placing pure-veg lunch at Orange Roots directly en route.
+          <strong>Stage 13 — Avoided Backtracking:</strong> Group Trip Orchestrator re-sequenced Day 2's stops so the group visits Nohkalikai Falls during peak daylight visibility before descending to Mawsmai Caves, placing pure-veg lunch at Orange Roots directly en route.
         </div>
       ` : ''}
 

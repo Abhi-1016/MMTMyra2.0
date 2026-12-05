@@ -33,10 +33,10 @@ export function renderPrefsDrawer(container) {
         <!-- Stage 4: Consent & Identity -->
         <div style="border: 1px solid #e7e7e7; border-radius: 8px; padding: 14px;">
           <div style="font-size: 13px; font-weight: 800; margin-bottom: 6px; color: #0a223d;">
-            Stage 4 — MMT Booking History Consent
+            Stage 4 — Booking History Consent
           </div>
           <p style="font-size: 11.5px; color: #666; margin-bottom: 10px;">
-            Raw past bookings are <strong>never</strong> shared with friends. Myra only extracts aggregate preferences (e.g. non-smoking rooms, window seats).
+            Raw past bookings are <strong>never</strong> shared with friends. Group Trip Orchestrator only extracts aggregate preferences (e.g. non-smoking rooms, window seats).
           </p>
           <label style="display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 700; cursor: pointer;">
             <input type="checkbox" checked />

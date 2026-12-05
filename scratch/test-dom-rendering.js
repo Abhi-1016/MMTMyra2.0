@@ -99,7 +99,7 @@ mmtState.setPreviewViewMode('trip_locker');
 container = createMockContainer();
 renderFullscreenChat(container);
 assert(container.innerHTML.includes('Central Group Travel Repository & Locker'), 'Group Locker rendered');
-assert(container.innerHTML.includes('Pine Labs Grantex Escrow Settlement Ledger'), 'Grantex Settlement Ledger rendered');
+assert(container.innerHTML.includes('Group Wallet'), 'Group Wallet Settlement Ledger rendered');
 assert(container.innerHTML.includes('id="btn-download-itinerary-pdf-locker"'), 'PDF export button rendered inside Locker');
 assert(!container.innerHTML.includes('undefined'), 'No undefined text in Group Locker canvas');
 

@@ -1104,7 +1104,7 @@ body {
    ========================================================================== */
 .myra-split-workspace-page {
   position: fixed;
-  top: 0;
+  top: 32px;
   left: 0;
   right: 0;
   bottom: 0;
@@ -1389,8 +1389,9 @@ body {
   /* Expand split workspace to side-by-side row layout */
   .device-viewport-wrapper:not(.is-mobile-app) .split-workspace-body {
     flex-direction: row !important;
-    height: calc(100vh - 58px) !important;
-    height: calc(100dvh - 58px) !important;
+    flex: 1 1 auto !important;
+    min-height: 0 !important;
+    height: auto !important;
   }
 
   /* Both 50% columns visible simultaneously on desktop */
@@ -1398,6 +1399,8 @@ body {
     width: 50% !important;
     max-width: 50% !important;
     flex: 0 0 50% !important;
+    height: 100% !important;
+    min-height: 0 !important;
     display: flex !important;
     border-right: 1.5px solid #e2e8f0 !important;
   }
@@ -1406,8 +1409,11 @@ body {
     width: 50% !important;
     max-width: 50% !important;
     flex: 0 0 50% !important;
-    display: block !important;
-    padding-bottom: 24px !important;
+    height: 100% !important;
+    min-height: 0 !important;
+    display: flex !important;
+    flex-direction: column !important;
+    padding-bottom: 0 !important;
   }
 
   .device-viewport-wrapper:not(.is-mobile-app) .mobile-pane-hidden {
@@ -1813,15 +1819,14 @@ body {
   justify-content: center;
 }
 
-/* RIGHT SIDE: Preview / Review Column (Fixed 50% Desktop) */
+/* RIGHT SIDE: Preview / Review Column (100% mobile-first; 50% inside @media min-width: 901px) */
 .split-preview-column {
   background: #ffffff;
   display: flex;
   flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
   overflow: hidden;
-  flex: 0 0 50% !important;
-  width: 50% !important;
-  max-width: 50% !important;
   box-sizing: border-box;
 }
 
@@ -1830,6 +1835,7 @@ body {
   border-bottom: 1px solid #d0e4ff;
   padding: 8px 18px;
   display: flex;
+  flex-shrink: 0;
   align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
@@ -1860,7 +1866,8 @@ body {
 }
 
 .preview-content-scroll {
-  flex: 1;
+  flex: 1 1 auto;
+  min-height: 200px;
   overflow-y: auto;
   padding: 20px;
 }

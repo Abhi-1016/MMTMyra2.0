@@ -1,115 +1,99 @@
-# MakeMyTrip — Group Travel with Myra 2.0 (Conversational Itinerary OS)
+# Group Trip Orchestrator — Governed Multi-Agent Travel Planning Proof of Concept
 
-[![Status](https://img.shields.io/badge/status-active-success.svg)]()
-[![Platform](https://img.shields.io/badge/platform-Web%20%7C%20Mobile-blue.svg)]()
+[![MAAO Track A](https://img.shields.io/badge/MAAO%20Track%20A-Functional%20POC-blue.svg)]()
 [![License](https://img.shields.io/badge/license-MIT-green.svg)]()
-[![Tests](https://img.shields.io/badge/tests-158%20passing-brightgreen.svg)]()
 
-An agentic, collaborative group travel platform built for **MakeMyTrip**, powered by **Myra 2.0**. Designed to solve multi-stakeholder coordination friction, dynamic schedule optimization, shared budget management via **Pine Labs Grantex Escrow**, multimodal bookings, and real-time disruption monitoring.
+**Group Trip Orchestrator** is a governed, seven-agent collaborative group travel planning proof of concept developed for **Managing Autonomous and Agentic Organizations (MAAO)** at **IIM Lucknow** (Track A: Functional Proof of Concept / Working Prototype).
 
----
-
-## 🌟 Key Architecture & Features
-
-### 1. Conversational Itinerary Builder with `@Myra`
-- **Natural Language Parsing**: Tag `@Myra` in group chat to swap macro days (e.g. `@Myra swap Day 2 and Day 3`), choose day-specific activities (`@Myra add Nohkalikai trek for Day 2`), or slot authentic regional meals.
-- **Micro & Macro Itinerary Reorganizer**: Instant reactive re-indexing of destinations, hotels, distances, and timeline stops without screen reloads.
-
-### 2. Multi-Stage Gated Collaboration Workflow
-1. **Seasonal Consensus**: Group voting across best travel windows with real-time consensus tracking.
-2. **Interactive Month Calendar**: 31-day dropdown calendar with member availability heatmaps, flight surge indicators, and AI optimal date recommendations.
-3. **Macro Overview**: Visual destination cards with zero-backtracking day routing.
-4. **Activity Selection**: Curated per-day candidate activities with budget ceiling guardrails.
-5. **Local Cuisines & Markets**: Regional food slotting with geographic route coordination and meal timing anchors.
-6. **Pine Labs Grantex Accounts**: Individual ₹25,000 vault contributions, agentic AI chat nudges for pending members, and Admin approval pool gates.
-7. **Multimodal Transit Booking**: Departure city selection (DEL, BLR, BOM, CCU), multimodal cards (Flights, Trains, Cars) with individual transit mode overrides and group voting.
-8. **Multi-Location Stays**: MMT-curated 3-hotel packages across travel hubs (Shillong & Cherrapunji).
-9. **Sightseeing Fleet & Passes**: Chauffeur-driven Innova Crysta (Biplab Sangma) and QR entry passes.
-10. **Ubiquitous Skip Options**: Every booking stage (Transit, Hotels, Cabs, Activities) features an unambiguous skip option.
-11. **Central Group Travel Repository (`trip_locker`)**: Consolidated vault with boarding passes, hotel vouchers, live GPS chauffeur tracker, Grantex escrow ledger, and complete master schedule.
-
-### 3. Visual Preview & Master Itinerary Gating
-- **Pre-Cuisine Stage**: Visual showcase highlighting key scenic places and planned activities with high-resolution imagery.
-- **Post-Cuisine Stage**: Unlocks the complete chronological Master Itinerary Schedule.
-- **1-Click PDF Export**: Clean, print-ready PDF generation formatted for standard paper and offline travel access.
-
-### 4. Post-Booking Resilience & Disruption Radar
-- **Smart Cancellation Simulator**: Member-specific penalty breakdowns (airline, hotel, cab, activity) with net refund calculation into Grantex vaults.
-- **Sentinel Live Disruption Radar**: Proactive flight delay notifications (e.g., +150 min delay) with 3 downstream replanning strategies (Minimal Disruption, Optimised Replan, Cost-Minimising).
+> **Core Design Principle:** **LLM proposes. Rules verify. Humans approve. System executes.**
 
 ---
 
-## 🚀 Quick Start
+## 1. Project Overview & Business Problem
 
-### Prerequisites
-- [Node.js](https://nodejs.org/) (v16+ recommended, v20+ supported)
+Group travel planning across 4–5 friends suffers from multi-stakeholder coordination friction: conflicting work schedules, hidden individual budget ceilings, majority voting steamrolling minority constraints, premature hotel reservations without confirmed flights, and opaque automated actions.
 
-### Running Locally
-Clone the repository and run the built-in zero-dependency HTTP server:
+**Group Trip Orchestrator** addresses these organizational decision-rights challenges through ontological reversal (agents coordinate workflow drafts while humans retain binding financial and schedule authority) and deterministic policy enforcement.
 
+## 2. MAAO Track A Alignment
+
+- **Redistribution of Decision Rights**: Seven specialized agents have scoped advisory/preparation rights; only humans (Individual Travellers, Group Admin, Operations) hold binding approval authority.
+- **Human-in-the-Loop Governance**: Explicit workflow states (`Proposed`, `Validation failed`, `Awaiting human approval`, `Approved`, `Rejected`, `Executed`, `Escalated`), 72-hour planning lock, and an authoritative Emergency Kill Switch.
+- **Delegated Financial Authority**: Individual **Group Wallet** authorizations via **Simulated Payment Gateway**; administrators cannot approve another traveller's payment share, and material changes invalidate prior approvals.
+- **Transparency & Auditability**: Live Agent Activity Trace panel, append-only redacted JSONL interaction & audit logs, and explicit synthetic-data / live-vs-simulation mode banners.
+
+## 3. Seven-Agent System Architecture
+
+See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) and [docs/AGENT_SPECIFICATIONS.md](docs/AGENT_SPECIFICATIONS.md) for the full Mermaid diagram and agent contracts.
+
+1. **Orchestrator** (`Deterministic Coordinator`): Coordinates specialized agents, tracks `proposalVersion`, manages workflow dependencies, and enforces escalation gates.
+2. **Preference Agent** (`Hybrid`): Captures structured & natural-language preferences, separating non-negotiable hard constraints from soft preferences.
+3. **Consensus Agent** (`Deterministic Multi-Factor Engine`): Gates feasibility with Rule 1 and ranks options using dynamic weighted scoring (`js/agents/scoring.js`).
+4. **Scheduler Agent** (`Live LLM — Workflow A + Deterministic Validator`): Synthesizes optimal dates across member calendars and dataset flights via `POST /agent`.
+5. **Payment Agent** (`Integer Ledger + Live LLM — Workflow B`): Computes exact integer INR splits, enforces individual spending caps, and generates personalized escalations via `POST /agent`.
+6. **Booking Agent** (`Deterministic Guarded Executor`): Executes simulated bookings in strict dependency order (flights before hotels) after verifying approvals & kill switch.
+7. **Support Agent** (`Deterministic Policy + Live LLM — Workflow C`): Monitors simulated disruptions, maps downstream itinerary impact, and escalates above-threshold changes/refunds.
+
+## 4. Implemented vs. Simulated Capabilities
+
+| Capability | Status | Details |
+|---|---|---|
+| **Server-Side LLM Inference** | **Genuine (Live API)** | `POST /agent` calls Google Gemini (`gemini-3.5-flash-lite`), OpenAI, or Anthropic via `backend/llm-provider.js`. |
+| **JSON Schema & Policy Guardrails** | **Genuine (Deterministic)** | `Ajv` schema validation + `js/governance/policy-engine.js` enforcing Rules 1–6 on both backend and frontend. |
+| **Kill Switch, Audit Log & Prompt Logging** | **Genuine (Authoritative)** | Server-enforced kill switch (`HTTP 423`), 72h lock, and redacted JSONL logs in `logs/`. |
+| **Dynamic Consensus Scoring** | **Genuine (Calculated)** | Computes feasibility and weighted scores from actual member budgets, diets, pace, and calendar overlap. |
+| **Travel Inventory, PNRs & Payments** | **Simulated (Academic POC)** | Flights, hotels, cabs, activity passes, and Group Wallet / Simulated Payment Gateway settlements use synthetic datasets; zero real payments or external booking APIs are executed. |
+
+## 5. LLM Integration & API Configuration
+
+The backend (`scratch/server.js`) exposes `POST /agent` and keeps API keys strictly server-side:
+
+- **Supported Providers**: `gemini` (default), `openai`, `anthropic` (`backend/llm-provider.js`).
+- **Environment Variables**:
+  - `LLM_PROVIDER=gemini`
+  - `LLM_API_KEY=<your-server-side-key>`
+  - `LLM_MODEL=gemini-3.5-flash-lite`
+  - `PORT=8080`
+- Copy `.env.example` to `.env` (`.env` is gitignored and never exposed to browser JS or committed).
+
+## 6. Local Setup & Startup Instructions
+
+### Live Agentic Mode (Full Backend + Live LLM)
 ```bash
-# Clone repository
-git clone https://github.com/Abhi-1016/panu.git
-cd panu
-
-# Start the local development server
+npm install
+cp .env.example .env   # Add your LLM_API_KEY inside .env
 node scratch/server.js
 ```
+Open `http://localhost:8080/index.html`. The top banner will display `Live LLM Mode`.
 
-Then open your browser and navigate to:
-```
-http://localhost:8080/index.html
-```
+### Static / Simulation Mode (GitHub Pages Compatible)
+If served statically without `scratch/server.js` (or with no `LLM_API_KEY` configured), `/api/health` is unavailable and the application automatically enters **`Simulation Mode — Live LLM inference unavailable`**, using clearly labelled deterministic fallbacks.
 
----
+## 7. Demonstration & Governance Quick Reference
 
-## 🧪 Running Automated Test Suites
+- **5-Friend Demo**: Follow [docs/DEMO_GUIDE.md](docs/DEMO_GUIDE.md) or click **`👥 Initialize 5-Friend Demo`** on the home page.
+- **Governance Rules & Monitoring**: See [docs/GOVERNANCE.md](docs/GOVERNANCE.md) for Rules 1–6, the Decision Rights Matrix, 72-hour lock, Kill Switch, and the 4 monitoring alert thresholds (`Audit Error > 1%`, `Approval Rate < 80%`, `Invite Acceptance < 40%`, `Payment Failure > 10%`).
 
-The project contains comprehensive unit and integration test suites covering all workflows and edge cases:
+## 8. Testing & Prompt Log Export
 
 ```bash
-# End-to-End Booking Flow (52 tests)
-node scratch/test-end-to-end-booking-flow.js
+# Run all automated suites (15 existing/updated suites + 15-scenario governance suite + live LLM suite)
+npm test
 
-# DOM Rendering & Zero 'undefined' Verification (20 tests)
-node scratch/test-dom-rendering.js
+# Run the 15-scenario governance suite (mocked LLM fixtures)
+node scratch/test-agentic-governance-suite.mjs
 
-# Conversational Chat Commands & Gating (25 tests)
-node scratch/test-chat-activities-cuisines.js
+# Run live LLM verification (requires valid LLM_API_KEY in .env)
+node scratch/test-live-llm-workflows.mjs
 
-# Interactive Calendar & Macro Itinerary Gating (20 tests)
-node scratch/test-calendar-macro-gating.js
-
-# Chat-Based Macro Day Swapping (4 tests)
-node scratch/test-macro-chat-swap.js
-
-# Smart Cancellation, Disruptions & Group Locker (37 tests)
-node scratch/test-postbooking-suite.js
+# Export sanitized prompt/response and audit logs for academic appendix
+npm run export-logs -- docs/examples/exported-appendix.json
 ```
 
----
+See [docs/PROMPT_DOCUMENTATION.md](docs/PROMPT_DOCUMENTATION.md) and [docs/TEST_RESULTS.md](docs/TEST_RESULTS.md) for detailed results.
 
-## 📁 Repository Structure
+## 9. Known Limitations
 
-```
-├── css/
-│   ├── mmt-theme.css          # Core MakeMyTrip design tokens & responsive styles
-│   └── styles.css             # Base utilities & layout definitions
-├── js/
-│   ├── app.js                 # Application entry point & router
-│   ├── mmt-data.js            # Itineraries, flight schedules, hotels & Grantex catalogs
-│   ├── mmt-state.js           # Reactive central state store & Myra AI logic
-│   ├── components/            # Reusable UI components (chat, itinerary board, etc.)
-│   └── views/                 # Fullscreen views (chat, preview canvas, locker, etc.)
-├── scratch/                   # Test suites and lightweight HTTP server
-│   ├── server.js              # Zero-dependency Node.js HTTP server
-│   └── test-*.js              # Automated test suites
-├── index.html                 # Main web application entry point
-├── .gitignore                 # Git ignore rules
-└── README.md                  # Project documentation
-```
-
----
-
-## 🔒 Security & Privacy
-All mock payments and escrow protocols are simulated through the Pine Labs Grantex architecture. No live banking APIs or credentials are required or stored in this repository.
+- User personas (`Kabir`, `Priya`, `Rohan`, `Tanya`, `Aditi`) use a simulated perspective switcher rather than real OAuth/session authentication; server-side role and decision-rights checks validate the actor identity supplied in requests.
+- Travel inventory, fares, weather radar, PNRs, and Group Wallet balances are synthetic academic data.
+- Live LLM inference requires running the Node backend (`node scratch/server.js`) with a valid API key; static GitHub Pages runs in labelled Simulation Mode.

@@ -1,4 +1,4 @@
-// js/views/live-view.js - Authentic MakeMyTrip "My Trips" Live Command Center & Disruption Recovery (Stages 21-26 & Section 10)
+// js/views/live-view.js - Authentic Group Trip Orchestrator "My Trips" Live Command Center & Disruption Recovery (Stages 21-26 & Section 10)
 
 import { mmtState } from '../mmt-state.js';
 
@@ -24,13 +24,13 @@ export function renderLiveView(container) {
         </div>
       </div>
 
-      <!-- Real-Time Monitoring Sentinel Card (Stage 22) -->
+      <!-- Real-Time Monitoring Support Agent Card (Stage 22) -->
       <div class="live-sentinel-banner ${isDisrupted ? 'alert-active' : ''}">
         <div style="display: flex; align-items: center; gap: 14px;">
           <span style="font-size: 28px;">${isDisrupted ? '⚠️' : '📡'}</span>
           <div>
             <h4 style="font-size: 15px; font-weight: 800; color: ${isDisrupted ? '#b35900' : '#008542'};">
-              ${isDisrupted ? 'Disruption Detected: Flight IndiGo 6E-542 Delayed by 90 Mins' : 'Myra Live Sentinel: Active (Level 0: Observe)'}
+              ${isDisrupted ? 'Disruption Detected: Flight IndiGo 6E-542 Delayed by 90 Mins' : 'Group Trip Orchestrator Live Support Agent: Active (Level 0: Observe)'}
             </h4>
             <p style="font-size: 12px; color: #555;">
               ${isDisrupted 
@@ -147,7 +147,7 @@ export function renderLiveView(container) {
         </div>
       ` : ''}
 
-      <!-- Authentic MMT Tickets, Passes & Vouchers Cards -->
+      <!-- Authentic Group Trip Orchestrator Tickets, Passes & Vouchers Cards -->
       <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px;">
         <!-- Boarding Pass Card -->
         <div style="background: #ffffff; border: 1px solid #e7e7e7; border-radius: 8px; padding: 18px; box-shadow: var(--mmt-shadow-sm);">
@@ -176,7 +176,7 @@ export function renderLiveView(container) {
         <!-- Chauffeur Card -->
         <div style="background: #ffffff; border: 1px solid #e7e7e7; border-radius: 8px; padding: 18px; box-shadow: var(--mmt-shadow-sm);">
           <div style="display: flex; justify-content: space-between; font-size: 12px; font-weight: 800; border-bottom: 1px solid #eee; padding-bottom: 8px; margin-bottom: 12px;">
-            <span>🚖 MMT Dedicated Chauffeur</span>
+            <span>🚖 Group Trip Orchestrator Dedicated Chauffeur</span>
             <span style="color: #008542;">Assigned</span>
           </div>
           <div style="font-size: 15px; font-weight: 800; margin-bottom: 2px;">Biplab Sangma</div>
@@ -199,7 +199,7 @@ export function renderLiveView(container) {
             🥗 Pure Veg Breakfast Included
           </div>
           <div style="font-size: 11px; color: #555; border-top: 1px solid #eee; padding-top: 8px; margin-top: 10px;">
-            Booking ID: <strong>MMT-HTL-77412</strong>
+            Booking ID: <strong>GTO-HTL-77412</strong>
           </div>
         </div>
       </div>

@@ -26,7 +26,7 @@ assert(repo.flightTickets && repo.flightTickets.seats.length === 4, 'Contains 4 
 assert(repo.flightTickets.seats[0].passengerName === 'Kabir Roy' && repo.flightTickets.seats[0].seat.startsWith('4A'), 'Kabir assigned seat 4A');
 assert(repo.flightTickets.seats[1].passengerName === 'Priya Menon' && repo.flightTickets.seats[1].seat.startsWith('4B'), 'Priya assigned seat 4B');
 assert(repo.hotels && repo.hotels.length === 2, 'Contains 2 hotel stay vouchers (Ri Kynjai & Polo Orchid)');
-assert(repo.hotels[0].confirmationNumber === 'MMT-HTL-8891', 'Ri Kynjai confirmation number verified');
+assert(repo.hotels[0].confirmationNumber === 'GTO-HTL-8891', 'Ri Kynjai confirmation number verified');
 assert(repo.cabBooking && repo.cabBooking.driverName === 'Biplab Sangma', 'Chauffeur Biplab Sangma assigned to Innova Crysta');
 assert(repo.activityPasses && repo.activityPasses.length === 4, 'Contains 4 pre-booked activity QR passes');
 
@@ -45,13 +45,16 @@ assert(sim.refundAmount > 0, `Net refund payable computed: ₹${sim.refundAmount
 console.log('\n--- 3. Testing Cancellation Execution & Grantex Vault Refund ---');
 const priyaAcctBefore = mmtState.state.grantexAccounts.find(a => a.memberId === 'user-2');
 const balanceBefore = priyaAcctBefore.balance;
+const blockedCancel = mmtState.executeCancellation('user-2');
+assert(blockedCancel.success === false && blockedCancel.escalated === true, 'Above-threshold refund escalated for Operations approval (Rule 4)');
+mmtState.approveRefundAboveThreshold('Operations Lead', 'Operations');
 const resCancel = mmtState.executeCancellation('user-2');
-assert(resCancel.success === true, 'Cancellation executed successfully');
+assert(resCancel.success === true, 'Cancellation executed successfully after Operations approval');
 assert(mmtState.state.cancelledMemberIds.includes('user-2'), 'Priya added to cancelledMemberIds list');
 const priyaAcctAfter = mmtState.state.grantexAccounts.find(a => a.memberId === 'user-2');
-assert(priyaAcctAfter.balance >= balanceBefore, `Grantex vault balance preserved/credited (Before: ₹${balanceBefore}, After: ₹${priyaAcctAfter.balance})`);
+assert(priyaAcctAfter.balance >= balanceBefore, `Group Wallet balance preserved/credited (Before: ₹${balanceBefore}, After: ₹${priyaAcctAfter.balance})`);
 const refundDeduction = priyaAcctAfter.deductions.find(d => d.amount < 0);
-assert(refundDeduction !== undefined && refundDeduction.item.includes('Grantex Autonomous Refund'), 'Grantex vault refund transaction logged in ledger');
+assert(refundDeduction !== undefined && refundDeduction.item.includes('Group Wallet Simulated Refund'), 'Group Wallet refund transaction logged in ledger');
 
 // 4. Testing Disruption Downstream Replanning
 console.log('\n--- 4. Testing Disruption Downstream Replanning ---');
