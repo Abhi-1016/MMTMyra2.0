@@ -15,10 +15,11 @@ console.log('Updated mobile tab:', tripState.state.mobileActiveTab);
 
 // 3. Test cuisine integration
 const item = tripState.state.localCuisinesAndMarkets[0];
-console.log('Adding cuisine:', item.title, 'to Day', item.targetDay);
+const fit = tripState.getBestFitForCuisine(item);
+console.log('Adding cuisine:', item.title, 'to Day', fit.targetDay);
 tripState.addCuisineOrMarketToDayItinerary(item.id);
 
-const targetDayItinerary = tripState.state.itinerary[item.targetDay - 1];
+const targetDayItinerary = tripState.state.itinerary[fit.targetDay - 1];
 const addedStop = targetDayItinerary.stops.find(s => s.id === `flavour-stop-${item.id}`);
 console.log('Cuisine stop successfully inserted in itinerary:', !!addedStop, 'at', addedStop?.time);
 
@@ -26,13 +27,11 @@ console.log('Cuisine stop successfully inserted in itinerary:', !!addedStop, 'at
 tripState.approveItineraryAndProceedToBooking();
 console.log('After approval, subStep is:', tripState.state.itinerarySubStep);
 console.log('Flight options count:', tripState.state.flightOptions.length);
-console.log('Hotel options count:', (tripState.state.locationHotelOptions || []).length);
+console.log('Location hotel options count:', tripState.state.locationHotelOptions.length);
 
-// 5. Select flight & hotel
-tripState.selectFlight('fl-indigo-group');
+// 5. Select flight
+tripState.selectFlight('fl-del-indigo-best');
 console.log('Selected flight:', tripState.state.selectedFlightId);
 
-tripState.toggleHotelSelection('ht-polo-cherra');
-console.log('Selected hotels:', tripState.state.selectedHotelIds);
-
 console.log('All state tests PASSED successfully!');
+

@@ -1,4 +1,4 @@
-// js/views/home-view.js - Group Trip Orchestrator Group Search with Editable Destination & Budget Range
+// js/views/home-view.js - Group Trip Orchestrator Search with Editable Destination, Budget Range & 5-Friend Demo Launcher
 
 import { tripState } from '../trip-state.js';
 
@@ -14,11 +14,11 @@ export function renderHomeView(container) {
     <div class="gto-hero-banner">
       <h2 class="hero-headline">Plan Group Travel with Group Trip Orchestrator</h2>
       <p class="hero-subheadline">
-        Destination-led group planning, editable multi-tier budgets, and GTO-binded phone intelligence for instant consensus.
+        Governed 7-agent collaborative planning, editable multi-tier budgets, deterministic policy guardrails, and human-in-the-loop approvals.
       </p>
     </div>
 
-    <!-- Redesigned Group Trip Orchestrator Group Search Widget -->
+    <!-- Redesigned Group Trip Orchestrator Search Widget -->
     <div class="gto-search-floating-card">
       
       <!-- 3-Column Search Grid: Editable Destination | Editable Budget Range | Travellers by Phone -->
@@ -118,13 +118,13 @@ export function renderHomeView(container) {
             <span>${members.length} Travellers</span>
             <span style="font-size: 12px; color: #0084ff; font-weight: 700;">+ Add by Phone ▼</span>
           </div>
-          <span class="input-sub-val">GTO travel history & preferences fetched</span>
+          <span class="input-sub-val">Simulated travel profiles & preferences synced</span>
 
           <!-- Interactive Travellers by Phone Dropdown Menu -->
           ${isTravellerOpen ? `
             <div class="traveller-phone-dropdown-menu" id="traveller-menu-box" style="position: absolute; top: 100%; right: 0; width: 360px; background: #ffffff; border: 1px solid #cce2ff; box-shadow: 0 10px 30px rgba(0,0,0,0.2); border-radius: 8px; padding: 14px; z-index: 50; margin-top: 6px;">
               <div style="font-size: 13px; font-weight: 800; color: #0a223d; margin-bottom: 6px;">
-                Add Friends by GTO-Binded Phone Number
+                Add Friends by Account-Linked Phone Number
               </div>
               <p style="font-size: 11px; color: #666; margin-bottom: 10px;">
                 Enter 10-digit mobile number to automatically fetch past booking records, meal preferences, and verified status.
@@ -158,7 +158,7 @@ export function renderHomeView(container) {
                       <img src="${m.avatar}" alt="${m.name}" style="width: 28px; height: 28px; border-radius: 50%; object-fit: cover;" />
                       <div>
                         <div style="font-size: 12px; font-weight: 800;">${m.name} <span style="font-size: 10px; color: #888;">(${m.role})</span></div>
-                        <div style="font-size: 10px; color: #005f9e;">${m.pastRecords || 'GTO records synced'}</div>
+                        <div style="font-size: 10px; color: #005f9e;">${m.pastRecords || 'Profile preferences synced'}</div>
                       </div>
                     </div>
                   </div>
@@ -183,7 +183,7 @@ export function renderHomeView(container) {
                 Optional Travel Dates Filter
               </div>
               <p style="font-size: 11px; color: #666; margin-bottom: 10px;">
-                Dates can remain completely flexible. Orchestrator identifies optimal flight windows with lowest surge fares.
+                Dates can remain completely flexible. Scheduler Agent identifies optimal flight windows with lowest surge fares.
               </p>
               <div style="font-size: 12px; font-weight: 700; background: #f0f7ff; padding: 8px; border-radius: 4px; margin-bottom: 8px;">
                 Selected: ${trip.dates}
@@ -209,23 +209,28 @@ export function renderHomeView(container) {
       </div>
     </div>
 
-    <!-- Authentic GTO Promotional Banner -->
+    <!-- Group Trip Orchestrator Promotional Banner & Demo Launcher -->
     <div class="gto-page-main">
       <div style="background: #ffffff; border: 1px solid #e7e7e7; border-radius: 8px; padding: 18px 24px; margin-bottom: 24px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px;">
         <div style="display: flex; align-items: center; gap: 14px;">
-          <span style="font-size: 32px;">✨</span>
+          <span style="font-size: 32px;">🤖</span>
           <div>
             <h4 style="font-size: 15px; font-weight: 800; color: #0a223d;">
-              Dynamic Group Itinerary Builder for ${trip.destination}
+              Multi-Agent Group Trip Orchestrator for ${trip.destination}
             </h4>
             <p style="font-size: 12px; color: #666;">
-              Destination & Budget changes automatically adapt the day-wise itinerary, anti-backtracking route, flights and member mandate splits.
+              LLM proposes. Rules verify. Humans approve. System executes. Initialize the 5-friend MAAO demonstration or launch the workspace.
             </p>
           </div>
         </div>
-        <button class="btn-book-gto" id="btn-banner-build-itinerary">
-          Launch Workspace ➔
-        </button>
+        <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+          <button class="btn-workspace-pill" id="btn-init-5friend-demo" style="background: #0a223d; color: #fff; border: none; padding: 10px 16px; border-radius: 6px; font-size: 12px; font-weight: 800; cursor: pointer;">
+            👥 Initialize 5-Friend Demo
+          </button>
+          <button class="btn-book-gto" id="btn-banner-build-itinerary">
+            Launch Workspace ➔
+          </button>
+        </div>
       </div>
     </div>
   `;
@@ -237,6 +242,10 @@ export function renderHomeView(container) {
 
   container.querySelector('#btn-banner-build-itinerary')?.addEventListener('click', () => {
     tripState.openFullChat();
+  });
+
+  container.querySelector('#btn-init-5friend-demo')?.addEventListener('click', () => {
+    tripState.initializeFiveFriendDemo();
   });
 
   // Destination Input Text Edit

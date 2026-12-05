@@ -1,4 +1,4 @@
-// js/trip-data.js - Group Trip Orchestrator authentic data models & Group Trip Orchestrator parameters
+// js/trip-data.js - Group Trip Orchestrator data models & parameters
 
 export const SEASONAL_WINDOWS = {
   "meghalaya": [
@@ -123,7 +123,7 @@ export const GTO_MEMBERS = [
     mandateAmount: 35000,
     capturedAmount: 26400,
     upiId: "kabir@okhdfcbank",
-    pastRecords: "GTO Black Member • 14 Trips (Prefers window seat, boutique lake stays)"
+    pastRecords: "Loyalty Tier: Black • 14 Trips (Prefers window seat, boutique lake stays)"
   },
   {
     id: "user-2",
@@ -142,7 +142,7 @@ export const GTO_MEMBERS = [
     capturedAmount: 24500,
     upiId: "priya@okaxis",
     hardConstraints: ["100% pure veg meal options at all stops", "Cannot hike > 6km continuously"],
-    pastRecords: "GTO Gold Member • 8 Trips (Pure vegetarian meal tag, prefers relaxed pace)"
+    pastRecords: "Loyalty Tier: Gold • 8 Trips (Pure vegetarian meal tag, prefers relaxed pace)"
   },
   {
     id: "user-3",
@@ -161,7 +161,7 @@ export const GTO_MEMBERS = [
     capturedAmount: 22800,
     upiId: "rohan@icici",
     hardConstraints: ["Office demo call until 11:30 AM on Day 1 (No flight before 12:00 PM)"],
-    pastRecords: "GTO Member • 5 Trips (High adventure rating, private budget enabled)"
+    pastRecords: "Registered Member • 5 Trips (High adventure rating, private budget enabled)"
   },
   {
     id: "user-4",
@@ -179,7 +179,7 @@ export const GTO_MEMBERS = [
     mandateAmount: 36000,
     capturedAmount: 26400,
     upiId: "tanya@paytm",
-    pastRecords: "GTO Platinum Member • 19 Trips (Photography traveler, cliff view stays)"
+    pastRecords: "Loyalty Tier: Platinum • 19 Trips (Photography traveler, cliff view stays)"
   }
 ];
 
@@ -187,12 +187,12 @@ export const GTO_PHONE_DIRECTORY = {
   "9876543210": {
     name: "Aditi Rao",
     avatar: "https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=120&h=120&q=80",
-    pastRecords: "GTO Gold • 7 Trips (Strict Vegan • Prefers Morning Flights • Budget ₹25k)"
+    pastRecords: "Loyalty Tier: Gold • 7 Trips (Strict Vegan • Prefers Morning Flights • Budget ₹25k)"
   },
   "9123456780": {
     name: "Arjun Mehta",
     avatar: "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=120&h=120&q=80",
-    pastRecords: "GTO Black • 12 Trips (Window Seat • 4-star stays • Budget ₹35k)"
+    pastRecords: "Loyalty Tier: Black • 12 Trips (Window Seat • 4-star stays • Budget ₹35k)"
   }
 };
 
@@ -562,7 +562,7 @@ export const LOCAL_CUISINE_AND_MARKETS = [
 export const WALLET_CONFIG = {
   protocol: "Group Wallet Autonomous Authorization v1.2",
   provider: "Simulated Payment Gateway",
-  providerUrl: "https://www.simgateway.com/",
+  providerUrl: "https://localhost/simulated-gateway",
   tagline: "OAuth 2.0 for the AI Era",
   description: "Delegated authorization protocol allowing humans to grant safe, time-bound, and scoped permissions to AI software agents for autonomous digital actions and financial deductions without repeated manual authentications.",
   defaultScope: ["travel:flights:book", "travel:hotels:book", "travel:activities:reserve"],
@@ -586,6 +586,7 @@ export const GROUP_FLIGHT_BUNDLES_BY_AIRPORT = {
       badge: "⭐ Group Trip Orchestrator Top Pick & Constraint Safe",
       outboundFlight: "6E-2089 • Delhi (DEL) ➔ Guwahati (GAU)",
       outboundTimes: "12:15 PM ➔ 02:40 PM (2h 25m)",
+      departureHour: 12,
       returnFlight: "6E-2144 • Guwahati (GAU) ➔ Delhi (DEL)",
       returnTimes: "03:30 PM ➔ 06:10 PM (2h 40m)",
       farePerPerson: 8900,
@@ -602,6 +603,7 @@ export const GROUP_FLIGHT_BUNDLES_BY_AIRPORT = {
       badge: "Extra Baggage & Warm Meals",
       outboundFlight: "AI-889 • Delhi (DEL) ➔ Guwahati (GAU)",
       outboundTimes: "01:30 PM ➔ 04:10 PM (2h 40m)",
+      departureHour: 13,
       returnFlight: "AI-890 • Guwahati (GAU) ➔ Delhi (DEL)",
       returnTimes: "04:50 PM ➔ 07:45 PM (2h 55m)",
       farePerPerson: 10400,
@@ -618,6 +620,7 @@ export const GROUP_FLIGHT_BUNDLES_BY_AIRPORT = {
       badge: "Budget Early Arrival",
       outboundFlight: "SG-491 • Delhi (DEL) ➔ Guwahati (GAU)",
       outboundTimes: "06:15 AM ➔ 08:45 AM (2h 30m)",
+      departureHour: 6,
       returnFlight: "SG-492 • Guwahati (GAU) ➔ Delhi (DEL)",
       returnTimes: "06:00 PM ➔ 08:45 PM (2h 45m)",
       farePerPerson: 7200,
@@ -636,6 +639,7 @@ export const GROUP_FLIGHT_BUNDLES_BY_AIRPORT = {
       badge: "⭐ Group Trip Orchestrator Top Pick & Constraint Safe",
       outboundFlight: "6E-542 • Bengaluru (BLR) ➔ Guwahati (GAU)",
       outboundTimes: "12:45 PM ➔ 03:15 PM (2h 30m)",
+      departureHour: 12,
       returnFlight: "6E-689 • Guwahati (GAU) ➔ Bengaluru (BLR)",
       returnTimes: "01:30 PM ➔ 04:15 PM (2h 45m)",
       farePerPerson: 12400,
@@ -652,6 +656,7 @@ export const GROUP_FLIGHT_BUNDLES_BY_AIRPORT = {
       badge: "Extra Baggage & Comfort",
       outboundFlight: "AI-782 • Bengaluru (BLR) ➔ Guwahati (GAU)",
       outboundTimes: "01:15 PM ➔ 05:40 PM (1-Stop CCU)",
+      departureHour: 13,
       returnFlight: "AI-789 • Guwahati (GAU) ➔ Bengaluru (BLR)",
       returnTimes: "02:45 PM ➔ 07:15 PM (1-Stop CCU)",
       farePerPerson: 13800,
@@ -668,6 +673,7 @@ export const GROUP_FLIGHT_BUNDLES_BY_AIRPORT = {
       badge: "Brand New Aircraft Fleet",
       outboundFlight: "QP-1382 • Bengaluru (BLR) ➔ Guwahati (GAU)",
       outboundTimes: "06:00 AM ➔ 09:15 AM (3h 15m)",
+      departureHour: 6,
       returnFlight: "QP-1385 • Guwahati (GAU) ➔ Bengaluru (BLR)",
       returnTimes: "05:15 PM ➔ 08:35 PM (3h 20m)",
       farePerPerson: 10600,
@@ -686,6 +692,7 @@ export const GROUP_FLIGHT_BUNDLES_BY_AIRPORT = {
       badge: "⭐ Group Trip Orchestrator Top Pick & Constraint Safe",
       outboundFlight: "6E-5312 • Mumbai (BOM) ➔ Guwahati (GAU)",
       outboundTimes: "12:05 PM ➔ 02:55 PM (2h 50m)",
+      departureHour: 12,
       returnFlight: "6E-5315 • Guwahati (GAU) ➔ Mumbai (BOM)",
       returnTimes: "03:40 PM ➔ 07:05 PM (3h 25m)",
       farePerPerson: 11200,
@@ -702,6 +709,7 @@ export const GROUP_FLIGHT_BUNDLES_BY_AIRPORT = {
       badge: "Generous Baggage (25 kg)",
       outboundFlight: "AI-671 • Mumbai (BOM) ➔ Guwahati (GAU)",
       outboundTimes: "02:20 PM ➔ 05:25 PM (3h 05m)",
+      departureHour: 14,
       returnFlight: "AI-672 • Guwahati (GAU) ➔ Mumbai (BOM)",
       returnTimes: "06:10 PM ➔ 09:30 PM (3h 20m)",
       farePerPerson: 12900,
@@ -718,6 +726,7 @@ export const GROUP_FLIGHT_BUNDLES_BY_AIRPORT = {
       badge: "Lowest Group Fare",
       outboundFlight: "SG-8162 • Mumbai (BOM) ➔ Guwahati (GAU)",
       outboundTimes: "07:15 AM ➔ 10:15 AM (3h 00m)",
+      departureHour: 7,
       returnFlight: "SG-8163 • Guwahati (GAU) ➔ Mumbai (BOM)",
       returnTimes: "11:00 AM ➔ 02:20 PM (3h 20m)",
       farePerPerson: 9400,
@@ -736,6 +745,7 @@ export const GROUP_FLIGHT_BUNDLES_BY_AIRPORT = {
       badge: "⭐ Group Trip Orchestrator Top Pick & Constraint Safe",
       outboundFlight: "6E-294 • Kolkata (CCU) ➔ Guwahati (GAU)",
       outboundTimes: "01:00 PM ➔ 02:15 PM (1h 15m)",
+      departureHour: 13,
       returnFlight: "6E-297 • Guwahati (GAU) ➔ Kolkata (CCU)",
       returnTimes: "03:15 PM ➔ 04:30 PM (1h 15m)",
       farePerPerson: 5800,
@@ -752,6 +762,7 @@ export const GROUP_FLIGHT_BUNDLES_BY_AIRPORT = {
       badge: "Free Hot Meal & Extra Baggage",
       outboundFlight: "AI-721 • Kolkata (CCU) ➔ Guwahati (GAU)",
       outboundTimes: "02:30 PM ➔ 03:50 PM (1h 20m)",
+      departureHour: 14,
       returnFlight: "AI-722 • Guwahati (GAU) ➔ Kolkata (CCU)",
       returnTimes: "05:00 PM ➔ 06:20 PM (1h 20m)",
       farePerPerson: 6900,
@@ -768,6 +779,7 @@ export const GROUP_FLIGHT_BUNDLES_BY_AIRPORT = {
       badge: "Lands Directly in Shillong",
       outboundFlight: "9I-753 • Kolkata (CCU) ➔ Shillong (SHL)",
       outboundTimes: "11:45 AM ➔ 01:25 PM (1h 40m)",
+      departureHour: 11,
       returnFlight: "9I-754 • Shillong (SHL) ➔ Kolkata (CCU)",
       returnTimes: "02:00 PM ➔ 03:40 PM (1h 40m)",
       farePerPerson: 7800,
@@ -786,6 +798,7 @@ export const GROUP_FLIGHT_BUNDLES_BY_AIRPORT = {
       badge: "⭐ Group Trip Orchestrator Top Pick & Constraint Safe",
       outboundFlight: "6E-481 • Hyderabad (HYD) ➔ Guwahati (GAU)",
       outboundTimes: "12:30 PM ➔ 03:00 PM (2h 30m)",
+      departureHour: 12,
       returnFlight: "6E-484 • Guwahati (GAU) ➔ Hyderabad (HYD)",
       returnTimes: "03:45 PM ➔ 06:25 PM (2h 40m)",
       farePerPerson: 10800,
@@ -802,6 +815,7 @@ export const GROUP_FLIGHT_BUNDLES_BY_AIRPORT = {
       badge: "Full Service with Meals",
       outboundFlight: "AI-542 • Hyderabad (HYD) ➔ Guwahati (GAU)",
       outboundTimes: "01:45 PM ➔ 05:30 PM (1-Stop CCU)",
+      departureHour: 13,
       returnFlight: "AI-543 • Guwahati (GAU) ➔ Hyderabad (HYD)",
       returnTimes: "06:15 PM ➔ 10:10 PM (1-Stop CCU)",
       farePerPerson: 12200,
@@ -818,6 +832,7 @@ export const GROUP_FLIGHT_BUNDLES_BY_AIRPORT = {
       badge: "Budget Saver",
       outboundFlight: "SG-281 • Hyderabad (HYD) ➔ Guwahati (GAU)",
       outboundTimes: "06:30 AM ➔ 09:20 AM (2h 50m)",
+      departureHour: 6,
       returnFlight: "SG-282 • Guwahati (GAU) ➔ Hyderabad (HYD)",
       returnTimes: "05:30 PM ➔ 08:30 PM (3h 00m)",
       farePerPerson: 9100,
@@ -884,13 +899,13 @@ export const LOCATION_HOTEL_OPTIONS = [
     locationTitle: "Location 1: Shillong & Umiam Lake (Nights 1 & 2)",
     stayDuration: "2 Nights",
     stayDates: "Fri, 16 Oct – Sun, 18 Oct",
-    subtitle: "Base for Umiam sunset, Shillong cafes, and living culture. Orchestrator synthesized all 4 member preferences.",
+    subtitle: "Base for Umiam sunset, Shillong cafes, and living culture. Group Trip Orchestrator synthesized all 4 member preferences.",
     hotels: [
       {
         id: "htl-shl-rikynjai",
         name: "Ri Kynjai — Serenity by the Lake",
         rating: "4.8★",
-        starsLabel: "GTO Luxury Boutique Resort",
+        starsLabel: "Orchestrator Luxury Boutique Resort",
         photo: "https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=600&q=80",
         pricePerNight: 8500,
         nights: 2,
@@ -906,7 +921,7 @@ export const LOCATION_HOTEL_OPTIONS = [
           { code: "MAP", name: "Modified American Plan (Breakfast + Pure Veg Buffet Dinner)", pricePerHead: 900 }
         ],
         preferenceMatches: [
-          "Kabir: Lakeview Boutique Architecture (GTO Black Match)",
+          "Kabir: Lakeview Boutique Architecture (Loyalty Tier: Black Match)",
           "Priya: 100% Certified Pure Veg Kitchen Facility",
           "Rohan: 100 Mbps Dedicated Lakefront Wi-Fi",
           "Tanya: Golden Hour Sunset Photography"
@@ -982,7 +997,7 @@ export const LOCATION_HOTEL_OPTIONS = [
         id: "htl-sohra-poloorchid",
         name: "Polo Orchid Resort Sohra",
         rating: "4.7★",
-        starsLabel: "GTO Black Canyon Resort",
+        starsLabel: "Loyalty Tier: Black Canyon Resort",
         photo: "https://images.unsplash.com/photo-1582719478250-c89cae4dc85b?auto=format&fit=crop&w=600&q=80",
         pricePerNight: 7400,
         nights: 1,
@@ -1207,7 +1222,7 @@ export const GTO_ITINERARY_DETAILED = [
     ],
     stops: [
       { id: "s-201", time: "08:30 AM", title: "Nohkalikai Waterfall Trek & Viewpoint", subtitle: "Tallest plunge waterfall (340m) • Early slot to beat morning fog", type: "sightseeing", badge: "AI Route Priority", duration: "1.5 hrs", locked: true },
-      { id: "s-204", time: "11:30 AM", title: "Mawsmai Limestone Caves Exploration", subtitle: "Pre-purchased fast-track entry QR codes generated via Orchestrator", type: "sightseeing", badge: "Fast Track", duration: "1 hr", locked: false },
+      { id: "s-204", time: "11:30 AM", title: "Mawsmai Limestone Caves Exploration", subtitle: "Pre-purchased fast-track entry QR codes generated via Group Trip Orchestrator", type: "sightseeing", badge: "Fast Track", duration: "1 hr", locked: false },
       { id: "s-203", time: "01:30 PM", title: "Pure Veg Lunch at Orange Roots", subtitle: "100% Vegetarian Meghalaya-style Thali certified for Priya", type: "food", badge: "Priya Approved", duration: "1 hr", locked: true },
       { id: "s-205", time: "06:00 PM", title: "Check-in: Polo Orchid Resort", subtitle: "Canyon view over Seven Sisters falls • Bonfire arranged", type: "hotel", badge: "Confirmed", duration: "Overnight Base", locked: true }
     ]
@@ -1279,7 +1294,7 @@ export const DESTINATION_PACKAGES = {
       culturalAndDining: {
         etiquette: "Matrilineal Khasi tribal culture; maintain respectful silence at Mawphlang sacred groves",
         dietNote: "100% Pure Vegetarian dining available at Orange Roots Sohra & Dylan's Cafe Pure Veg section",
-        permits: "Zero ILP required for Indian nationals; eco-passes auto-synced by Orchestrator"
+        permits: "Zero ILP required for Indian nationals; eco-passes auto-synced by Group Trip Orchestrator"
       },
       packingChecklist: [
         "Light fleece jacket or windcheater for cool canyon evenings",
@@ -1770,14 +1785,14 @@ export const DESTINATION_PACKAGES = {
 export const CANCELLATION_POLICIES = {
   flight: {
     airlineFee: 3000,
-    gtoFee: 500,
-    ruleText: "Airline fee of ₹3,000 + ₹500 GTO fee per passenger. Remainder credited instantly to Group Wallet vault.",
+    platformFee: 500,
+    ruleText: "Airline fee of ₹3,000 + ₹500 platform fee per passenger. Remainder credited instantly to Group Wallet vault.",
     freeCancelDeadline: "Up to 4 hrs prior to scheduled departure"
   },
   train: {
     railwayFee: 240,
-    gtoFee: 100,
-    ruleText: "Clerkage fee of ₹240 + ₹100 GTO fee per berth. Instant Group Wallet vault refund.",
+    platformFee: 100,
+    ruleText: "Clerkage fee of ₹240 + ₹100 platform fee per berth. Instant Group Wallet vault refund.",
     freeCancelDeadline: "Up to 48 hrs before chart preparation"
   },
   hotels: {
@@ -1853,7 +1868,7 @@ export const REPLAN_OPTIONS_MATRIX = {
   replan_optimised: {
     id: "replan_optimised",
     title: "Option B: Optimised-Replan Fast Track",
-    tag: "Recommended by Orchestrator",
+    tag: "Recommended by Group Trip Orchestrator",
     timeImpact: "Saves 45 mins transit",
     costImpact: "+₹400 express highway cab",
     costNum: 400,
@@ -1868,7 +1883,7 @@ export const REPLAN_OPTIONS_MATRIX = {
     timeImpact: "+3.5 hrs arrival",
     costImpact: "-₹300 savings on shared transfer",
     costNum: -300,
-    description: "Consolidate airport transfer with scheduled GTO shuttle; self-directed walk around Ri Kynjai lake upon late arrival. Light in-room Khasi supper served.",
+    description: "Consolidate airport transfer with scheduled shared shuttle; self-directed walk around Ri Kynjai lake upon late arrival. Light in-room Khasi supper served.",
     pros: "Saves cost while keeping core night stay intact.",
     cons: "Misses group dinner at Dylan's Cafe."
   },
@@ -1912,7 +1927,7 @@ export const SUPPORT_ALERTS_INITIAL = [
     title: "Cherrapunji & Sohra Cloud Radar",
     badge: "Valley Mist",
     severity: "warning",
-    statusText: "Mild valley mist expected between 10:30 AM - 12:00 PM on Day 2. Orchestrator morning waterfall slot remains optimal.",
+    statusText: "Mild valley mist expected between 10:30 AM - 12:00 PM on Day 2. Group Trip Orchestrator morning waterfall slot remains optimal.",
     time: "Live Feed • 12m ago"
   },
   {
@@ -1956,3 +1971,88 @@ export const CALENDAR_SLOTS_DATA = {
     { dateKey: "2026-11-23", dayNum: 23, dayName: "Mon", month: "Nov", isWeekend: false, status: "recommended", flightSurge: "Optimal", crowdLevel: "Moderate" }
   ]
 };
+
+
+export const DESTINATION_SCORING_OPTIONS = [
+  {
+    id: "meghalaya",
+    name: "Shillong & Cherrapunji, Meghalaya",
+    estCostInr: 25500,
+    requiredDays: 4,
+    vegFriendly: true,
+    maxContinuousHikeKm: 4,
+    transitHours: 2.5,
+    experienceIndex: 95,
+    crowd: "Moderate",
+    weather: "21°C • Light Mist",
+    estCost: "₹25,500/person",
+    tags: ["nature", "waterfalls", "scenic", "culture", "trekking"],
+    matchReasons: ["Waterfalls & living root bridges", "Verified vegetarian stops", "Fits 4-day window"]
+  },
+  {
+    id: "goa",
+    name: "South Goa & Coastal Escapes",
+    estCostInr: 23500,
+    requiredDays: 4,
+    vegFriendly: true,
+    maxContinuousHikeKm: 2,
+    transitHours: 2.0,
+    experienceIndex: 86,
+    crowd: "Moderate",
+    weather: "28°C • Sunny",
+    estCost: "₹23,500/person",
+    tags: ["coastal", "relaxed", "culture", "scenic"],
+    matchReasons: ["Direct beachside stays", "Short flight connectivity", "Budget-friendly"]
+  },
+  {
+    id: "kashmir",
+    name: "Srinagar & Gulmarg, Kashmir",
+    estCostInr: 34500,
+    requiredDays: 5,
+    vegFriendly: true,
+    maxContinuousHikeKm: 5,
+    transitHours: 3.5,
+    experienceIndex: 94,
+    crowd: "Moderate",
+    weather: "14°C • Crisp Alpine",
+    estCost: "₹34,500/person",
+    tags: ["alpine", "scenic", "culture", "adventure"],
+    matchReasons: ["High scenic value", "Higher airfare & stay cost"]
+  },
+  {
+    id: "kerala",
+    name: "Munnar & Alleppey Backwaters, Kerala",
+    estCostInr: 24800,
+    requiredDays: 4,
+    vegFriendly: true,
+    maxContinuousHikeKm: 3,
+    transitHours: 3.0,
+    experienceIndex: 90,
+    crowd: "Moderate",
+    weather: "22°C • Pleasant",
+    estCost: "₹24,800/person",
+    tags: ["nature", "relaxed", "culture", "scenic"],
+    matchReasons: ["Tea hills & houseboat loop", "Strong vegetarian Sadya options"]
+  }
+];
+
+export const FIFTH_FRIEND_DEMO_MEMBER = {
+  id: "user-5",
+  name: "Aditi Rao",
+  role: "Member",
+  phone: "+91 98765 43210",
+  avatar: "https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=120&h=120&q=80",
+  prefBudget: 23000,
+  flexBudget: 25500,
+  hardLimit: 26500,
+  isBudgetPrivate: false,
+  diet: "Strict Vegan",
+  flightSeat: "Window (14A)",
+  mandateStatus: "Pending Authorization",
+  mandateAmount: 26500,
+  capturedAmount: 0,
+  upiId: "aditi@okaxis",
+  hardConstraints: ["Strict vegan meals required", "Hard spending cap ₹26,500"],
+  pastRecords: "Loyalty Tier: Gold • 7 Trips (Strict Vegan • Budget Cap ₹26,500)"
+};
+

@@ -27,7 +27,7 @@ export function renderPermissionMatrix(container) {
           <div class="section-kicker">Section 6 • Core Design Principle</div>
           <h2 class="panel-heading">Human-in-the-Loop Permission Framework</h2>
           <p class="panel-subtext">
-            Orchestrator can be agentic without becoming dangerously autonomous. Every action operates inside a defined permission boundary.
+            Group Trip Orchestrator can be agentic without becoming dangerously autonomous. Every action operates inside a defined permission boundary.
           </p>
         </div>
       </div>
@@ -64,7 +64,7 @@ export function renderPermissionMatrix(container) {
               <span class="chip chip-flex">Flex: ₹${currentPersona.flexBudget.toLocaleString()}</span>
               <span class="chip chip-hard">Hard Limit: ₹${currentPersona.hardLimit.toLocaleString()}</span>
             </div>
-            <span class="privacy-note">${currentPersona.isBudgetPrivate ? '🔒 Exact budget is hidden from group (private to Orchestrator)' : '👥 Budget visible to group members'}</span>
+            <span class="privacy-note">${currentPersona.isBudgetPrivate ? '🔒 Exact budget is hidden from group (private to Group Trip Orchestrator)' : '👥 Budget visible to group members'}</span>
           </div>
 
           <div class="p-col">
@@ -74,7 +74,7 @@ export function renderPermissionMatrix(container) {
           </div>
 
           <div class="p-col">
-            <span class="p-lbl">GTO Booking History Consent:</span>
+            <span class="p-lbl">Booking History Consent:</span>
             <div class="p-val">${currentPersona.historyShared ? '✓ Consented to aggregate preference extraction' : '✗ Private mode enabled (no history shared)'}</div>
             <span class="p-mandate">💳 ${currentPersona.authStatus}</span>
           </div>
@@ -112,3 +112,4 @@ export function renderPermissionMatrix(container) {
     </div>
   `;
 }
+

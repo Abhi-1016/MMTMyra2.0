@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Group Trip Orchestrator — Governed Multi-Agent Group Travel Planner</title>
-  <meta name="description" content="Group Trip Orchestrator: an academic proof of concept for governed, multi-agent group travel planning with human-in-the-loop approvals." />
+  <meta name="description" content="Group Trip Orchestrator: governed multi-agent collaborative group travel planning proof of concept with human-in-the-loop approvals, deterministic policy guardrails, and live LLM orchestration." />
   <link rel="stylesheet" href="css/gto-theme.css" />
   <link rel="stylesheet" href="css/governance.css" />
 </head>
@@ -13,26 +13,26 @@
   <!-- Device Shell (Responsive Desktop Web or Native Mobile App Frame) -->
   <div class="device-viewport-wrapper" id="device-wrapper">
 
-    <!-- 1. Group Trip Orchestrator Authentic Dark Navy Header -->
+    <!-- 1. Global Dark Navy Header -->
     <header class="gto-global-header">
       <div class="gto-header-container">
         <!-- Brand Logo -->
         <div class="gto-brand-logo" id="btn-brand-logo">
           <div class="gto-logo-text">
-            <span class="make">Group Trip</span> <span class="my">Orchestrator</span>
+            <span class="make">group</span><span class="my">trip</span><span class="trip">orchestrator</span>
           </div>
-          <span class="gto-gto-badge">AGENTIC</span>
+          <span class="gto-gto-badge">MULTI-AGENT POC</span>
         </div>
 
         <!-- Header Utilities -->
         <div class="gto-header-utilities">
-          <!-- 27-Stage Journey Spec & HITL Guide Modal Trigger -->
-          <button class="btn-spec-guide" id="btn-open-spec-modal" title="View official 27-Stage Journey Specification & Loopholes">
+          <!-- Governance & Spec Modal Trigger -->
+          <button class="btn-spec-guide" id="btn-open-spec-modal" title="View 27-Stage Journey Specification & Governance Decision Rights">
             <span>📋</span> Journey Spec & HITL
           </button>
 
           <!-- Perspective / Persona Switcher -->
-          <div class="gto-user-profile-pill" title="Switch viewpoint between Admin and Members">
+          <div class="gto-user-profile-pill" title="Switch viewpoint between Admin, Members, and Operations">
             <img src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=120&h=120&q=80" id="header-persona-avatar" class="persona-avatar-img" alt="Avatar" />
             <select class="persona-role-dropdown" id="header-persona-select" aria-label="Switch Persona">
               <option value="user-1">Kabir (Admin)</option>
@@ -45,7 +45,7 @@
           </div>
 
           <!-- Desktop vs Mobile App Mode Switcher -->
-          <button class="device-toggle-btn" id="btn-device-toggle" title="Switch between GTO Desktop Website and GTO Mobile App">
+          <button class="device-toggle-btn" id="btn-device-toggle" title="Switch between Desktop Website and Mobile App View">
             <span id="device-mode-icon">📱</span>
             <span id="device-mode-text">Mobile App View</span>
           </button>
@@ -53,11 +53,13 @@
       </div>
     </header>
 
-    <!-- Governance bar: transparency banner, live/simulation mode, 72h lock countdown, kill switch, console -->
+    <!-- Unified Transparency & Governance Control Bar -->
     <div id="gto-governance-bar" class="gov-bar" role="region" aria-label="Governance controls">
-      <div class="gov-banner" id="gov-transparency-banner">Academic proof of concept — simulated travel inventory, bookings and payments. Live AI reasoning is used in enabled agent workflows. No real financial transactions are executed.</div>
+      <div class="gov-banner" id="gto-transparency-banner">
+        <strong>Academic Proof of Concept:</strong> Simulated travel inventory, bookings and payments. Live AI reasoning is used in enabled agent workflows. No real financial transactions are executed.
+      </div>
       <div class="gov-controls">
-        <span class="gov-mode-pill" id="gov-mode-pill">Connecting…</span>
+        <span class="gov-mode-pill" id="gto-mode-indicator">Simulation Mode — Checking backend status...</span>
         <span class="gov-lock-pill" id="gov-lock-pill" title="72-hour planning window (Rule 2)">⏳ --</span>
         <span class="gov-plan-pill" id="gov-plan-pill">Plan v-</span>
         <button class="gov-kill-btn" id="gov-kill-btn" type="button">⏸ Pause Autonomous Execution</button>
@@ -65,8 +67,7 @@
       </div>
     </div>
 
-    <!-- 2. Group Trip Orchestrator Iconic Service Navigation Bar -->
-    <!-- Requirement 1: Only Group Trips is clickable and named 'Group Trips' -->
+    <!-- 2. Service Navigation Bar -->
     <nav class="gto-services-bar">
       <div class="gto-services-container">
         <div class="gto-service-item">
@@ -98,21 +99,19 @@
           <span class="service-label">Cabs</span>
         </div>
         <!-- ONLY CLICKABLE ITEM -->
-        <a class="gto-service-item is-clickable active" id="nav-item-grouptrips" title="Plan Collaborative Group Travel with Orchestrator">
+        <a class="gto-service-item is-clickable active" id="nav-item-grouptrips" title="Plan Collaborative Group Travel with Group Trip Orchestrator">
           <span class="service-icon">👥</span>
           <span class="service-label">Group Trips</span>
         </a>
       </div>
     </nav>
 
-    <!-- Requirement 2: Top progress bar removed! Flow is intuitive inside search and Orchestrator chat. -->
-
     <!-- 3. Dynamic Main View Area (Search Widget & Home Content) -->
     <main id="gto-view-root">
       <!-- Injected by JavaScript -->
     </main>
 
-    <!-- 4. Full-Screen Orchestrator Chat Workspace Mount Point (Requirement 7) -->
+    <!-- 4. Full-Screen Orchestrator Workspace Mount Point -->
     <div id="gto-fullscreen-chat-root"></div>
 
     <!-- 5. Spec & HITL Modal Mount Point -->

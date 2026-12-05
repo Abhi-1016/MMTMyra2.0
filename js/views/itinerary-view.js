@@ -1,4 +1,4 @@
-// js/views/itinerary-view.js - GTO Holiday Package Day-Wise Itinerary & Route Optimization (Stages 12-15)
+// js/views/itinerary-view.js - Group Trip Orchestrator Holiday Package Day-Wise Itinerary & Route Optimization (Stages 12-15)
 
 import { tripState } from '../trip-state.js';
 
@@ -41,7 +41,7 @@ export function renderItineraryView(container) {
       <!-- Anti-Backtracking Callout Banner -->
       ${isOptimized ? `
         <div style="background: #e6f7ec; border-left: 4px solid #1ab64f; border-radius: 4px; padding: 12px 18px; margin-bottom: 20px; font-size: 13px; color: #008542;">
-          <strong>Stage 13 — Avoided Backtracking:</strong> Orchestrator re-sequenced Day 2's stops so the group visits Nohkalikai Falls during peak daylight visibility before descending to Mawsmai Caves, placing pure-veg lunch at Orange Roots directly en route.
+          <strong>Stage 13 — Avoided Backtracking:</strong> Group Trip Orchestrator re-sequenced Day 2's stops so the group visits Nohkalikai Falls during peak daylight visibility before descending to Mawsmai Caves, placing pure-veg lunch at Orange Roots directly en route.
         </div>
       ` : ''}
 
@@ -101,3 +101,4 @@ export function renderItineraryView(container) {
     tripState.setStep('review');
   });
 }
+

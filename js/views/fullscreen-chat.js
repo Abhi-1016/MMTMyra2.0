@@ -1,7 +1,8 @@
-// js/views/fullscreen-chat.js - Group Trip Orchestrator Split-Screen Workspace (50-50 Split: Chat Interventions on Left, Visual Review Canvas on Right)
+// js/views/fullscreen-chat.js - Group Trip Orchestrator Split-Screen Workspace
 
 import { tripState } from '../trip-state.js';
 import { DESTINATION_PACKAGES } from '../trip-data.js';
+import { renderAgentTraceAndGovernanceTab, renderDynamicConsensusSection } from './governance-panels.js';
 
 // Helper: 1-Click Printable PDF Generation for Final Master Itinerary
 export function downloadItineraryAsPdf(itinerary, trip, members, bookingRepo) {
@@ -114,7 +115,7 @@ export function downloadItineraryAsPdf(itinerary, trip, members, bookingRepo) {
         </div>
 
         <div class="footer">
-          Generated via Group Trip Orchestrator Collaborative Travel Planner • Secured by Group Wallet Escrow • 24x7 Trip Concierge: 1800-GTO-HELP
+          Generated via Group Trip Orchestrator • Secured by Group Wallet Escrow • 24x7 Trip Concierge: 1800-GTO-MYRA
         </div>
         <script>
           setTimeout(() => { window.print(); }, 400);
@@ -239,6 +240,11 @@ export function renderFullscreenChat(container) {
   const currentPkg = DESTINATION_PACKAGES[destKey] || DESTINATION_PACKAGES['meghalaya'];
   const destIntel = currentPkg.destinationIntelligence || {};
 
+  const govState = tripState.state.governance || {};
+  const lockStatus = tripState.getPlanLockStatus ? tripState.getPlanLockStatus() : { locked: false, remainingHours: 72, lockStatus: 'OPEN', unresolvedApprovals: [] };
+  const lastPolicyBlock = tripState.state.lastPolicyBlock;
+  const traceCount = (tripState.state.agentTrace || []).length;
+
   // Active Intervention Stage in Chat
   const activeChatStage = tripState.state.activeChatInterventionStage || 'auto';
   const resolvedInterventionStage = activeChatStage !== 'auto' 
@@ -268,26 +274,37 @@ export function renderFullscreenChat(container) {
   container.innerHTML = `
     <div class="gto-split-workspace-page">
       
-      <!-- Top Workspace Navigation Header (Fixed 50-50, split options removed) -->
+      <!-- Top Workspace Navigation Header -->
       <header class="split-workspace-header">
         <div class="header-brand-block">
           <div class="gto-sparkle-avatar">✨</div>
           <div>
-            <div style="display: flex; align-items: center; gap: 8px;">
+            <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
               <h2 class="workspace-title">${trip.title}</h2>
-              <span class="ai-status-tag">🤖 Group Trip Orchestrator AI • Active Intervention</span>
+              <span class="ai-status-tag">Group Trip Orchestrator • 7-Agent System</span>
+              <span id="gto-72h-countdown-badge" style="font-size: 10.5px; font-weight: 800; padding: 2px 8px; border-radius: 999px; background: ${lockStatus.locked ? '#fef2f2' : '#e0f2fe'}; color: ${lockStatus.locked ? '#b91c1c' : '#0369a1'}; border: 1px solid ${lockStatus.locked ? '#fca5a5' : '#7dd3fc'};">
+                ${lockStatus.locked ? '🔒 Plan Locked (' + lockStatus.lockStatus + ')' : '⏱️ 72h Lock: ' + lockStatus.remainingHours + 'h left'}
+              </span>
             </div>
             <div class="workspace-sub-meta">
-              <span>📍 ${trip.destination}</span> • 
+              <span>📍 ${trip.destination}</span> •
               <span>👥 ${members.length - cancelledMemberIds.length} Members Synced</span> •
-              <span>🔒 50:50 Interactive Split</span>
+              <span>Proposal v${govState.proposalVersion || 1}</span>
             </div>
           </div>
         </div>
 
-        <!-- Persistent Quick Controls -->
-        <div class="header-controls-block">
-          <!-- 1. Per-Person Budget Badge (Click to Edit) -->
+        <div class="header-controls-block" style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+          <button class="btn-workspace-pill" id="btn-ws-kill-switch" style="background: ${govState.killSwitchActive ? '#15803d' : '#dc2626'}; color: #fff; border: none; font-weight: 800;" title="Pause or Resume Autonomous Execution">
+            ${govState.killSwitchActive ? '▶ Resume Execution' : '🛑 Pause Autonomous Execution'}
+          </button>
+
+          ${members.length < 5 ? `
+            <button class="btn-workspace-pill" id="btn-ws-5friend-demo" style="background: #1e293b; color: #fff; border: 1px solid #475569; font-weight: 700;">
+              👥 5-Friend Demo
+            </button>
+          ` : ''}
+
           <div class="budget-badge-dropdown" style="position: relative;">
             <button class="btn-workspace-pill" id="btn-ws-open-budget" title="Click to update per-person budget anytime">
               <span>💰</span> Budget: <strong>₹${trip.budgetMin.toLocaleString()} - ₹${trip.budgetMax.toLocaleString()}</strong> / person ✎
@@ -313,22 +330,21 @@ export function renderFullscreenChat(container) {
             ` : ''}
           </div>
 
-          <!-- 2. Add Travellers by Phone Button -->
           <div class="traveller-add-dropdown" style="position: relative;">
-            <button class="btn-workspace-pill" id="btn-ws-open-traveller" title="Add friends by GTO phone number anytime">
+            <button class="btn-workspace-pill" id="btn-ws-open-traveller" title="Add friends by account-linked phone number anytime">
               <span>➕</span> Add Travellers (${members.length})
             </button>
 
             ${isTravellerOpen ? `
               <div class="ws-popover-box" id="ws-traveller-popover" style="position: absolute; top: 100%; right: 0; width: 320px; background: #fff; border: 1px solid #c2e0ff; box-shadow: 0 8px 24px rgba(0,0,0,0.25); border-radius: 8px; padding: 14px; z-index: 100; margin-top: 6px; color: #333;">
-                <div style="font-size: 12px; font-weight: 800; color: #0a223d; margin-bottom: 6px;">Add Member by GTO Phone Number</div>
-                <p style="font-size: 11px; color: #666; margin-bottom: 8px;">Fetches past travel records, meal preferences, and verified status.</p>
+                <div style="font-size: 12px; font-weight: 800; color: #0a223d; margin-bottom: 6px;">Add Member by Account-Linked Phone</div>
+                <p style="font-size: 11px; color: #666; margin-bottom: 8px;">Syncs simulated travel profiles, meal preferences, and constraints.</p>
                 <div style="display: flex; gap: 6px; margin-bottom: 10px;">
                   <input type="tel" id="input-ws-phone" placeholder="10-digit number (e.g. 9876543210)" maxlength="10" style="flex: 1; padding: 6px 8px; font-size: 12px; border: 1px solid #ccc; border-radius: 4px;" />
                   <button class="btn-book-gto" id="btn-ws-add-phone" style="font-size: 11px; padding: 6px 10px;">Add</button>
                 </div>
                 <div id="ws-phone-toast" style="display: none; font-size: 11px; padding: 6px; border-radius: 4px; margin-bottom: 8px;"></div>
-                
+
                 <div style="font-size: 10px; font-weight: 700; color: #888; text-transform: uppercase; margin-bottom: 4px;">Active Travellers:</div>
                 <div style="max-height: 120px; overflow-y: auto; display: flex; flex-direction: column; gap: 4px;">
                   ${members.map(m => `
@@ -342,12 +358,21 @@ export function renderFullscreenChat(container) {
             ` : ''}
           </div>
 
-          <!-- Exit Button -->
           <button class="btn-exit-workspace" id="btn-exit-workspace-page" title="Return to Search">
             ✕ Exit
           </button>
         </div>
       </header>
+
+      ${govState.killSwitchActive || lastPolicyBlock ? `
+        <div style="background: #fef2f2; border-bottom: 2px solid #dc2626; color: #991b1b; padding: 8px 18px; font-size: 12px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
+          <div>
+            <strong>${govState.killSwitchActive ? '🛑 SYSTEM PAUSED (Emergency Kill Switch Active):' : '⛔ POLICY GUARDRAIL BLOCKED (' + lastPolicyBlock.rule + '):'}</strong>
+            ${govState.killSwitchActive ? (govState.killSwitchReason || 'Autonomous bookings, payment commitments, and itinerary modifications are blocked.') : lastPolicyBlock.reason}
+          </div>
+          ${lastPolicyBlock && !govState.killSwitchActive ? '<button id="btn-dismiss-policy-block" style="font-size: 11px; padding: 2px 8px; border-radius: 4px; border: 1px solid #fca5a5; background: #fff; cursor: pointer;">Dismiss</button>' : ''}
+        </div>
+      ` : ''}
 
       <!-- SPLIT SCREEN LAYOUT: Fixed 50-50 Split (Left: Chat Interventions | Right: Visual Review Canvas) -->
       <div class="split-workspace-body" id="split-workspace-body">
@@ -482,7 +507,7 @@ export function renderFullscreenChat(container) {
                   <div style="background: #f0fdf4; border: 1.5px solid #86efac; border-radius: 10px; padding: 12px; margin-bottom: 14px;">
                     <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px;">
                       <div style="display: flex; align-items: center; gap: 6px; font-weight: 800; font-size: 13px; color: #166534;">
-                        <span>📊</span> GTO VOTING CONSENSUS BRIEF
+                        <span>📊</span> VOTING CONSENSUS BRIEF
                       </div>
                       <span style="font-size: 11px; font-weight: 800; color: #15803d; background: #dcfce7; padding: 2px 8px; border-radius: 4px;">
                         ✓ ${seasonalParity.parityPercent}% Highest Parity
@@ -580,11 +605,18 @@ export function renderFullscreenChat(container) {
                     </div>
                   ` : ''}
 
-                  <!-- Requirement 3: Group Trip Orchestrator Date Overlap & Synthesis Verdict Card -->
-                  <div style="background: #fff7ed; border: 1.5px solid #fed7aa; border-radius: 10px; padding: 12px; margin-bottom: 14px;">
-                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
-                      <span style="font-weight: 800; font-size: 13px; color: #9a3412;">🤖 Orchestrator Date Synthesis Verdict:</span>
-                      <span style="font-size: 11px; font-weight: 800; color: #15803d; background: #dcfce7; padding: 2px 8px; border-radius: 4px;">✓ ${synthesizedDateResult.overlapPercent || 100}% Group Consensus</span>
+                  <!-- Scheduler Agent Live LLM Date Synthesis Verdict Card -->
+                  <div style="background: ${synthesizedDateResult.hasUnresolvedConflict ? '#fef2f2' : '#fff7ed'}; border: 1.5px solid ${synthesizedDateResult.hasUnresolvedConflict ? '#fca5a5' : '#fed7aa'}; border-radius: 10px; padding: 12px; margin-bottom: 14px;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; flex-wrap: wrap; gap: 6px;">
+                      <span style="font-weight: 800; font-size: 13px; color: #9a3412;">🤖 Scheduler Agent Date Synthesis Verdict</span>
+                      <div style="display: flex; gap: 6px; align-items: center;">
+                        <span style="font-size: 10px; font-weight: 800; padding: 2px 7px; border-radius: 4px; background: ${synthesizedDateResult.executionSource === 'live_llm' ? '#ede9fe' : '#e2e8f0'}; color: ${synthesizedDateResult.executionSource === 'live_llm' ? '#5b21b6' : '#334155'};">
+                          ${synthesizedDateResult.sourceLabel || 'Deterministic Rule'}
+                        </span>
+                        <span style="font-size: 11px; font-weight: 800; color: ${synthesizedDateResult.hasUnresolvedConflict ? '#991b1b' : '#15803d'}; background: ${synthesizedDateResult.hasUnresolvedConflict ? '#fee2e2' : '#dcfce7'}; padding: 2px 8px; border-radius: 4px;">
+                          ${synthesizedDateResult.hasUnresolvedConflict ? '⚠️ Unresolved Conflict' : '✓ ' + (synthesizedDateResult.overlapPercent || 100) + '% Overlap'}
+                        </span>
+                      </div>
                     </div>
                     <div style="font-size: 14.5px; font-weight: 900; color: #0a223d; margin-bottom: 4px;">
                       ${synthesizedDateResult.dates} (${synthesizedDateResult.duration})
@@ -592,9 +624,12 @@ export function renderFullscreenChat(container) {
                     <div style="font-size: 11.5px; color: #475569; margin-bottom: 4px;">
                       • ${synthesizedDateResult.feasibleFlight} • ${synthesizedDateResult.constraintCheck}
                     </div>
-                    <div style="font-size: 11px; color: #0369a1; font-weight: 700;">
-                      • ${synthesizedDateResult.fareAdvantage}
+                    <div style="font-size: 11px; color: #0369a1; font-weight: 700; margin-bottom: 8px;">
+                      • ${synthesizedDateResult.justification || synthesizedDateResult.fareAdvantage}
                     </div>
+                    <button id="btn-run-llm-date-synthesis" style="width: 100%; padding: 7px 12px; font-size: 11.5px; font-weight: 800; border-radius: 6px; border: 1px solid #0284c7; background: #e0f2fe; color: #0369a1; cursor: pointer;">
+                      ${tripState.state.isSynthesizingDates ? '⏳ Running Scheduler Agent LLM Inference...' : '✨ Re-Synthesize Dates with Scheduler Agent (Live LLM)'}
+                    </button>
                   </div>
 
                   <!-- Requirement 3: Admin Approval of Travel Window & Dates -->
@@ -744,17 +779,25 @@ export function renderFullscreenChat(container) {
                     `).join('')}
                   </div>
 
-                  <!-- Budget Alert Banner if active -->
+                  <!-- Payment Agent Budget Escalation Banner -->
                   ${budgetAlert ? `
-                    <div style="background: #fef2f2; border: 1px solid #fca5a5; border-radius: 8px; padding: 10px; margin-bottom: 12px; font-size: 12px; color: #991b1b;">
-                      <div style="font-weight: 800; margin-bottom: 4px;">⚠️ Budget Alert for ${budgetAlert.member.name}</div>
-                      <div>${budgetAlert.activity.title} (+₹${budgetAlert.cost}) would exceed personal budget ceiling (Cap: ₹${budgetAlert.budgetCap.toLocaleString()}).</div>
-                      <div style="margin-top: 8px; display: flex; gap: 8px;">
-                        <button class="btn-book-gto" id="btn-accept-budget-increase" data-member="${budgetAlert.member.id}" data-amount="${budgetAlert.suggestedBudget}" style="padding: 4px 10px; font-size: 11px; background: #dc2626;">
-                          Increase Budget to ₹${budgetAlert.suggestedBudget.toLocaleString()}
+                    <div style="background: #fef2f2; border: 1.5px solid #fca5a5; border-radius: 8px; padding: 12px; margin-bottom: 12px; font-size: 12px; color: #991b1b;">
+                      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
+                        <div style="font-weight: 800;">⚠️ Payment Agent Budget Escalation for ${budgetAlert.memberName || budgetAlert.member?.name}</div>
+                        <span style="font-size: 10px; font-weight: 800; padding: 2px 6px; border-radius: 4px; background: #fee2e2; color: #7f1d1d;">${budgetAlert.sourceLabel || 'Deterministic Guardrail'}</span>
+                      </div>
+                      <div style="margin-bottom: 6px;">${budgetAlert.personalizedMessage || ((budgetAlert.activityTitle || budgetAlert.activity?.title) + ' (+₹' + budgetAlert.cost + ') exceeds cap.')}</div>
+                      ${Array.isArray(budgetAlert.proposedAlternatives) && budgetAlert.proposedAlternatives.length > 0 ? `
+                        <ul style="margin: 4px 0 8px 16px; padding: 0; font-size: 11px; color: #7f1d1d;">
+                          ${budgetAlert.proposedAlternatives.map(alt => `<li>${alt.label}</li>`).join('')}
+                        </ul>
+                      ` : ''}
+                      <div style="margin-top: 8px; display: flex; gap: 8px; flex-wrap: wrap;">
+                        <button class="btn-book-gto" id="btn-accept-budget-increase" data-member="${budgetAlert.memberId || budgetAlert.member?.id}" data-amount="${budgetAlert.suggestedBudget || budgetAlert.newSuggestedBudget}" style="padding: 5px 10px; font-size: 11px; background: #dc2626;">
+                          ✓ ${budgetAlert.memberName || budgetAlert.member?.name}: Approve Cap Increase to ₹${(budgetAlert.suggestedBudget || budgetAlert.newSuggestedBudget || 0).toLocaleString()}
                         </button>
-                        <button class="btn-workspace-pill" id="btn-cancel-budget-increase" style="padding: 4px 8px; font-size: 11px; background: #fff; color: #333; border: 1px solid #ccc;">
-                          Cancel
+                        <button class="btn-workspace-pill" id="btn-cancel-budget-increase" style="padding: 5px 10px; font-size: 11px; background: #fff; color: #333; border: 1px solid #ccc;">
+                          Keep Cap & Cancel Item
                         </button>
                       </div>
                     </div>
@@ -866,7 +909,7 @@ export function renderFullscreenChat(container) {
                     <span style="font-size: 11px; color: #64748b;">Step 6 of 12</span>
                   </div>
                   <p style="font-size: 12.5px; color: #334155; margin: 0 0 12px 0; line-height: 1.45;">
-                    Group Wallet enables users to submit their per-head budget (₹25,000) into a secure escrow account. Funds remain safely held in the vault. Admin (Rahul) approves once all 4 members have deposited. Orchestrator acts as an agentic AI to provide reminders to members who have not submitted their contribution.
+                    Group Wallet enables users to submit their per-head budget (₹25,000) into a secure escrow account. Funds remain safely held in the vault. Trip Admin approves once all 4 members have deposited. Orchestrator acts as an agentic AI to provide reminders to members who have not submitted their contribution.
                   </p>
 
                   <!-- Member Deposits Grid -->
@@ -913,7 +956,7 @@ export function renderFullscreenChat(container) {
                         🎉 All 4 members deposited ₹1,00,000 total into Group Wallet Escrow!
                       </div>
                       <button class="btn-book-gto" id="btn-admin-approve-wallet-pool" style="padding: 10px 16px; font-size: 12.5px; width: 100%; background: #008542; color: #fff; font-weight: 800; border: none; border-radius: 6px; cursor: pointer; box-shadow: 0 2px 8px rgba(0,133,66,0.3);">
-                        👑 Admin (Rahul): Approve Escrow Pool & Proceed to Mode of Transport ➔
+                        👑 Trip Admin: Approve Escrow Pool & Proceed to Mode of Transport ➔
                       </button>
                     </div>
                   ` : `
@@ -1374,7 +1417,7 @@ export function renderFullscreenChat(container) {
               ` : ''}
             </div>
 
-            <!-- Input Box Styled in Group Trip Orchestrator Design -->
+            <!-- Input Box Styled in Group Trip Orchestrator Orchestrator Design -->
             <form class="chat-send-form" id="split-chat-form">
               <input 
                 type="text" 
@@ -1409,7 +1452,10 @@ export function renderFullscreenChat(container) {
                 📁 Group Locker & Passes
               </button>
               <button class="btn-preview-tab ${previewMode === 'live_radar' ? 'active current-mode' : ''}" id="tab-preview-radar">
-                🛰️ Support Agent Status & Radar
+                🛰️ Support Agent & Radar
+              </button>
+              <button class="btn-preview-tab ${previewMode === 'governance_trace' ? 'active current-mode' : ''}" id="tab-preview-governance">
+                🛡️ Agent Trace & Governance (${traceCount})
               </button>
             </div>
             <div>
@@ -1422,6 +1468,9 @@ export function renderFullscreenChat(container) {
           <!-- Review Canvas Scrollable Content Container -->
           <div class="preview-content-scroll" id="preview-content-scroll" style="flex: 1; overflow-y: auto;">
 
+            <!-- Dynamic Consensus Scoring inside Destination Intel -->
+            ${previewMode === 'destination_intel' ? renderDynamicConsensusSection(tripState) : ''}
+
             <!-- 0. Dynamic Destination Intelligence Canvas -->
             ${previewMode === 'destination_intel' ? `
               <div class="destination-intel-wrap" style="padding: 24px;">
@@ -1430,10 +1479,10 @@ export function renderFullscreenChat(container) {
                   <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 10px;">
                     <div>
                       <div style="font-size: 11px; font-weight: 800; letter-spacing: 0.8px; color: #38bdf8; text-transform: uppercase;">
-                        GTO DESTINATION INTELLIGENCE RADAR
+                        DESTINATION INTELLIGENCE & DYNAMIC CONSENSUS
                       </div>
                       <h2 style="font-size: 24px; font-weight: 800; margin: 4px 0 6px 0;">
-                        ${currentPkg.name || trip.title}
+                        ${currentPkg.name || currentPkg.title || trip.title}
                       </h2>
                       <p style="font-size: 13.5px; color: #e0f2fe; margin: 0; font-style: italic;">
                         “${destIntel.tagline || 'Experience extraordinary local beauty with group synchronization.'}”
@@ -1454,7 +1503,7 @@ export function renderFullscreenChat(container) {
                         🌤️ Seasonal Climate & Micro-Climates
                       </h4>
                       <p style="font-size: 11.5px; color: #64748b; margin: 0;">
-                        Dynamic meteorological sensor feed & optimal comfort ratings for ${currentPkg.name}.
+                        Dynamic meteorological sensor feed & optimal comfort ratings for ${currentPkg.name || currentPkg.title || trip.destination}.
                       </p>
                     </div>
                     <span style="font-size: 10.5px; font-weight: 700; color: #0284c7; background: #e0f2fe; padding: 3px 8px; border-radius: 6px;">
@@ -1463,7 +1512,7 @@ export function renderFullscreenChat(container) {
                   </div>
 
                   <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 12px;">
-                    ${(destIntel.climateIntelligence || []).map(c => `
+                    ${(Array.isArray(destIntel.climateIntelligence) ? destIntel.climateIntelligence : Object.values(destIntel.climateIntelligence || {})).map(c => typeof c === 'string' ? `<div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:12px;font-size:12px;">${c}</div>` : `
                       <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 12px; text-align: center;">
                         <div style="font-size: 13px; font-weight: 800; color: #0f172a; margin-bottom: 4px;">${c.month}</div>
                         <div style="font-size: 14px; font-weight: 700; color: #ea580c; margin-bottom: 2px;">${c.temp}</div>
@@ -1548,7 +1597,7 @@ export function renderFullscreenChat(container) {
                     <span style="font-size: 11px; color: #64748b;">AI-synthesized for ${destIntel.altitude || 'regional conditions'}</span>
                   </div>
                   <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px;">
-                    ${(destIntel.packingChecklist || []).map(item => `
+                    ${(Array.isArray(destIntel.packingChecklist) ? destIntel.packingChecklist : []).map(item => `
                       <div style="display: flex; align-items: center; gap: 8px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 8px 12px; font-size: 12px; color: #334155;">
                         <span style="color: #10b981; font-weight: 800;">✓</span>
                         <span>${item}</span>
@@ -2265,6 +2314,9 @@ export function renderFullscreenChat(container) {
               </div>
             ` : ''}
 
+            <!-- 5. Live Agent Trace, Governance, Audit Log & Kill Switch -->
+            ${previewMode === 'governance_trace' ? renderAgentTraceAndGovernanceTab(tripState) : ''}
+
           </div>
         </section>
 
@@ -2457,7 +2509,7 @@ export function renderFullscreenChat(container) {
     const memberId = container.querySelector('#btn-accept-budget-increase')?.getAttribute('data-member');
     const newAmount = parseInt(container.querySelector('#btn-accept-budget-increase')?.getAttribute('data-amount'), 10);
     if (memberId && newAmount) {
-      tripState.increaseMemberBudget(memberId, newAmount);
+      tripState.increaseMemberBudget(memberId, newAmount, persona.id);
     }
   });
 
@@ -2857,6 +2909,56 @@ export function renderFullscreenChat(container) {
 
 
 
+  // Governance, Trace, Kill Switch, 72h Lock, Consensus Sliders, Live LLM Date Synthesis
+  container.querySelector('#tab-preview-governance')?.addEventListener('click', () => {
+    tripState.setPreviewViewMode('governance_trace');
+  });
+
+  container.querySelector('#btn-ws-kill-switch')?.addEventListener('click', () => {
+    tripState.toggleKillSwitch();
+  });
+
+  container.querySelector('#btn-gov-toggle-killswitch')?.addEventListener('click', () => {
+    tripState.toggleKillSwitch();
+  });
+
+  container.querySelector('#btn-ws-5friend-demo')?.addEventListener('click', () => {
+    tripState.initializeFiveFriendDemo();
+  });
+
+  container.querySelector('#btn-dismiss-policy-block')?.addEventListener('click', () => {
+    tripState.state.lastPolicyBlock = null;
+    tripState.notify('POLICY_BLOCK_DISMISSED', {});
+  });
+
+  container.querySelector('#btn-run-llm-date-synthesis')?.addEventListener('click', () => {
+    tripState.synthesizeOptimalGroupDatesAsync();
+  });
+
+  container.querySelector('#btn-gov-simulate-72h-expire')?.addEventListener('click', () => {
+    tripState.setPlanStartTimestamp(Date.now() - (73 * 60 * 60 * 1000));
+  });
+
+  container.querySelector('#btn-gov-reset-72h')?.addEventListener('click', () => {
+    tripState.setPlanStartTimestamp(Date.now());
+  });
+
+  container.querySelectorAll('.btn-trace-filter').forEach(btn => {
+    btn.addEventListener('click', () => {
+      tripState.setTraceFilter(btn.getAttribute('data-trace-filter'));
+    });
+  });
+
+  container.querySelectorAll('.gto-consensus-weight-slider').forEach(slider => {
+    slider.addEventListener('input', (e) => {
+      tripState.updateScoringWeight(e.target.getAttribute('data-factor'), e.target.value);
+    });
+  });
+
+  container.querySelector('#btn-reset-consensus-weights')?.addEventListener('click', () => {
+    tripState.resetScoringWeights();
+  });
+
   // Chat Form Submit
   container.querySelector('#split-chat-form')?.addEventListener('submit', (e) => {
     e.preventDefault();
@@ -2868,3 +2970,4 @@ export function renderFullscreenChat(container) {
     }
   });
 }
+

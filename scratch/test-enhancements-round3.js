@@ -59,10 +59,10 @@ const jadoh = tripState.state.localCuisinesAndMarkets[0]; // Day 1 Khasi Jadoh
 console.log('Adding cuisine to Day 1:', jadoh.title);
 tripState.addCuisineOrMarketToDayItinerary(jadoh.id);
 
-const jadohTargetDay = tripState.getBestFitForCuisine(jadoh).targetDay;
-const day1 = tripState.state.itinerary[jadohTargetDay - 1];
+const bestFit1 = tripState.getBestFitForCuisine(jadoh);
+const day1 = tripState.state.itinerary[bestFit1.targetDay - 1];
 const addedStop = day1.stops.find(s => s.flavourId === jadoh.id);
-console.log('Day 1 stops count:', day1.stops.length);
+console.log(`Day ${bestFit1.targetDay} stops count:`, day1.stops.length);
 console.log('Found added flavour stop in Day 1 itinerary:', !!addedStop);
 console.log('Time slot assigned:', addedStop?.time);
 console.log('Stop title:', addedStop?.title);
@@ -71,7 +71,8 @@ if (!addedStop) throw new Error('Cuisine stop was not added to itinerary!');
 const tea = tripState.state.localCuisinesAndMarkets[5]; // Day 2 High-Tea (flavour-6)
 console.log('Adding high-tea to Day 2:', tea.title);
 tripState.addCuisineOrMarketToDayItinerary(tea.id);
-const day2 = tripState.state.itinerary[1];
+const bestFit2 = tripState.getBestFitForCuisine(tea);
+const day2 = tripState.state.itinerary[bestFit2.targetDay - 1];
 const addedTeaStop = day2.stops.find(s => s.flavourId === tea.id);
 console.log('Found added tea stop in Day 2 itinerary:', !!addedTeaStop);
 if (!addedTeaStop) throw new Error('Tea stop was not added to Day 2 itinerary!');
@@ -85,3 +86,4 @@ if (tripState.state.maxUnlockedSubStep !== 5) throw new Error('maxUnlockedSubSte
 if (tripState.state.itinerarySubStep !== 'wallet_accounts') throw new Error('Should be in wallet_accounts');
 
 console.log('\n✅ ALL 3 REQUIREMENTS VERIFIED SUCCESSFULLY!');
+

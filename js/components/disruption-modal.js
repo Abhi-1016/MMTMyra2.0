@@ -28,7 +28,7 @@ export function renderLiveTripDashboard(container) {
         <div class="support-left">
           <div class="support-radar-icon">${isDisrupted ? '⚠️' : '📡'}</div>
           <div>
-            <h4>${isDisrupted ? 'Real-Time Disruption Alert Detected' : 'Orchestrator Real-Time Support Agent Active (Level 0: Observe)'}</h4>
+            <h4>${isDisrupted ? 'Real-Time Disruption Alert Detected' : 'Group Trip Orchestrator Real-Time Support Agent Active (Level 0: Observe)'}</h4>
             <p class="support-text">
               ${isDisrupted 
                 ? disruption.trigger 
@@ -119,7 +119,7 @@ export function renderLiveTripDashboard(container) {
           <div class="success-info">
             <h4>Adaptive Recovery Executed Successfully!</h4>
             <p>
-              Orchestrator rescheduled Innova Crysta pickup to 05:00 PM at Guwahati Airport, shifted Umiam Lake photoshoot to Day 4 return drive, and alerted Ri Kynjai Resort for a relaxed 07:30 PM check-in. All tickets & vouchers updated.
+              Group Trip Orchestrator rescheduled Innova Crysta pickup to 05:00 PM at Guwahati Airport, shifted Umiam Lake photoshoot to Day 4 return drive, and alerted Ri Kynjai Resort for a relaxed 07:30 PM check-in. All tickets & vouchers updated.
             </p>
           </div>
           <button class="btn btn-sm btn-ghost" id="btn-reset-disruption">Reset Disruption Simulation</button>
@@ -209,3 +209,4 @@ export function renderLiveTripDashboard(container) {
     appState.notify("DISRUPTION_RESET", {});
   });
 }
+

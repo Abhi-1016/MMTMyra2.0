@@ -51,9 +51,10 @@ tripState.approveItineraryAndProceedToBooking();
 assert(tripState.state.itinerarySubStep === 'wallet_accounts', "Advanced to Step 5: wallet_accounts");
 assert(tripState.state.maxUnlockedSubStep >= 5, "Step 5 unlocked");
 
-// Authorize Group Wallet Vaults
+// Each member individually approves their own Group Wallet share (Decision Rights)
+tripState.state.members.forEach(m => tripState.depositMemberWalletContribution(m.id, null, m.id));
 tripState.authorizeAllWalletAccounts();
-assert(tripState.state.walletAccounts.every(a => a.grantStatus === 'authorized'), "All 4 members authorized Group Wallet vaults");
+assert(tripState.state.walletAccounts.every(a => a.grantStatus === 'authorized'), "All 4 members individually authorized Group Wallet vaults");
 const initialDeposit = tripState.state.walletAccounts[0].initialDeposit;
 assert(initialDeposit === 22000, "Initial member vault deposit is ₹22,000");
 
@@ -74,6 +75,8 @@ assert(tripState.state.originAirport === 'DEL', "Origin airport set to DEL");
 tripState.castFlightVote('user_kabir', 'flight_indigo_noon');
 assert(tripState.state.flightVotes['user_kabir'] === 'flight_indigo_noon', "Kabir voted for flight_indigo_noon");
 
+// Re-confirm individual payment shares after transit mode change (Approval Invalidation Rule)
+tripState.state.members.forEach(m => tripState.depositMemberWalletContribution(m.id, null, m.id));
 // Execute Autonomous Flight Booking via Group Wallet
 tripState.executeAgenticFlightBooking();
 assert(tripState.state.isFlightBooked === true, "Flight booked successfully");
@@ -182,3 +185,4 @@ assert(freshState.state.walletAccounts[0].spent === 0, "Group Wallet deductions 
 assert(freshState.state.walletAccounts[0].balance === 22000, "Group Wallet balance remains ₹22,000 intact");
 
 console.log("\n🎉 ALL 32 VERIFICATION ASSERTIONS PASSED PERFECTLY!");
+

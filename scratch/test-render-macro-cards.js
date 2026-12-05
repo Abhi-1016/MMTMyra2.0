@@ -59,3 +59,4 @@ assert(html.includes('Swap Day 1 &amp; 2') || html.includes('Swap Day 1 & 2'), '
 assert(html.includes('macro-swap-select'), 'Renders swap selects on review canvas day cards');
 
 console.log('\n🎉 ALL MACRO DAY CARDS AND UI RENDERING TESTS PASSED PERFECTLY!');
+

@@ -56,7 +56,7 @@ export function renderChatView(container) {
 
               ${m.card ? `
                 <div class="chat-interactive-card">
-                  <div class="card-tag">🤖 Orchestrator Verified Suggestion</div>
+                  <div class="card-tag">🤖 Group Trip Orchestrator Verified Suggestion</div>
                   <h4 class="card-item-title">${m.card.title}</h4>
                   <div class="card-item-details">
                     <span class="card-price">${m.card.price}</span>
@@ -124,3 +124,4 @@ export function renderChatView(container) {
     }
   });
 }
+

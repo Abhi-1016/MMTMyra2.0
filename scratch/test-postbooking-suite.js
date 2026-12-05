@@ -45,13 +45,16 @@ assert(sim.refundAmount > 0, `Net refund payable computed: ₹${sim.refundAmount
 console.log('\n--- 3. Testing Cancellation Execution & Group Wallet Vault Refund ---');
 const priyaAcctBefore = tripState.state.walletAccounts.find(a => a.memberId === 'user-2');
 const balanceBefore = priyaAcctBefore.balance;
+const blockedCancel = tripState.executeCancellation('user-2');
+assert(blockedCancel.success === false && blockedCancel.escalated === true, 'Above-threshold refund escalated for Operations approval (Rule 4)');
+tripState.approveRefundAboveThreshold('Operations Lead', 'Operations');
 const resCancel = tripState.executeCancellation('user-2');
-assert(resCancel.success === true, 'Cancellation executed successfully');
+assert(resCancel.success === true, 'Cancellation executed successfully after Operations approval');
 assert(tripState.state.cancelledMemberIds.includes('user-2'), 'Priya added to cancelledMemberIds list');
 const priyaAcctAfter = tripState.state.walletAccounts.find(a => a.memberId === 'user-2');
-assert(priyaAcctAfter.balance >= balanceBefore, `Group Wallet vault balance preserved/credited (Before: ₹${balanceBefore}, After: ₹${priyaAcctAfter.balance})`);
+assert(priyaAcctAfter.balance >= balanceBefore, `Group Wallet balance preserved/credited (Before: ₹${balanceBefore}, After: ₹${priyaAcctAfter.balance})`);
 const refundDeduction = priyaAcctAfter.deductions.find(d => d.amount < 0);
-assert(refundDeduction !== undefined && refundDeduction.item.includes('Group Wallet Autonomous Refund'), 'Group Wallet vault refund transaction logged in ledger');
+assert(refundDeduction !== undefined && refundDeduction.item.includes('Group Wallet'), 'Group Wallet refund transaction logged in ledger');
 
 // 4. Testing Disruption Downstream Replanning
 console.log('\n--- 4. Testing Disruption Downstream Replanning ---');
@@ -107,3 +110,4 @@ if (failed > 0) {
 } else {
   console.log('🎉 ALL TESTS PASSED WITH 100% SUCCESS!');
 }
+

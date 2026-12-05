@@ -6,9 +6,9 @@ export const TRIP_METADATA = {
   origin: "Bengaluru (BLR)",
   destination: "Shillong & Cherrapunji, Meghalaya",
   destinationOptions: [
-    { id: "dest-1", name: "Meghalaya (Shillong & Cherrapunji)", score: 94, crowd: "Moderate", weather: "21°C • Light Drizzle", estCost: "₹28,500/person", matchReasons: ["Fits nature & trekking preferences", "Within 4-day long weekend", "High adventure value"] },
-    { id: "dest-2", name: "Coorg & Wayanad", score: 82, crowd: "High", weather: "25°C • Clear", estCost: "₹21,000/person", matchReasons: ["Short travel time", "Lower budget fit", "Higher crowd density"] },
-    { id: "dest-3", name: "Spiti Valley Roadtrip", score: 68, crowd: "Low", weather: "12°C • High Altitude", estCost: "₹38,000/person", matchReasons: ["Exceeds Rohan's hard budget limit", "Requires 7 days (group only has 4)"] }
+    { id: "dest-1", name: "Meghalaya (Shillong & Cherrapunji)", score: 94, estCostInr: 28500, requiredDays: 4, vegFriendly: true, maxContinuousHikeKm: 4, transitHours: 2.5, experienceIndex: 94, tags: ["nature", "waterfalls", "trekking", "scenic", "culture"], crowd: "Moderate", weather: "21°C • Light Drizzle", estCost: "₹28,500/person", matchReasons: ["Fits nature & trekking preferences", "Within 4-day long weekend", "High adventure value"] },
+    { id: "dest-2", name: "Coorg & Wayanad", score: 82, estCostInr: 21000, requiredDays: 4, vegFriendly: true, maxContinuousHikeKm: 3, transitHours: 5.0, experienceIndex: 82, tags: ["nature", "relaxed", "scenic"], crowd: "High", weather: "25°C • Clear", estCost: "₹21,000/person", matchReasons: ["Short travel time", "Lower budget fit", "Higher crowd density"] },
+    { id: "dest-3", name: "Spiti Valley Roadtrip", score: 68, estCostInr: 38000, requiredDays: 7, vegFriendly: true, maxContinuousHikeKm: 8, transitHours: 11.0, experienceIndex: 90, tags: ["adventure", "trekking", "high-altitude"], crowd: "Low", weather: "12°C • High Altitude", estCost: "₹38,000/person", matchReasons: ["Exceeds Rohan's hard budget limit", "Requires 7 days (group only has 4)"] }
   ],
   dates: "Oct 16 - Oct 20, 2026",
   duration: "4 Days / 3 Nights",
@@ -95,12 +95,12 @@ export const JOURNEY_STAGES = [
   {
     stage: 1,
     phase: "Discovery & Setup",
-    name: "Discover Orchestrator",
-    shortDesc: "User opens GTO and selects 'Plan a Trip with Orchestrator' (Solo vs Group).",
+    name: "Discover Group Trip Orchestrator",
+    shortDesc: "User opens Group Trip Orchestrator and selects 'Plan a Trip with Group Trip Orchestrator' (Solo vs Group).",
     actor: "Trip Admin",
     loopholeFix: "Lightweight trip workspace rather than forcing upfront booking.",
     permissionLevel: "L0: Observe",
-    details: "Trip creator discovers Orchestrator within Group Trip Orchestrator home feed. Choosing 'Group Trip' opens a dedicated collaborative workspace rather than rushing to solo checkout."
+    details: "Trip creator discovers Group Trip Orchestrator within Group Trip Orchestrator home feed. Choosing 'Group Trip' opens a dedicated collaborative workspace rather than rushing to solo checkout."
   },
   {
     stage: 2,
@@ -120,7 +120,7 @@ export const JOURNEY_STAGES = [
     actor: "Trip Admin & Invitees",
     loopholeFix: "No mandatory app download for friends; guest web onboarding.",
     permissionLevel: "L1: Recommend",
-    details: "Kabir shares WhatsApp link to Priya, Rohan, and Tanya. They can join on any browser without prior GTO account."
+    details: "Kabir shares WhatsApp link to Priya, Rohan, and Tanya. They can join on any browser without prior platform account."
   },
 
   // Phase 2
@@ -128,7 +128,7 @@ export const JOURNEY_STAGES = [
     stage: 4,
     phase: "Onboarding & Consent",
     name: "Join, Consent & Identity",
-    shortDesc: "Accept invite & choose privacy consent for past GTO history.",
+    shortDesc: "Accept invite & choose privacy consent for past travel history.",
     actor: "Group Members",
     loopholeFix: "Raw past bookings never exposed to group; privacy-first aggregate extraction.",
     permissionLevel: "L0: Observe",
@@ -152,7 +152,7 @@ export const JOURNEY_STAGES = [
     actor: "Group Members",
     loopholeFix: "Three-tier budget replaces rigid single number; private budget setting preserves dignity.",
     permissionLevel: "L1: Recommend",
-    details: "Rohan hides his ₹29,000 hard limit from friends; Orchestrator privately validates all options against it."
+    details: "Rohan hides his ₹29,000 hard limit from friends; Group Trip Orchestrator privately validates all options against it."
   },
 
   // Phase 3
@@ -160,7 +160,7 @@ export const JOURNEY_STAGES = [
     stage: 7,
     phase: "Consensus & Group Chat",
     name: "Destination Shortlisting / Confirmation",
-    shortDesc: "Orchestrator ranks destinations based on accessibility, weather, activities & budget.",
+    shortDesc: "Group Trip Orchestrator ranks destinations based on accessibility, weather, activities & budget.",
     actor: "Group Trip Orchestrator & Group",
     loopholeFix: "Explainable multi-factor scoring instead of black-box recommendation.",
     permissionLevel: "L1: Recommend",
@@ -190,7 +190,7 @@ export const JOURNEY_STAGES = [
     stage: 10,
     phase: "Consensus & Group Chat",
     name: "Human Group Chat with Ambient AI",
-    shortDesc: "Natural WhatsApp-like chat. Orchestrator remains passive until tagged or conflict arises.",
+    shortDesc: "Natural WhatsApp-like chat. Group Trip Orchestrator remains passive until tagged or conflict arises.",
     actor: "Group & Passive AI",
     loopholeFix: "AI doesn't spam conversational flow; steps in as expert assistant on demand.",
     permissionLevel: "L0/L1: Passive Listener",
@@ -203,7 +203,7 @@ export const JOURNEY_STAGES = [
     phase: "Scoring & Itinerary",
     name: "Agentic Destination & Experience Scoring",
     shortDesc: "Transparent mathematical scoring with user-adjustable weights.",
-    actor: "Orchestrator Scoring Engine",
+    actor: "Group Trip Orchestrator Scoring Engine",
     loopholeFix: "Shows 'Why this scored higher' with factor breakdowns; fully customizable.",
     permissionLevel: "L1: Recommend",
     details: "Scores Cherrapunji Cliffside Resort 91/100 (high experience value, verified veg kitchen for Priya)."
@@ -246,7 +246,7 @@ export const JOURNEY_STAGES = [
     actor: "Local Experience Layer",
     loopholeFix: "Clear labeling of sponsored spots vs authentic high-rated local gems.",
     permissionLevel: "L1: Recommend",
-    details: "Orchestrator books table at Dylan's Cafe (Shillong) and recommends Orange Roots (100% pure veg in Cherrapunji)."
+    details: "Group Trip Orchestrator books table at Dylan's Cafe (Shillong) and recommends Orange Roots (100% pure veg in Cherrapunji)."
   },
 
   // Phase 5
@@ -255,7 +255,7 @@ export const JOURNEY_STAGES = [
     phase: "Feasibility & Agentic Booking",
     name: "Trip Summary & Feasibility Check",
     shortDesc: "Consolidated preview of route, flights, stays, activities and per-member share.",
-    actor: "Trip Admin & Orchestrator",
+    actor: "Trip Admin & Group Trip Orchestrator",
     loopholeFix: "Flags zero unresolved conflicts, green feasibility index (98%).",
     permissionLevel: "L2: Prepare",
     details: "Total trip estimated at ₹1,03,700 for 4 people (~₹25,925/member), comfortably below everyone's hard limit."
@@ -264,7 +264,7 @@ export const JOURNEY_STAGES = [
     stage: 17,
     phase: "Feasibility & Agentic Booking",
     name: "Context-Aware Personalised Offers",
-    shortDesc: "GTO issues contextual group discount and boutique stay bundling.",
+    shortDesc: "Group Trip Orchestrator issues contextual group discount and boutique stay bundling.",
     actor: "Offer Agent",
     loopholeFix: "Transparent coupon badge without altering underlying relevance ranking.",
     permissionLevel: "L1: Recommend",
@@ -278,7 +278,7 @@ export const JOURNEY_STAGES = [
     actor: "Trip Admin & Members",
     loopholeFix: "Level 3 permission boundary: max price deviation cap (₹1,500) and cancellation rules.",
     permissionLevel: "L3: Execute Approved Action",
-    details: "Screen explicitly details: what Orchestrator is authorized to execute, max spending cap, and pause conditions."
+    details: "Screen explicitly details: what Group Trip Orchestrator is authorized to execute, max spending cap, and pause conditions."
   },
   {
     stage: 19,
@@ -307,7 +307,7 @@ export const JOURNEY_STAGES = [
     phase: "Live Trip & Disruption Recovery",
     name: "Live Trip Dashboard",
     shortDesc: "Single shared command center for boarding passes, hotel QR codes, and day schedule.",
-    actor: "All Members & Orchestrator",
+    actor: "All Members & Group Trip Orchestrator",
     loopholeFix: "Offline cached passes, driver contact cards, real-time weather & sunrise radar.",
     permissionLevel: "L0: Observe",
     details: "Live countdown: 3 hours to boarding. Guwahati airport pickup cab confirmed with driver details."
@@ -316,11 +316,11 @@ export const JOURNEY_STAGES = [
     stage: 22,
     phase: "Live Trip & Disruption Recovery",
     name: "Real-Time Monitoring",
-    shortDesc: "Orchestrator monitors airline schedule, road landslides, and weather radar in background.",
+    shortDesc: "Group Trip Orchestrator monitors airline schedule, road landslides, and weather radar in background.",
     actor: "Price & Disruption Watcher",
     loopholeFix: "Silent support alerting group only when actionable intervention is required.",
     permissionLevel: "L0/L1: Observe & Alert",
-    details: "Orchestrator detects 2-hour delay on return flight 6E-689 due to fog at Kolkata transit."
+    details: "Group Trip Orchestrator detects 2-hour delay on return flight 6E-689 due to fog at Kolkata transit."
   },
   {
     stage: 23,
@@ -330,7 +330,7 @@ export const JOURNEY_STAGES = [
     actor: "Disruption Recovery Agent",
     loopholeFix: "Presents clear trade-offs: 'Minimal Disruption' vs 'Lowest Cost' vs 'Relaxed Replan'.",
     permissionLevel: "L1: Recommend Options",
-    details: "Downstream impact: Airport cab transfer will miss Cherrapunji sunset viewpoint. Orchestrator creates instant fixes."
+    details: "Downstream impact: Airport cab transfer will miss Cherrapunji sunset viewpoint. Group Trip Orchestrator creates instant fixes."
   },
   {
     stage: 24,
@@ -347,7 +347,7 @@ export const JOURNEY_STAGES = [
     phase: "Live Trip & Disruption Recovery",
     name: "Cancellation & Modification Simulator",
     shortDesc: "Shows transparent breakdown: supplier fee, platform fee, refund timeline & room split.",
-    actor: "Orchestrator Finance Engine",
+    actor: "Group Trip Orchestrator Finance Engine",
     loopholeFix: "Simulate exact financial outcome before pressing cancel.",
     permissionLevel: "L2/L5: Prepare & Escalate",
     details: "Simulating Priya's zip-lining refund: 100% full refund available since cancellation is >24 hours ahead."
@@ -360,7 +360,7 @@ export const JOURNEY_STAGES = [
     actor: "Expense & Learning Agent",
     loopholeFix: "Zero personal data leakage; feedback updates member preferences only with explicit opt-in.",
     permissionLevel: "L0/L1: Opt-in Consent",
-    details: "Rohan settles ₹1,800 to Kabir. Orchestrator prompts: 'Save your preference for quiet eco-stays for next trip?'"
+    details: "Rohan settles ₹1,800 to Kabir. Group Trip Orchestrator prompts: 'Save your preference for quiet eco-stays for next trip?'"
   },
   {
     stage: 27,
@@ -387,7 +387,7 @@ export const PERMISSION_LEVELS = [
     level: "Level 1",
     name: "Recommend",
     example: "Suggest destination shortlist, boutique hotels, route options, local cafes",
-    controlRule: "Human chooses; Orchestrator ranks and explains trade-offs transparently.",
+    controlRule: "Human chooses; Group Trip Orchestrator ranks and explains trade-offs transparently.",
     risk: "Low (Advisory)",
     badgeClass: "badge-blue"
   },
@@ -430,7 +430,7 @@ export const SCORING_FACTORS = [
   { id: "budgetFit", name: "Budget Fit", weight: 20, meaning: "Fits within preferred budgets and respects hard caps" },
   { id: "expValue", name: "Experience Value", weight: 15, meaning: "Scenic beauty, unique local culture, trip purpose" },
   { id: "convenience", name: "Convenience & Routes", weight: 15, meaning: "Short travel distance, minimum road fatigue" },
-  { id: "qualityTrust", name: "Quality & Trust", weight: 10, meaning: "GTO verified properties, 4.5+ star reviews" },
+  { id: "qualityTrust", name: "Quality & Trust", weight: 10, meaning: "Orchestrator verified properties, 4.5+ star reviews" },
   { id: "flexibility", name: "Flexibility & Refund", weight: 10, meaning: "Free cancellation policies, low change fees" },
   { id: "availability", name: "Availability & Timing", weight: 5, meaning: "Real-time seat availability for selected dates" }
 ];
@@ -443,7 +443,7 @@ export const ITINERARY_DAYS = [
     summary: "Guwahati Scenic Transfer • Umiam Lake • Shillong Cafe Crawl",
     items: [
       { id: "it-1", time: "12:45 PM", type: "Flight", title: "IndiGo 6E-542 Arrival at Guwahati (GAU)", details: "Arrives 12:45 PM. Rohan joins smoothly post his 11:30 AM client call.", status: "Confirmed", locked: true, badge: "Scarcity Booking #1" },
-      { id: "it-2", time: "02:00 PM", type: "Transfer", title: "Private Innova Crysta Pickup to Shillong", details: "Pre-booked 7-seater cab via GTO Ground Partners. Duration: 2.5 hrs.", status: "Confirmed", locked: true, badge: "Shared Cab" },
+      { id: "it-2", time: "02:00 PM", type: "Transfer", title: "Private Innova Crysta Pickup to Shillong", details: "Pre-booked 7-seater cab via Verified Ground Partners. Duration: 2.5 hrs.", status: "Confirmed", locked: true, badge: "Shared Cab" },
       { id: "it-3", time: "03:45 PM", type: "Experience", title: "Sunset View & Tea at Umiam Lake (Barapani)", details: "Water sports & scenic photography stop. Verified clean washrooms.", status: "Suggested", locked: false, badge: "Scenic Stop" },
       { id: "it-4", time: "06:30 PM", type: "Stay", title: "Check-in: Ri Kynjai Serene Resort", details: "Lake view cottages with Khasi architecture. Includes free breakfast.", status: "Confirmed", locked: true, badge: "Boutique Stay" },
       { id: "it-5", time: "08:15 PM", type: "Food", title: "Dinner at Dylan's Cafe & Cloud 9", details: "Local live acoustic music, wide vegetarian menu for Priya.", status: "Reserved", locked: false, badge: "Dietary Verified" }
@@ -458,7 +458,7 @@ export const ITINERARY_DAYS = [
       { id: "it-6", time: "08:30 AM", type: "Activity", title: "Nohkalikai Waterfall & Viewpoint Trek", details: "India's tallest plunge waterfall (340m). Route optimized to avoid morning fog.", status: "Confirmed", locked: true, badge: "AI Route Priority" },
       { id: "it-7", time: "11:30 AM", type: "Activity", title: "Mawkdok Dympep Valley Canyoning / Viewpoint", details: "Group split option: Rohan & Tanya ziplining; Kabir & Priya at viewing lounge.", status: "Optional Split", locked: false, badge: "Flexible Choice" },
       { id: "it-8", time: "01:30 PM", type: "Food", title: "Pure Veg Lunch at Orange Roots", details: "Special recommendation for Priya: 100% vegetarian Meghalaya-style thali.", status: "Confirmed", locked: true, badge: "Priya Approved" },
-      { id: "it-9", time: "03:30 PM", type: "Activity", title: "Mawsmai Limestone Caves Exploration", details: "Pre-purchased fast-track entry QR codes generated via Orchestrator.", status: "Confirmed", locked: false, badge: "Fast Track" },
+      { id: "it-9", time: "03:30 PM", type: "Activity", title: "Mawsmai Limestone Caves Exploration", details: "Pre-purchased fast-track entry QR codes generated via Group Trip Orchestrator.", status: "Confirmed", locked: false, badge: "Fast Track" },
       { id: "it-10", time: "06:00 PM", type: "Stay", title: "Check-in: Polo Orchid Resort Cherrapunji", details: "Overlooking Seven Sisters waterfall canyon. Bonfire arranged.", status: "Confirmed", locked: true, badge: "Heritage Stay" }
     ]
   },
@@ -486,7 +486,7 @@ export const ITINERARY_DAYS = [
 ];
 
 export const CHAT_MESSAGES = [
-  { id: "m-1", sender: "Kabir Roy", senderRole: "Admin", isAI: false, text: "Hey folks! Created our Meghalaya trip workspace on GTO Orchestrator. Let's lock our dates and budget!", time: "10:14 AM" },
+  { id: "m-1", sender: "Kabir Roy", senderRole: "Admin", isAI: false, text: "Hey folks! Created our Meghalaya trip workspace on Group Trip Orchestrator Group Trip Orchestrator. Let's lock our dates and budget!", time: "10:14 AM" },
   { id: "m-2", sender: "Priya Menon", senderRole: "Member", isAI: false, text: "Super excited! Just linked my food preference: need strict vegetarian spots, and I prefer relaxed walks over intense climbs.", time: "10:15 AM" },
   { id: "m-3", sender: "Rohan Varma", senderRole: "Member", isAI: false, text: "I'm in! But heads up: I have an indispensable client demo till 11:30 AM on Day 1. Can't take an early morning flight.", time: "10:17 AM" },
   { id: "m-4", sender: "Tanya Sen", senderRole: "Member", isAI: false, text: "@Orchestrator Can you check flights from Bangalore that leave after 12:00 PM and calculate our total package?", time: "10:18 AM" },
@@ -505,12 +505,12 @@ export const CHAT_MESSAGES = [
     },
     time: "10:18 AM"
   },
-  { id: "m-6", sender: "Kabir Roy", senderRole: "Admin", isAI: false, text: "That flight looks perfect! Let's all tap approve so Orchestrator can prepare the booking cart.", time: "10:20 AM" }
+  { id: "m-6", sender: "Kabir Roy", senderRole: "Admin", isAI: false, text: "That flight looks perfect! Let's all tap approve so Group Trip Orchestrator can prepare the booking cart.", time: "10:20 AM" }
 ];
 
 export const BOOKING_PIPELINE = [
   { id: "b-1", component: "Flights (BLR ⇄ GAU)", provider: "IndiGo Airlines (4 Pax)", amount: 49600, scarcity: "Very High (4 seats left at this fare)", status: "Confirmed", progress: 100, canUndo: false, captureStatus: "Captured ₹12,400/pax" },
-  { id: "b-2", component: "Stay: Ri Kynjai Lake Resort", provider: "GTO Verified Boutique (2 Cottages)", amount: 24800, scarcity: "High (Only 2 lake view units remaining)", status: "Confirmed", progress: 100, canUndo: true, captureStatus: "Captured ₹6,200/pax" },
+  { id: "b-2", component: "Stay: Ri Kynjai Lake Resort", provider: "Orchestrator Verified Boutique (2 Cottages)", amount: 24800, scarcity: "High (Only 2 lake view units remaining)", status: "Confirmed", progress: 100, canUndo: true, captureStatus: "Captured ₹6,200/pax" },
   { id: "b-3", component: "Stay: Polo Orchid Cherrapunji", provider: "Canyon View Deluxe (2 Rooms)", amount: 19400, scarcity: "Moderate", status: "Confirmed", progress: 100, canUndo: true, captureStatus: "Captured ₹4,850/pax" },
   { id: "b-4", component: "Ground Transport (4 Days)", provider: "Innova Crysta AC + Verified Chauffeur", amount: 9900, scarcity: "Reserved", status: "Confirmed", progress: 100, canUndo: true, captureStatus: "Captured ₹2,475/pax" },
   { id: "b-5", component: "Activities & Fast-Track Passes", provider: "Dawki Boating + Living Root Bridges", amount: 3200, scarcity: "Open", status: "Pending Final Confirmation", progress: 65, canUndo: true, captureStatus: "Pre-Authorized" }
@@ -553,3 +553,4 @@ export const DISRUPTION_SCENARIO = {
     }
   ]
 };
+

@@ -26,8 +26,24 @@ import {
   DISRUPTION_SCENARIOS,
   REPLAN_OPTIONS_MATRIX,
   SUPPORT_ALERTS_INITIAL,
-  CALENDAR_SLOTS_DATA
+  CALENDAR_SLOTS_DATA,
+  DESTINATION_SCORING_OPTIONS,
+  FIFTH_FRIEND_DEMO_MEMBER
 } from './trip-data.js';
+import { TripOrchestrator } from './agents/orchestrator.js';
+import { computeDynamicDestinationScores } from './agents/scoring.js';
+import { POLICY_CONFIG } from './governance/policy-config.js';
+import {
+  toIntegerInr,
+  evaluatePlanLockStatus,
+  validateRule1HardConstraints,
+  validateRule2PlanLock,
+  validateRule3IndividualSpendingCap,
+  validateRule4FinancialThreshold,
+  validateRule5BookingDependency,
+  validateKillSwitch,
+  validateProposalApproval
+} from './governance/policy-engine.js';
 
 class TripStore {
   constructor() {
@@ -288,6 +304,48 @@ class TripStore {
       lastSwappedTimestamp: 0,
       isCuisinesConfirmed: false,
 
+      // Multi-Agent Governance, Guardrails, Trace & Audit State
+      governance: {
+        killSwitchActive: false,
+        killSwitchUpdatedBy: null,
+        killSwitchUpdatedAt: null,
+        killSwitchReason: null,
+        planStartTimestamp: (typeof window !== 'undefined' && window.localStorage?.getItem('gto_plan_start_ts'))
+          ? Number(window.localStorage.getItem('gto_plan_start_ts'))
+          : Date.now(),
+        isManualPlanLocked: false,
+        proposalVersion: 1,
+        approvals: {
+          dates: null,
+          itinerary: null,
+          payments: {},
+          disruption: null,
+          refund: null
+        },
+        monitoringCounters: {
+          totalAuditEvents: 0,
+          auditErrors: 0,
+          approvalsRequested: 0,
+          approvalsGranted: 0,
+          invitationsSent: 4,
+          invitationsAccepted: 4,
+          paymentAttempts: 0,
+          paymentFailures: 0
+        }
+      },
+      agentTrace: [],
+      auditLog: [],
+      traceFilter: 'all',
+      lastPolicyBlock: null,
+      destinationScoringOptions: JSON.parse(JSON.stringify(DESTINATION_SCORING_OPTIONS)),
+      scoringWeights: { ...POLICY_CONFIG.defaultScoringWeights },
+      backendStatus: {
+        backendAvailable: false,
+        liveLlmAvailable: false,
+        provider: null,
+        model: null
+      },
+
       // Conversation Stream
       chatMessages: [
         {
@@ -317,7 +375,7 @@ class TripStore {
         {
           id: "msg-4",
           sender: "Group Trip Orchestrator",
-          role: "GTO Travel Copilot",
+          role: "Orchestrator Travel Copilot",
           isAI: true,
           text: "I've analyzed weather, flight trends, and crowds across 3 seasonal windows in the preview panel. Mid-October currently has 3 votes! Notice: majority vote alone cannot finalize dates because Rohan has a hard work constraint. Reviewing flight solutions...",
           time: "10:16 AM"
@@ -326,6 +384,17 @@ class TripStore {
     };
 
     this.listeners = [];
+    this.orchestrator = new TripOrchestrator(this);
+    if (typeof window !== 'undefined' && window.localStorage && !window.localStorage.getItem('gto_plan_start_ts')) {
+      try {
+        window.localStorage.setItem('gto_plan_start_ts', String(this.state.governance.planStartTimestamp));
+      } catch {}
+    }
+    this.orchestrator.runPreferenceAgent();
+    this.orchestrator.runConsensusAgent();
+    if (typeof window !== 'undefined' && typeof fetch === 'function') {
+      this.orchestrator.probeBackendHealth().catch(() => {});
+    }
   }
 
   subscribe(listener) {
@@ -501,7 +570,7 @@ class TripStore {
       {
         id: `msg-${Date.now()}-4`,
         sender: "Group Trip Orchestrator",
-        role: "GTO Travel Copilot",
+        role: "Orchestrator Travel Copilot",
         isAI: true,
         text: `I've analyzed real-time weather, flight airfares, and crowd density across 3 seasonal windows for ${destShort} in the review panel. Once all 4 members cast their votes, I will summarize the consensus so Kabir (Admin) can confirm our travel window!`,
         time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
@@ -537,7 +606,7 @@ class TripStore {
     const budgetMsg = {
       id: `msg-${Date.now()}`,
       sender: "Group Trip Orchestrator",
-      role: "GTO Travel Copilot",
+      role: "Orchestrator Travel Copilot",
       isAI: true,
       text: `Group budget range updated to ₹${min.toLocaleString()} - ₹${max.toLocaleString()}/person by ${this.getActivePersona().name}. Validating all seasonal windows and hotel options against these new limits.`,
       time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
@@ -604,14 +673,14 @@ class TripStore {
     this.state.chatMessages.push({
       id: `msg-${Date.now()}`,
       sender: "Group Trip Orchestrator",
-      role: "GTO Travel Copilot",
+      role: "Orchestrator Travel Copilot",
       isAI: true,
-      text: `Added ${newMember.name} (+91 ${cleanPhone}) to the workspace. Synced GTO preferences: ${newMember.pastRecords || 'Standard traveler profile'}.`,
+      text: `Added ${newMember.name} (+91 ${cleanPhone}) to the workspace. Synced Orchestrator preferences: ${newMember.pastRecords || 'Standard traveler profile'}.`,
       time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
     });
 
     this.notify("TRAVELLER_ADDED", { member: newMember });
-    return { success: true, message: `Added ${newMember.name}! GTO records synced.` };
+    return { success: true, message: `Added ${newMember.name}! Orchestrator records synced.` };
   }
 
   // Requirement 1: Highest Parity Window & Seasonal Voting
@@ -663,7 +732,7 @@ class TripStore {
       const briefMsg = {
         id: `msg-${Date.now()}`,
         sender: "Group Trip Orchestrator",
-        role: "GTO Travel Copilot",
+        role: "Orchestrator Travel Copilot",
         isAI: true,
         text: `📊 VOTING SUMMARY BRIEF: All ${allVotedMembers.size} travellers have cast their votes! Highest parity choice: "${leadWin.title}" with ${parity.votesCount}/${this.state.members.length} votes (${parity.parityPercent}% consensus). All constraints (including Rohan's 11:30 AM client call) are accommodated by IndiGo 6E-542 departing at 12:45 PM. Trip Admin (Kabir Roy), please confirm this travel window to open the month calendar dropdown!`,
         time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
@@ -687,11 +756,11 @@ class TripStore {
     this.state.monthCalendarSlots = this.generateMonthCalendarDays(this.state.activeCalendarMonth || "2026-10");
     this.state.calendarSlots = JSON.parse(JSON.stringify(CALENDAR_SLOTS_DATA[win.id] || CALENDAR_SLOTS_DATA["win-1"] || CALENDAR_SLOTS_DATA["default"]));
 
-    // Orchestrator Announcement
+    // Group Trip Orchestrator Announcement
     const msg = {
       id: `msg-${Date.now()}`,
       sender: "Group Trip Orchestrator",
-      role: "GTO Travel Copilot",
+      role: "Orchestrator Travel Copilot",
       isAI: true,
       text: `✨ TRAVEL WINDOW CONFIRMED BY TRIP ADMIN (${admin.name}): "${win.title}". An entire month availability calendar is now ready below as a dropdown. Select the dropdown to open the calendar and mark your available dates. Once all members mark their dates, I will synthesize the combination and find the optimal group travel dates!`,
       time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
@@ -802,15 +871,20 @@ class TripStore {
       "user-3": ["2026-10-16", "2026-10-17", "2026-10-18", "2026-10-19", "2026-10-20", "2026-10-21"],
       "user-4": ["2026-10-16", "2026-10-17", "2026-10-18", "2026-10-19", "2026-10-20"]
     };
+    if (this.state.members.some(m => m.id === "user-5")) {
+      this.state.memberDateSelections["user-5"] = ["2026-10-16", "2026-10-17", "2026-10-18", "2026-10-19", "2026-10-20"];
+    }
     this.synthesizeOptimalGroupDates();
-    
+
     const synth = this.state.synthesizedDateResult;
     const synthMsg = {
       id: `msg-${Date.now()}`,
-      sender: "Group Trip Orchestrator",
-      role: "GTO Travel Copilot",
+      sender: "Scheduler Agent",
+      role: "Group Trip Orchestrator",
       isAI: true,
-      text: `🎯 DATES SYNTHESIZED: I have evaluated everyone's calendar availability across the entire month! The optimal travel window is ${synth.dates} (${synth.duration}) with 100% group consensus (4/4 members free). ${synth.constraintCheck} Trip Admin (${this.state.members[0].name}), please approve this travel window to move to the macro day-wise itinerary!`,
+      text: synth.hasUnresolvedConflict
+        ? `⚠️ UNRESOLVED SCHEDULE CONFLICT: ${synth.constraintCheck}`
+        : `🎯 DATES SYNTHESIZED: Evaluated ${this.state.members.length} traveller calendars! Feasible window: ${synth.dates} (${synth.duration}). ${synth.constraintCheck} Trip Admin (${this.state.members[0].name}), please approve to proceed.`,
       time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
     };
     if (this.governance) {
@@ -820,70 +894,143 @@ class TripStore {
     this.state.chatMessages.push(synthMsg);
     this.state.revealedMessageCount = this.state.chatMessages.length;
     this.notify("ALL_MEMBER_DATES_RECORDED", {});
+
+    if (typeof window !== 'undefined' && typeof fetch === 'function') {
+      this.synthesizeOptimalGroupDatesAsync().catch(() => {});
+    }
   }
 
-  // Requirement 3: Group Trip Orchestrator Date Synthesis Algorithm
-  // Deterministic preview of the common window. The authoritative proposal comes from the Scheduler Agent
-  // (live LLM + rule validation) via the governance engine; nothing here is hardcoded to a particular answer.
+  // Mandatory Workflow A: Synchronous deterministic overlap & constraint engine (zero hardcoded dates/flights)
   synthesizeOptimalGroupDates() {
-    const memberIds = Object.keys(this.state.memberDateSelections);
+    const activeMemberIds = this.state.members.map(m => m.id);
+    const memberIds = activeMemberIds.filter(id => Array.isArray(this.state.memberDateSelections[id]));
     if (memberIds.length === 0) return this.state.synthesizedDateResult;
     let common = [...(this.state.memberDateSelections[memberIds[0]] || [])];
     for (let i = 1; i < memberIds.length; i++) {
-      const current = this.state.memberDateSelections[memberIds[i]] || [];
-      common = common.filter(d => current.includes(d));
+      const currentSet = new Set(this.state.memberDateSelections[memberIds[i]] || []);
+      common = common.filter(d => currentSet.has(d));
     }
     common.sort();
-    let best = [], run = [];
-    common.forEach((d, i) => {
-      const prev = common[i - 1];
-      const consecutive = prev && (new Date(d) - new Date(prev)) === 86400000;
-      run = consecutive ? [...run, d] : [d];
-      if (run.length > best.length) best = run.slice(-6);
-    });
-    const fmt = (iso) => `${parseInt(iso.split('-')[2], 10)} ${new Date(iso + 'T00:00:00Z').toLocaleString('en-GB', { month: 'short', timeZone: 'UTC' })}`;
-    const travellers = seedTravellers().filter(t => memberIds.includes(t.id));
-    const flights = buildCatalog().flights.map(f => ({ f, v: flightHardConstraintViolations(f, travellers) }));
-    const safe = flights.filter(x => x.v.length === 0).sort((a, b) => a.f.farePerPersonPaise - b.f.farePerPersonPaise)[0];
-    const rejected = flights.filter(x => x.v.length);
-    if (best.length >= 3) {
+
+    let bestBlock = [];
+    let curBlock = [];
+    for (const d of common) {
+      if (curBlock.length === 0) {
+        curBlock = [d];
+      } else {
+        const prevMs = Date.parse(curBlock[curBlock.length - 1]);
+        const curMs = Date.parse(d);
+        if ((curMs - prevMs) <= 86400000 * 1.5) {
+          curBlock.push(d);
+        } else {
+          if (curBlock.length > bestBlock.length) bestBlock = curBlock;
+          curBlock = [d];
+        }
+      }
+    }
+    if (curBlock.length > bestBlock.length) bestBlock = curBlock;
+
+    const flights = this.state.flightOptions || [];
+    const feasibleFlights = flights.filter(f => validateRule1HardConstraints({ option: f, members: this.state.members }).valid);
+    const chosenFlight = feasibleFlights[0] || null;
+
+    if (bestBlock.length >= 3 && chosenFlight) {
+      const formatShort = (iso) => {
+        const dt = new Date(iso + 'T00:00:00Z');
+        const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+        return `${dt.getUTCDate()} ${months[dt.getUTCMonth()]}`;
+      };
+      const startLabel = formatShort(bestBlock[0]);
+      const endLabel = formatShort(bestBlock[bestBlock.length - 1]);
+      const year = bestBlock[0].split('-')[0];
+      const rangeStr = `${startLabel} - ${endLabel} ${year}`;
+
       this.state.synthesizedDateResult = {
-        dates: `${fmt(best[0])} - ${fmt(best[best.length - 1])} ${best[0].slice(0, 4)}`,
-        startDate: best[0], endDate: best[best.length - 1],
-        duration: `${best.length} Days / ${best.length - 1} Nights (common availability)`,
+        dates: rangeStr,
+        startDate: bestBlock[0],
+        endDate: bestBlock[bestBlock.length - 1],
+        duration: `${bestBlock.length} Days / ${bestBlock.length - 1} Nights (Feasible Overlap)`,
         overlapCount: memberIds.length,
         overlapPercent: 100,
-        feasibleFlight: safe ? `${safe.f.airline} ${safe.f.flightNo} (${safe.f.outboundTimes.split('➔')[0].trim()})` : 'No constraint-safe flight in inventory',
-        constraintCheck: rejected.length ? `Rule engine excluded ${rejected.length} flight(s): ${rejected[0].v[0].detail}` : 'No hard-constraint conflicts detected.',
-        fareAdvantage: safe ? `Cheapest constraint-safe fare ₹${(safe.f.farePerPersonPaise / 100).toLocaleString('en-IN')}/head (synthetic inventory)` : 'n/a',
+        feasibleFlight: `${chosenFlight.airline} (${chosenFlight.outboundTimes})`,
+        recommendedFlightId: chosenFlight.id,
+        constraintCheck: `Validated ${memberIds.length}/${this.state.members.length} calendars and ${this.state.members.filter(m => (m.hardConstraints || []).length > 0).length} hard constraint profile(s).`,
+        fareAdvantage: `Dataset fare ₹${toIntegerInr(chosenFlight.farePerPerson).toLocaleString()}/head (${chosenFlight.outboundFlight?.split('•')[0]?.trim() || chosenFlight.id})`,
+        hasUnresolvedConflict: false,
         source: 'deterministic-rule',
+        executionSource: 'deterministic_rule',
+        sourceLabel: 'Deterministic Rule',
         isSynthesized: true
       };
     } else {
+      const reason = bestBlock.length < 3
+        ? `Only ${bestBlock.length} contiguous common day(s) found across ${memberIds.length} travellers (minimum 3 days required).`
+        : 'No flight in dataset satisfies all member hard constraints and spending caps.';
       this.state.synthesizedDateResult = {
-        dates: 'No feasible common window',
-        duration: `Only ${best.length} consecutive common day(s); policy minimum is 3`,
-        overlapCount: memberIds.length,
+        dates: 'No Feasible Window (Unresolved Conflict)',
+        startDate: null,
+        endDate: null,
+        duration: '0 Days (Conflict)',
+        overlapCount: common.length,
         overlapPercent: 0,
-        feasibleFlight: 'n/a',
-        constraintCheck: 'Unresolved conflict: travellers must widen availability.',
-        fareAdvantage: 'n/a',
+        feasibleFlight: chosenFlight ? `${chosenFlight.airline} (${chosenFlight.outboundTimes})` : 'No constraint-safe flight found',
+        recommendedFlightId: chosenFlight?.id || null,
+        constraintCheck: reason,
+        fareAdvantage: 'Unresolved conflict — members must adjust availability or constraints',
+        hasUnresolvedConflict: true,
         source: 'deterministic-rule',
+        executionSource: 'deterministic_rule',
+        sourceLabel: 'Deterministic Rule',
         isSynthesized: false
       };
     }
+
+    this.orchestrator?.recordTrace({
+      agentName: 'Scheduler Agent',
+      taskPerformed: 'Evaluated group calendar availability & flight constraints',
+      inputSummary: `${memberIds.length} member calendars, ${flights.length} flights`,
+      outputSummary: this.state.synthesizedDateResult.dates,
+      decision: this.state.synthesizedDateResult.hasUnresolvedConflict ? 'Flagged unresolved date conflict' : `Synthesized ${this.state.synthesizedDateResult.dates}`,
+      executionSource: 'Deterministic Rule',
+      policyValidationResult: this.state.synthesizedDateResult.hasUnresolvedConflict ? 'CONFLICT' : 'PASS',
+      humanApprovalRequirement: 'Group Admin approves dates',
+      approverIdentity: this.state.isDecisionLocked ? this.state.members[0]?.name : 'Pending Admin',
+      status: this.state.synthesizedDateResult.hasUnresolvedConflict ? 'Escalated' : 'Awaiting human approval'
+    });
+
     return this.state.synthesizedDateResult;
   }
 
-  // Requirement 3: Admin approves the synthesized travel window -> shifts to Macro Day-Wise Itinerary (Requirement 4)
+  async synthesizeOptimalGroupDatesAsync({ fetchImpl } = {}) {
+    this.state.isSynthesizingDates = true;
+    this.notify('DATE_SYNTHESIS_STARTED', {});
+    try {
+      const result = await this.orchestrator.synthesizeDatesWithSchedulerAgent({ fetchImpl });
+      this.state.isSynthesizingDates = false;
+      this.notify('DATE_SYNTHESIS_COMPLETED', { result });
+      return result;
+    } catch (err) {
+      this.state.isSynthesizingDates = false;
+      this.notify('DATE_SYNTHESIS_ERROR', { error: err.message });
+      return this.state.synthesizedDateResult;
+    }
+  }
+
   approveFinalTravelDates() {
     if (this.governance) return this._governedApproveDates();
     return this._applyApprovedDates();
   }
 
   _applyApprovedDates() {
+    const guard = this.enforceMutationGuard('itinerary_modification', 'modify_itinerary');
+    if (!guard.valid) return { success: false, error: guard.reason };
     const admin = this.state.members.find(m => m.role === "Trip Admin") || this.getActivePersona();
     const synth = this.state.synthesizedDateResult;
+    if (synth?.hasUnresolvedConflict) {
+      this.state.lastPolicyBlock = { rule: 'UNRESOLVED_DATE_CONFLICT', reason: synth.constraintCheck };
+      this.notify('POLICY_BLOCKED', this.state.lastPolicyBlock);
+      return { success: false, error: synth.constraintCheck };
+    }
 
     this.state.trip.dates = synth.dates;
     this.state.isDecisionLocked = true;
@@ -892,13 +1039,44 @@ class TripStore {
     this.state.activeChatInterventionStage = "macro_overview";
     this.state.previewViewMode = "itinerary";
     this.state.maxUnlockedSubStep = Math.max(this.state.maxUnlockedSubStep, 1);
+    this.state.governance.approvals.dates = {
+      scope: 'dates',
+      actorId: admin.id,
+      actorName: admin.name,
+      role: admin.role,
+      decision: 'Approved',
+      proposalVersion: this.state.governance.proposalVersion,
+      timestamp: new Date().toISOString()
+    };
+    this.state.governance.monitoringCounters.approvalsRequested += 1;
+    this.state.governance.monitoringCounters.approvalsGranted += 1;
+
+    this.orchestrator.recordTrace({
+      agentName: 'Orchestrator',
+      taskPerformed: 'Recorded Trip Admin approval for group travel dates',
+      inputSummary: `Proposed window: ${synth.dates}`,
+      outputSummary: `Travel dates locked to ${synth.dates}`,
+      decision: 'Unlocked Macro Itinerary stage',
+      executionSource: 'Deterministic Rule',
+      policyValidationResult: 'PASS',
+      humanApprovalRequirement: 'Group Admin approves dates',
+      approverIdentity: `${admin.name} (${admin.role})`,
+      status: 'Approved'
+    });
+    this.orchestrator.recordAudit({
+      eventType: 'DATES_APPROVED',
+      actorId: admin.id,
+      actorRole: admin.role,
+      summary: `${admin.name} approved travel dates: ${synth.dates}`,
+      result: 'APPROVED'
+    });
 
     const approveMsg = {
       id: `msg-${Date.now()}`,
       sender: "Group Trip Orchestrator",
-      role: "GTO Travel Copilot",
+      role: "Orchestrator Copilot",
       isAI: true,
-      text: `🎉 TRAVEL DATES APPROVED BY ADMIN (${admin.name})! Group dates officially locked to ${synth.dates}. Shifting to the macro view of the day-wise itinerary. Review Orchestrator's recommended day-by-day plan of places to visit, toggle between days, or reshuffle as preferred.`,
+      text: `🎉 TRAVEL DATES APPROVED BY ADMIN (${admin.name})! Group dates officially locked to ${synth.dates}. Shifting to the macro view of the day-wise itinerary.`,
       time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
     };
     this.state.chatMessages.push(approveMsg);
@@ -906,6 +1084,7 @@ class TripStore {
 
     this.notify("FINAL_DATES_APPROVED", { dates: synth.dates });
     this.notify("STAGE_UPDATED", { stage: "macro_overview" });
+    return { success: true, dates: synth.dates };
   }
 
   // Backward compatible alias
@@ -983,7 +1162,7 @@ class TripStore {
     this.state.chatMessages.push({
       id: `msg-${Date.now()}`,
       sender: "Group Trip Orchestrator",
-      role: "GTO Route Engine",
+      role: "Orchestrator Route Engine",
       isAI: true,
       text: announcement,
       time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
@@ -1006,7 +1185,7 @@ class TripStore {
     this.state.chatMessages.push({
       id: `msg-${Date.now()}`,
       sender: "Group Trip Orchestrator",
-      role: "GTO Route Engine",
+      role: "Orchestrator Route Engine",
       isAI: true,
       text: "↺ RESTORED RECOMMENDATION: Reset day-wise itinerary back to Orchestrator's original optimal route. Mountain transits and daylight hours are synchronized perfectly.",
       time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
@@ -1032,7 +1211,7 @@ class TripStore {
     this.state.chatMessages.push({
       id: `msg-${Date.now() + 1}`,
       sender: "Group Trip Orchestrator",
-      role: "GTO Itinerary Copilot",
+      role: "Orchestrator Itinerary Copilot",
       isAI: true,
       text: "🎯 STEP 2 ACTIVE: DAY ACTIVITIES & SIGHTSEEING. You can now configure activities for each day below while I protect group budget guardrails.",
       time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
@@ -1167,9 +1346,11 @@ class TripStore {
     this.notify("ACTIVE_DAY_CHANGED", { dayNum });
   }
 
-  // Requirement 3, 4 & 5: Activity Selection with AI Budget Guardrail
-  toggleActivityChoice(dayNum, activityId) {
+  // Mandatory Workflow B: Activity Selection with Deterministic Cap Check + LLM Budget Escalation
+  toggleActivityChoice(dayNum, activityId, options = {}) {
     if (this.governance) return this._governedToggleActivity(dayNum, activityId);
+    const guard = this.enforceMutationGuard('itinerary_modification', 'modify_itinerary');
+    if (!guard.valid) return { success: false, error: guard.reason };
     const persona = this.getActivePersona();
     const curSelections = this.state.dayActivitySelections[dayNum] || [];
     const pool = this.state.candidateActivities[dayNum] || [];
@@ -1179,59 +1360,138 @@ class TripStore {
     const isAlreadySelected = curSelections.includes(activityId);
 
     if (isAlreadySelected) {
-      // Deselect
       this.state.dayActivitySelections[dayNum] = curSelections.filter(id => id !== activityId);
+      this.bumpProposalVersion(`Deselected activity "${targetAct.title}" on Day ${dayNum}`);
       this.notify("ACTIVITY_SELECTION_UPDATED", { dayNum, activityId, selected: false });
     } else {
-      // Calculate projected cost with this activity
       let totalActivityCost = 0;
       Object.keys(this.state.dayActivitySelections).forEach(d => {
         const selIds = this.state.dayActivitySelections[d] || [];
         const dPool = this.state.candidateActivities[d] || [];
         selIds.forEach(id => {
           const act = dPool.find(a => a.id === id);
-          if (act) totalActivityCost += act.cost;
+          if (act) totalActivityCost += toIntegerInr(act.cost);
         });
       });
 
-      const baseTripPkg = 20500; // base flights + 4-star stays + private cabs
-      const projectedTotal = baseTripPkg + totalActivityCost + targetAct.cost;
-      const memberLimit = persona.hardLimit || persona.flexBudget || 28000;
+      const baseTripPkg = 20500;
+      const projectedTotal = baseTripPkg + totalActivityCost + toIntegerInr(targetAct.cost);
+      const memberLimit = toIntegerInr(persona.hardLimit || persona.flexBudget || 28000);
 
-      // Requirement 5: Budget Guardrail Trigger if activity pushes member over their budget limit
-      if (projectedTotal > memberLimit) {
+      const capCheck = validateRule3IndividualSpendingCap({
+        members: [persona],
+        walletAccounts: this.state.walletAccounts,
+        existingCommittedByMember: { [persona.id]: baseTripPkg + totalActivityCost },
+        proposedIncrementalByMember: { [persona.id]: toIntegerInr(targetAct.cost) }
+      });
+
+      if (!capCheck.valid || projectedTotal > memberLimit) {
         const excess = projectedTotal - memberLimit;
-        const suggested = memberLimit + excess + 500; // suggested new budget rounded up
+        const suggested = memberLimit + excess + 500;
+
+        const cheaperPool = pool
+          .filter(a => a.id !== targetAct.id && toIntegerInr(a.cost) < toIntegerInr(targetAct.cost))
+          .map(a => ({
+            id: `alt-act-${a.id}`,
+            label: `Choose "${a.title}" (₹${toIntegerInr(a.cost).toLocaleString()}) instead of "${targetAct.title}"`,
+            savingsOrDeltaInr: -(toIntegerInr(targetAct.cost) - toIntegerInr(a.cost)),
+            actionType: 'remove_optional_activity'
+          }));
+        const alternatives = [
+          ...cheaperPool,
+          {
+            id: 'alt-skip-optional',
+            label: `Skip optional "${targetAct.title}" to stay within ₹${memberLimit.toLocaleString()} cap`,
+            savingsOrDeltaInr: -toIntegerInr(targetAct.cost),
+            actionType: 'remove_optional_activity'
+          },
+          {
+            id: 'alt-request-approval',
+            label: `${persona.name} explicitly approves cap increase to ₹${suggested.toLocaleString()}`,
+            savingsOrDeltaInr: excess,
+            actionType: 'request_individual_approval'
+          }
+        ];
 
         this.state.budgetAlert = {
           memberId: persona.id,
           memberName: persona.name,
+          member: { id: persona.id, name: persona.name },
           activityId: targetAct.id,
           dayNum: dayNum,
           activityTitle: targetAct.title,
-          cost: targetAct.cost,
+          activity: { id: targetAct.id, title: targetAct.title },
+          cost: toIntegerInr(targetAct.cost),
           currentBudget: memberLimit,
+          budgetCap: memberLimit,
           projectedTotal: projectedTotal,
           excessAmount: excess,
-          newSuggestedBudget: suggested
+          newSuggestedBudget: suggested,
+          suggestedBudget: suggested,
+          personalizedMessage: `Adding "${targetAct.title}" (+₹${toIntegerInr(targetAct.cost).toLocaleString()}) pushes ${persona.name}'s projected spend to ₹${projectedTotal.toLocaleString()}, exceeding their ₹${memberLimit.toLocaleString()} cap by ₹${excess.toLocaleString()}.`,
+          proposedAlternatives: alternatives,
+          executionSource: 'deterministic_rule'
         };
 
-        // Post notice in chat
-        this.state.chatMessages.push({
-          id: `msg-${Date.now()}`,
-          sender: "Group Trip Orchestrator",
-          role: "GTO Budget Guardrail",
-          isAI: true,
-          text: `⚠️ PERSONAL BUDGET ALERT for ${persona.name}: Adding "${targetAct.title}" (+₹${targetAct.cost.toLocaleString()}) pushes your personal projected total to ₹${projectedTotal.toLocaleString()}, which exceeds your individual personal budget of ₹${memberLimit.toLocaleString()} by ₹${excess.toLocaleString()}. ${persona.name}, please increase your personal budget to incorporate this activity.`,
-          time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
-        });
-
         this.notify("BUDGET_ALERT_TRIGGERED", { alert: this.state.budgetAlert });
-        return;
+
+        const triggerEscalation = () => this.orchestrator.escalateBudgetOverrun({
+          member: persona,
+          triggeringItem: targetAct.title,
+          costInr: toIntegerInr(targetAct.cost),
+          projectedTotalInr: projectedTotal,
+          hardCapInr: memberLimit,
+          alternatives,
+          fetchImpl: options.fetchImpl
+        }).then(escalation => {
+          if (this.state.budgetAlert && this.state.budgetAlert.activityId === targetAct.id) {
+            this.state.budgetAlert.personalizedMessage = escalation.personalizedMessage;
+            this.state.budgetAlert.proposedAlternatives = escalation.proposedAlternatives;
+            this.state.budgetAlert.requiredApprovalAction = escalation.requiredApprovalAction;
+            this.state.budgetAlert.executionSource = escalation.executionSource;
+            this.state.budgetAlert.sourceLabel = escalation.sourceLabel;
+          }
+          this.state.chatMessages.push({
+            id: `msg-${Date.now()}`,
+            sender: "Payment Agent",
+            role: `Group Trip Orchestrator (${escalation.sourceLabel || 'Guardrail'})`,
+            isAI: true,
+            text: `⚠️ BUDGET ESCALATION (${persona.name}, over by ₹${excess.toLocaleString()}): ${escalation.personalizedMessage}`,
+            time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+          });
+          this.state.revealedMessageCount = this.state.chatMessages.length;
+          this.notify("BUDGET_ESCALATION_UPDATED", { alert: this.state.budgetAlert, escalation });
+        }).catch(() => {});
+
+        if (typeof window !== 'undefined' || options.awaitLlm) {
+          return triggerEscalation();
+        } else {
+          this.state.chatMessages.push({
+            id: `msg-${Date.now()}`,
+            sender: "Payment Agent",
+            role: "Deterministic Budget Guardrail",
+            isAI: true,
+            text: `⚠️ BUDGET ESCALATION for ${persona.name}: Adding "${targetAct.title}" (+₹${toIntegerInr(targetAct.cost).toLocaleString()}) pushes projected total to ₹${projectedTotal.toLocaleString()}, exceeding individual cap of ₹${memberLimit.toLocaleString()} by ₹${excess.toLocaleString()}. Explicit individual approval required.`,
+            time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+          });
+          this.orchestrator.recordTrace({
+            agentName: 'Payment Agent',
+            taskPerformed: 'Detected individual budget cap violation',
+            inputSummary: `${persona.name} cap ₹${memberLimit.toLocaleString()} vs projected ₹${projectedTotal.toLocaleString()}`,
+            outputSummary: `Excess ₹${excess.toLocaleString()} on ${targetAct.title}`,
+            decision: 'Blocked automatic addition; escalated for individual approval',
+            executionSource: 'Deterministic Rule',
+            policyValidationResult: 'BLOCKED (RULE_3_INDIVIDUAL_CAP)',
+            humanApprovalRequirement: `${persona.name} approves own spending cap increase`,
+            approverIdentity: `Pending ${persona.name}`,
+            status: 'Escalated'
+          });
+        }
+        return { blocked: true, alert: this.state.budgetAlert };
       }
 
-      // Within budget: select activity
       this.state.dayActivitySelections[dayNum] = [...curSelections, activityId];
+      this.bumpProposalVersion(`Added activity "${targetAct.title}" on Day ${dayNum}`);
       this.notify("ACTIVITY_SELECTION_UPDATED", { dayNum, activityId, selected: true });
     }
   }
@@ -1246,20 +1506,35 @@ class TripStore {
     this.notify("BUDGET_ALERT_DISMISSED", {});
   }
 
-  // Requirement 5: Increase Member Budget to accommodate desired activity
-  increaseMemberBudget(memberId, newBudgetAmount) {
+  increaseMemberBudget(memberId, newBudgetAmount, actorId = null) {
     if (this.governance && this.state.budgetAlert?.proposalId) return this._governedDecide(this.state.budgetAlert.proposalId, true);
-    const persona = this.state.members.find(m => m.id === memberId) || this.getActivePersona();
-    const oldLimit = persona.hardLimit || persona.flexBudget;
-    persona.hardLimit = newBudgetAmount;
-    persona.flexBudget = newBudgetAmount;
-
-    // Update global trip max if needed
-    if (newBudgetAmount > this.state.trip.budgetMax) {
-      this.state.trip.budgetMax = newBudgetAmount;
+    const actingId = actorId || memberId;
+    if (actingId !== memberId) {
+      const actor = this.state.members.find(m => m.id === actingId);
+      const err = `Decision rights violation: ${actor?.name || actingId} cannot raise another member's (${memberId}) spending cap.`;
+      this.state.lastPolicyBlock = { rule: 'DECISION_RIGHTS_INDIVIDUAL_CAP', reason: err };
+      this.orchestrator.recordAudit({
+        eventType: 'APPROVAL_REJECTED',
+        actorId: actingId,
+        actorRole: actor?.role || 'Unknown',
+        summary: err,
+        result: 'BLOCKED',
+        rule: 'DECISION_RIGHTS'
+      });
+      this.notify("POLICY_BLOCKED", this.state.lastPolicyBlock);
+      return { success: false, error: err };
     }
 
-    // If there was a pending activity that triggered this, add it now
+    const persona = this.state.members.find(m => m.id === memberId) || this.getActivePersona();
+    const oldLimit = toIntegerInr(persona.hardLimit || persona.flexBudget);
+    const cleanNew = toIntegerInr(newBudgetAmount);
+    persona.hardLimit = cleanNew;
+    persona.flexBudget = cleanNew;
+
+    if (cleanNew > this.state.trip.budgetMax) {
+      this.state.trip.budgetMax = cleanNew;
+    }
+
     if (this.state.budgetAlert && this.state.budgetAlert.activityId) {
       const { dayNum, activityId, activityTitle } = this.state.budgetAlert;
       const curSelections = this.state.dayActivitySelections[dayNum] || [];
@@ -1269,19 +1544,34 @@ class TripStore {
 
       this.state.chatMessages.push({
         id: `msg-${Date.now()}`,
-        sender: "Group Trip Orchestrator",
-        role: "GTO Budget Copilot",
+        sender: "Payment Agent",
+        role: "Orchestrator Budget Copilot",
         isAI: true,
-        text: `✅ Budget updated! ${persona.name} increased budget from ₹${oldLimit.toLocaleString()} to ₹${newBudgetAmount.toLocaleString()}. "${activityTitle}" has been successfully added to Day ${dayNum}!`,
+        text: `✅ Individual Approval Recorded! ${persona.name} approved cap increase from ₹${oldLimit.toLocaleString()} to ₹${cleanNew.toLocaleString()}. "${activityTitle}" added to Day ${dayNum}.`,
         time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
       });
     }
 
+    this.bumpProposalVersion(`${persona.name} updated spending cap to ₹${cleanNew.toLocaleString()}`);
+    this.orchestrator.recordTrace({
+      agentName: 'Payment Agent',
+      taskPerformed: 'Recorded individual spending cap approval',
+      inputSummary: `${persona.name} cap ₹${oldLimit.toLocaleString()} -> ₹${cleanNew.toLocaleString()}`,
+      outputSummary: `Approved by ${persona.name}`,
+      decision: 'Spending cap updated by owner',
+      executionSource: 'Deterministic Rule',
+      policyValidationResult: 'PASS',
+      humanApprovalRequirement: 'Individual traveller approves own share',
+      approverIdentity: `${persona.name} (${persona.role})`,
+      status: 'Approved'
+    });
+
     this.state.budgetAlert = null;
-    this.notify("MEMBER_BUDGET_INCREASED", { memberId, newBudget: newBudgetAmount });
+    this.notify("MEMBER_BUDGET_INCREASED", { memberId, newBudget: cleanNew });
+    return { success: true, memberId, newBudget: cleanNew };
   }
 
-  // Requirement 3 & 4: Orchestrator synthesizes the optimal feasible day itinerary from group choices
+  // Requirement 3 & 4: Group Trip Orchestrator synthesizes the optimal feasible day itinerary from group choices
   synthesizeDayItinerary(dayNum) {
     const selIds = this.state.dayActivitySelections[dayNum] || [];
     const pool = this.state.candidateActivities[dayNum] || [];
@@ -1316,7 +1606,7 @@ class TripStore {
     this.state.chatMessages.push({
       id: `msg-${Date.now()}`,
       sender: "Group Trip Orchestrator",
-      role: "GTO Feasibility Engine",
+      role: "Orchestrator Feasibility Engine",
       isAI: true,
       text: `🧠 SCHEDULE SYNTHESIZED FOR DAY ${dayNum}: Assembled ${chosenActs.length} selected experiences into an optimal chronological sequence. Timed early morning slots to avoid afternoon valley mist, routed without backtracking, and ensured all cave visits finish before 5 PM closing.`,
       time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
@@ -1356,7 +1646,7 @@ class TripStore {
     this.state.chatMessages.push({
       id: `msg-${Date.now() + 1}`,
       sender: "Group Trip Orchestrator",
-      role: "GTO Feasibility Engine",
+      role: "Orchestrator Feasibility Engine",
       isAI: true,
       text: "🍛 LOCAL CUISINES & MARKETS UNLOCKED: Browse or tag me in chat to add traditional meals and bazaars (e.g. '@Orchestrator add Jadoh Rice Stall' or '@Orchestrator choose Orange Roots Thali'). Once selected, the complete master itinerary will be revealed in your preview window!",
       time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
@@ -1391,7 +1681,7 @@ class TripStore {
   }
 
   // Requirement 1: Intelligent Dynamic Placement of Local Cuisines and Markets
-  // Orchestrator decides where the local cuisine/market best fits based on geography, meal category, and active daylight transit timings
+  // Group Trip Orchestrator decides where the local cuisine/market best fits based on geography, meal category, and active daylight transit timings
   getBestFitForCuisine(item) {
     if (!item) return { targetDay: 1, timeSlot: "01:15 PM", categorySlot: "Lunch", routingReason: "Standard slot" };
 
@@ -1552,7 +1842,7 @@ class TripStore {
         } else {
           timeSlot = "08:15 PM";
           categorySlot = "Welcome Dinner";
-          routingReason = `Arrival flight lands in afternoon; Orchestrator re-routed this culinary tasting to Day ${targetDayNum} welcome dinner at 08:15 PM`;
+          routingReason = `Arrival flight lands in afternoon; Group Trip Orchestrator re-routed this culinary tasting to Day ${targetDayNum} welcome dinner at 08:15 PM`;
         }
       } else if (isDepartureDay) {
         timeSlot = "12:30 PM";
@@ -1616,11 +1906,11 @@ class TripStore {
     }
     this.state.isCuisinesConfirmed = true;
 
-    // Orchestrator announces schedule adjustment in chat
+    // Group Trip Orchestrator announces schedule adjustment in chat
     this.state.chatMessages.push({
       id: `msg-${Date.now()}`,
       sender: "Group Trip Orchestrator",
-      role: "GTO Feasibility Engine",
+      role: "Orchestrator Feasibility Engine",
       isAI: true,
       text: `🍴 ITINERARY UPDATED FOR DAY ${targetDay}: Successfully integrated "${item.title}" at ${timeSlot} (${item.venue}). ${bestFit.routingReason}.`,
       time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
@@ -1650,7 +1940,7 @@ class TripStore {
     this.state.chatMessages.push({
       id: `msg-${Date.now()}`,
       sender: "Group Trip Orchestrator",
-      role: "GTO Feasibility Engine",
+      role: "Orchestrator Feasibility Engine",
       isAI: true,
       text: `Removed "${item.title}" from Day ${removedFromDay || 1} schedule.`,
       time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
@@ -1680,9 +1970,9 @@ class TripStore {
     this.state.chatMessages.push({
       id: `msg-${Date.now() + 1}`,
       sender: "Group Trip Orchestrator",
-      role: "GTO Feasibility Engine",
+      role: "Orchestrator Feasibility Engine",
       isAI: true,
-      text: "🔐 GROUP WALLET VAULT INITIALIZED: Group Wallet operates as 'OAuth 2.0 for the AI era.' Each member delegates safe, time-bound permissions with spend limits to me. This enables autonomous booking execution without repetitive OTPs or manual authentications.",
+      text: "🔐 GROUP WALLET INITIALIZED: Each member grants scoped, time-bound spending permissions with individual caps. No booking executes without explicit owner consent.",
       time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
     });
 
@@ -1690,73 +1980,129 @@ class TripStore {
   }
 
   // Group Wallet Autonomous Agent Vault Methods (Simulated Payment Gateway Protocol)
-  authorizeWalletDeposit(memberId, customAmount = null) {
-    const acct = this.state.walletAccounts.find(a => a.memberId === memberId);
-    if (!acct) return;
-    if (customAmount) acct.initialDeposit = customAmount;
-    acct.balance = Math.max(0, acct.initialDeposit - acct.spent);
-    acct.grantStatus = "authorized";
-    acct.authorizedAt = new Date().toISOString();
-
-    this.state.chatMessages.push({
-      id: `msg-${Date.now()}`,
-      sender: "Group Wallet",
-      role: "Delegated Auth Protocol",
-      isAI: true,
-      text: `✅ MANDATE ACTIVE: ${acct.memberName} authorized Group Wallet token (${acct.walletToken.substring(0, 16)}...) with spend limit ₹${acct.initialDeposit.toLocaleString()}. Scoped to flights & hotels.`,
-      time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
-    });
-
-    this.notify("WALLET_ACCOUNT_UPDATED", { memberId, account: acct });
+  authorizeWalletDeposit(memberId, customAmount = null, actorId = null) {
+    return this.depositMemberWalletContribution(memberId, customAmount, actorId);
   }
 
   isAllWalletDeposited() {
-    return (this.state.walletAccounts || []).length > 0 && 
-      (this.state.walletAccounts || []).every(a => a.grantStatus === "authorized");
+    const version = this.state.governance.proposalVersion;
+    return (this.state.walletAccounts || []).length > 0 &&
+      (this.state.walletAccounts || []).every(a => {
+        if (a.grantStatus !== 'authorized') return false;
+        const app = this.state.governance.approvals.payments[a.memberId];
+        return !app || app.proposalVersion === version;
+      });
   }
 
-  // Requirement 3: Individual Per-Head Budget Deposit into Group Wallet Vault
-  depositMemberWalletContribution(memberId, customAmount = null) {
+  // Decision Rights: Each traveller must approve their OWN payment share
+  depositMemberWalletContribution(memberId, customAmount = null, actorId = null) {
     if (this.governance && !this._governedPass) return this._governedPaymentApproval(memberId);
+    const actingId = actorId || memberId;
+    if (actingId !== memberId) {
+      const actor = this.state.members.find(m => m.id === actingId);
+      const target = this.state.members.find(m => m.id === memberId);
+      const err = `Decision rights violation: ${actor?.name || actingId} (${actor?.role || 'Actor'}) cannot authorize or approve ${target?.name || memberId}'s individual Group Wallet share.`;
+      this.state.lastPolicyBlock = { rule: 'DECISION_RIGHTS_PAYMENT_SHARE', reason: err };
+      this.orchestrator.recordAudit({
+        eventType: 'AUTHORIZATION_DENIED',
+        actorId: actingId,
+        actorRole: actor?.role || 'Member',
+        summary: err,
+        result: 'BLOCKED',
+        rule: 'DECISION_RIGHTS'
+      });
+      this.orchestrator.recordTrace({
+        agentName: 'Payment Agent',
+        taskPerformed: 'Blocked cross-member payment share approval',
+        inputSummary: `${actor?.name || actingId} tried to approve ${target?.name || memberId}`,
+        outputSummary: err,
+        decision: 'Rejected unauthorized payment approval',
+        executionSource: 'Deterministic Rule',
+        policyValidationResult: 'BLOCKED (DECISION_RIGHTS)',
+        humanApprovalRequirement: `${target?.name || memberId} must approve own share`,
+        approverIdentity: actor?.name || actingId,
+        status: 'Rejected'
+      });
+      this.notify('POLICY_BLOCKED', this.state.lastPolicyBlock);
+      return { success: false, error: err };
+    }
+
     const acct = this.state.walletAccounts.find(a => a.memberId === memberId);
-    if (!acct) return;
-    if (customAmount) acct.initialDeposit = customAmount;
-    acct.balance = Math.max(0, acct.initialDeposit - acct.spent);
+    if (!acct) return { success: false, error: 'Account not found' };
+    if (customAmount !== null && customAmount !== undefined) {
+      acct.initialDeposit = toIntegerInr(customAmount);
+    }
+    acct.balance = Math.max(0, toIntegerInr(acct.initialDeposit) - toIntegerInr(acct.spent));
     acct.grantStatus = "authorized";
     acct.authorizedAt = new Date().toISOString();
 
+    const member = this.state.members.find(m => m.id === memberId);
+    this.state.governance.approvals.payments[memberId] = {
+      scope: 'individual_payment',
+      targetMemberId: memberId,
+      actorId: memberId,
+      actorName: acct.memberName,
+      role: member?.role || acct.role || 'Member',
+      decision: 'Approved',
+      proposalVersion: this.state.governance.proposalVersion,
+      approvedAmountInr: toIntegerInr(acct.initialDeposit),
+      timestamp: acct.authorizedAt
+    };
+    this.state.governance.monitoringCounters.approvalsRequested += 1;
+    this.state.governance.monitoringCounters.approvalsGranted += 1;
+
+    this.orchestrator.recordTrace({
+      agentName: 'Payment Agent',
+      taskPerformed: 'Recorded individual Group Wallet authorization',
+      inputSummary: `${acct.memberName} deposit ₹${toIntegerInr(acct.initialDeposit).toLocaleString()} (v${this.state.governance.proposalVersion})`,
+      outputSummary: `Authorized token ${acct.walletToken.substring(0, 14)}...`,
+      decision: 'Individual share approved by owner',
+      executionSource: 'Labelled Simulation',
+      policyValidationResult: 'PASS',
+      humanApprovalRequirement: 'Each traveller approves own share',
+      approverIdentity: `${acct.memberName} (${member?.role || 'Member'})`,
+      status: 'Approved'
+    });
+    this.orchestrator.recordAudit({
+      eventType: 'PAYMENT_SHARE_APPROVED',
+      actorId: memberId,
+      actorRole: member?.role || 'Member',
+      summary: `${acct.memberName} approved Group Wallet mandate ₹${toIntegerInr(acct.initialDeposit).toLocaleString()} (v${this.state.governance.proposalVersion})`,
+      result: 'APPROVED'
+    });
+
     this.state.chatMessages.push({
       id: `msg-${Date.now()}`,
-      sender: "Group Wallet",
-      role: "Deposit Verified",
+      sender: 'Group Wallet',
+      role: 'Deposit Verified',
       isAI: true,
-      text: `💳 DEPOSIT CONFIRMED: ${acct.memberName} deposited per-head contribution of ₹${acct.initialDeposit.toLocaleString()} into Group Wallet vault (${acct.walletToken.substring(0, 16)}...). Funds held securely in vault.`,
+      text: `💳 DEPOSIT CONFIRMED: ${acct.memberName} approved and deposited ₹${toIntegerInr(acct.initialDeposit).toLocaleString()} into Group Wallet (${acct.walletToken.substring(0, 14)}...).`,
       time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
     });
     this.state.revealedMessageCount = this.state.chatMessages.length;
-    this.notify("WALLET_ACCOUNT_UPDATED", { memberId, account: acct });
+    this.notify('WALLET_ACCOUNT_UPDATED', { memberId, account: acct });
+    return { success: true, account: acct };
   }
 
-  // Requirement 3: Orchestrator Agentic AI Nudges for Pending Members
   nudgePendingWalletMembers() {
-    const pending = this.state.walletAccounts.filter(a => a.grantStatus !== "authorized");
+    const pending = this.state.walletAccounts.filter(a => a.grantStatus !== 'authorized');
     if (pending.length === 0) {
       this.state.chatMessages.push({
         id: `msg-${Date.now()}`,
-        sender: "Group Trip Orchestrator",
+        sender: 'Payment Agent',
         role: "Group Wallet Copilot",
         isAI: true,
-        text: "✅ All travellers have already deposited their budget contribution! The pool is fully funded and ready for Admin approval.",
+        text: "✅ All travellers have already approved and deposited their Group Wallet contribution! Ready for Admin pool confirmation.",
         time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
       });
     } else {
       const names = pending.map(p => `@${p.memberName.split(' ')[0]}`).join(', ');
       this.state.chatMessages.push({
         id: `msg-${Date.now()}`,
-        sender: "Group Trip Orchestrator",
-        role: "Agentic Travel AI",
+        sender: "Payment Agent",
+        role: "Group Trip Orchestrator",
         isAI: true,
-        text: `🔔 AGENTIC NUDGE: Friendly reminder to ${names}! Please deposit your per-head budget into your Group Wallet vault so Trip Admin (Kabir) can approve the group pool and initiate autonomous flight & hotel bookings!`,
+        text: `🔔 AGENTIC NUDGE: Friendly reminder to ${names}! Each traveller must individually approve and deposit into their Group Wallet before bookings can execute.`,
         time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
       });
     }
@@ -1764,41 +2110,66 @@ class TripStore {
     this.notify("WALLET_MEMBERS_NUDGED", { pendingCount: pending.length });
   }
 
-  // Requirement 3: Admin Approves Deposit Pool and Proceeds to Mode of Transport
   approveAllWalletDeposits() {
     if (this.governance) {
       const pay = this.governance.state?.derived?.paymentStatus || {};
       const missing = Object.entries(pay).filter(([, v]) => !v.approved).map(([id]) => this.governance.person(id)?.name || id);
       if (missing.length) {
-        this._govMsg(`⛔ Rule 5 — individual financial consent: the Trip Admin cannot approve other travellers' shares. Awaiting signed consent from ${missing.join(', ')}. Each traveller must approve their own share (switch persona → Group Wallet or Governance Console).`);
-        return;
+        this._govMsg(`⛔ Rule 5 — individual financial consent: the Trip Admin cannot approve other travellers' shares. Awaiting signed consent from ${missing.join(', ')}.`);
+        return { success: false, error: 'Individual consent required' };
       }
     }
-    // Ensure all accounts are authorized
-    this.state.walletAccounts.forEach(acct => {
-      acct.grantStatus = "authorized";
-      acct.balance = Math.max(0, acct.initialDeposit - acct.spent);
-      acct.authorizedAt = new Date().toISOString();
+    const guard = this.enforceMutationGuard('payment_commitment', 'modify_budget');
+    if (!guard.valid) return { success: false, error: guard.reason };
+
+    const version = this.state.governance.proposalVersion;
+    const unapproved = (this.state.walletAccounts || []).filter(acct => {
+      if (acct.grantStatus !== 'authorized') return true;
+      const app = this.state.governance.approvals.payments[acct.memberId];
+      return app && app.proposalVersion !== version;
     });
 
-    const totalPool = this.state.walletAccounts.reduce((sum, a) => sum + a.initialDeposit, 0);
+    if (unapproved.length > 0) {
+      const names = unapproved.map(a => a.memberName).join(', ');
+      const err = `Cannot finalize payment pool: Individual approval required from ${names} for proposal v${version}. Admin cannot approve another traveller's share.`;
+      this.state.lastPolicyBlock = { rule: 'INDIVIDUAL_CONSENT_REQUIRED', reason: err };
+      this.orchestrator.recordAudit({
+        eventType: 'POOL_APPROVAL_BLOCKED',
+        actorId: this.getActivePersona().id,
+        actorRole: this.getActivePersona().role,
+        summary: err,
+        result: 'BLOCKED',
+        rule: 'DECISION_RIGHTS'
+      });
+      this.state.chatMessages.push({
+        id: `msg-${Date.now()}`,
+        sender: 'Payment Agent',
+        role: 'Governance Gatekeeper',
+        isAI: true,
+        text: `⛔ POOL GATE BLOCKED: ${err}`,
+        time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+      });
+      this.notify('POLICY_BLOCKED', this.state.lastPolicyBlock);
+      return { success: false, error: err };
+    }
 
+    const totalPool = this.state.walletAccounts.reduce((sum, a) => sum + toIntegerInr(a.initialDeposit), 0);
     const admin = this.state.members.find(m => m.role === "Trip Admin") || this.getActivePersona();
     this.state.chatMessages.push({
       id: `msg-${Date.now()}`,
       sender: admin.name,
       role: "Trip Admin",
       isAI: false,
-      text: `🏆 ALL CONTRIBUTIONS VERIFIED: I've approved the group deposit pool of ₹${totalPool.toLocaleString()}! Moving to booking mode of transport.`,
+      text: `🏆 ALL INDIVIDUAL SHARES VERIFIED: Group Wallet pool of ₹${totalPool.toLocaleString()} is ready. Moving to inter-city transit selection.`,
       time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
     });
 
     this.state.chatMessages.push({
       id: `msg-${Date.now() + 1}`,
-      sender: "Group Trip Orchestrator",
-      role: "Agentic Booking Engine",
+      sender: "Booking Agent",
+      role: "Group Trip Orchestrator",
       isAI: true,
-      text: `🛫 MODE OF TRANSPORT READY: Evaluated flights, trains, and highway SUVs for all 4 travellers. Tell me your departure city or choose your preferred transit mode below!`,
+      text: `🛫 MODE OF TRANSPORT READY: Evaluated flights, trains, and highway SUVs for all ${this.state.members.length} travellers. Select your departure city or transit mode below.`,
       time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
     });
 
@@ -1807,17 +2178,12 @@ class TripStore {
     this.state.activeChatInterventionStage = "transit_booking";
     this.state.revealedMessageCount = this.state.chatMessages.length;
     this.notify("ITINERARY_SUBSTEP_CHANGED", { step: "transit_booking" });
+    return { success: true, totalPool };
   }
 
-  // Requirement 4: Individual Member Transit Preference (Mode & Departure City)
   setMemberTransitChoice(memberId, mode, origin = null) {
     if (!this.state.memberTransitChoices) {
-      this.state.memberTransitChoices = {
-        "user-1": { mode: "flight", origin: "DEL" },
-        "user-2": { mode: "flight", origin: "DEL" },
-        "user-3": { mode: "flight", origin: "DEL" },
-        "user-4": { mode: "flight", origin: "DEL" }
-      };
+      this.state.memberTransitChoices = {};
     }
     const cur = this.state.memberTransitChoices[memberId] || { mode: "flight", origin: this.state.originAirport || "DEL" };
     cur.mode = mode;
@@ -1843,23 +2209,23 @@ class TripStore {
   }
 
   authorizeAllWalletAccounts() {
-    this.approveAllWalletDeposits();
+    return this.approveAllWalletDeposits();
   }
 
   advanceFromWalletToFlights() {
-    this.approveAllWalletDeposits();
+    return this.approveAllWalletDeposits();
   }
 
-  // Step 6: Multi-Modal Transit Selection & Flight Controls
   selectTransitMode(mode) {
     this.state.selectedTransitMode = mode;
     const modeObj = this.state.transitModes.find(m => m.mode === mode);
+    this.bumpProposalVersion(`Transit mode switched to ${mode}`);
     this.state.chatMessages.push({
       id: `msg-${Date.now()}`,
       sender: "Group Trip Orchestrator",
       role: "Transit Optimization",
       isAI: true,
-      text: `🔄 Switched preferred inter-city transit to ${modeObj?.title || mode} (Estimated duration: ${modeObj?.duration}, ₹${modeObj?.costPerPerson.toLocaleString()}/person).`,
+      text: `🔄 Switched preferred inter-city transit to ${modeObj?.title || mode} (Estimated duration: ${modeObj?.duration}, ₹${toIntegerInr(modeObj?.costPerPerson).toLocaleString()}/person). Prior payment approvals invalidated until re-confirmed.`,
       time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
     });
     this.notify("TRANSIT_MODE_CHANGED", { mode, modeObj });
@@ -1869,24 +2235,22 @@ class TripStore {
     this.state.originAirport = airportCode;
     const bundles = this.state.flightBundlesByAirport[airportCode] || this.state.flightBundlesByAirport.DEL;
     this.state.flightOptions = JSON.parse(JSON.stringify(bundles));
-    
-    // Choose best recommended flight by default
+
     const bestFlight = this.state.flightOptions.find(f => f.isRecommended) || this.state.flightOptions[0];
     this.state.selectedFlightId = bestFlight.id;
 
-    // Reset votes to best flight
     this.state.members.forEach((m, idx) => {
-      this.state.flightVotes[m.id] = (idx === 3 && this.state.flightOptions[1]) 
-        ? this.state.flightOptions[1].id 
+      this.state.flightVotes[m.id] = (idx === 3 && this.state.flightOptions[1])
+        ? this.state.flightOptions[1].id
         : bestFlight.id;
     });
 
     this.state.chatMessages.push({
       id: `msg-${Date.now()}`,
-      sender: "Group Trip Orchestrator",
+      sender: "Scheduler Agent",
       role: "Flight Search Engine",
       isAI: true,
-      text: `✈️ Starting airport set to ${airportCode}. Loaded optimal flight options to Guwahati (GAU) / Shillong (SHL). Recommended flight: ${bestFlight.airline} (${bestFlight.outboundFlight.split('•')[0].trim()}).`,
+      text: `✈️ Starting airport set to ${airportCode}. Loaded flight options to Guwahati (GAU) / Shillong (SHL). Recommended: ${bestFlight.airline}.`,
       time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
     });
 
@@ -1898,7 +2262,6 @@ class TripStore {
     const member = this.state.members.find(m => m.id === memberId);
     const fl = this.state.flightOptions.find(f => f.id === flightId);
 
-    // Compute consensus
     const tally = {};
     Object.values(this.state.flightVotes).forEach(fId => {
       tally[fId] = (tally[fId] || 0) + 1;
@@ -1929,19 +2292,108 @@ class TripStore {
 
   executeAgenticFlightBooking() {
     if (this.governance && !this._governedPass) return this._governedBooking('flight', () => this.executeAgenticFlightBooking());
-    const fl = this.state.flightOptions.find(f => f.id === this.state.selectedFlightId) || this.state.flightOptions[0];
-    const fare = fl.farePerPerson;
-    const pnrCode = `GTO-6E-${Math.floor(1000 + Math.random() * 9000)}`;
+    const guard = this.enforceMutationGuard('booking', 'execute_booking');
+    if (!guard.valid) return { success: false, error: guard.reason };
 
+    const fl = this.state.flightOptions.find(f => f.id === this.state.selectedFlightId) || this.state.flightOptions[0];
+    const fare = toIntegerInr(fl.farePerPerson);
+
+    // Rule 1: Hard constraints override majority vote
+    const voteCount = Object.values(this.state.flightVotes || {}).filter(id => id === fl.id).length;
+    const rule1 = validateRule1HardConstraints({
+      option: fl,
+      members: this.state.members,
+      voteCount,
+      totalMembers: this.state.members.length
+    });
+    if (!rule1.valid) {
+      this.state.lastPolicyBlock = { rule: rule1.rule, reason: rule1.reason };
+      this.orchestrator.recordTrace({
+        agentName: 'Booking Agent',
+        taskPerformed: 'Attempted flight booking',
+        inputSummary: `${fl.airline} (${voteCount}/${this.state.members.length} votes)`,
+        outputSummary: rule1.reason,
+        decision: 'Blocked by Rule 1 (Hard constraint overrides majority)',
+        executionSource: 'Deterministic Rule',
+        policyValidationResult: 'BLOCKED (RULE_1)',
+        humanApprovalRequirement: 'Resolve hard constraint or select compliant flight',
+        approverIdentity: 'Blocked',
+        status: 'Validation failed'
+      });
+      this.orchestrator.recordAudit({
+        eventType: 'BOOKING_BLOCKED',
+        actorId: 'booking-agent',
+        actorRole: 'Agent',
+        summary: rule1.reason,
+        result: 'BLOCKED',
+        rule: rule1.rule
+      });
+      this.notify("POLICY_BLOCKED", this.state.lastPolicyBlock);
+      return { success: false, rule: rule1.rule, error: rule1.reason };
+    }
+
+    // Rule 3: Spending caps
+    const proposedByMember = {};
+    this.state.members.forEach(m => { proposedByMember[m.id] = fare; });
+    const capCheck = validateRule3IndividualSpendingCap({
+      members: this.state.members,
+      walletAccounts: this.state.walletAccounts,
+      proposedIncrementalByMember: proposedByMember
+    });
+    if (!capCheck.valid) {
+      this.state.lastPolicyBlock = { rule: capCheck.rule, reason: capCheck.reason };
+      this.orchestrator.recordAudit({
+        eventType: 'BOOKING_BLOCKED',
+        actorId: 'booking-agent',
+        actorRole: 'Agent',
+        summary: capCheck.reason,
+        result: 'BLOCKED',
+        rule: capCheck.rule
+      });
+      this.notify("POLICY_BLOCKED", this.state.lastPolicyBlock);
+      return { success: false, rule: capCheck.rule, error: capCheck.reason };
+    }
+
+    // Approval & proposal version check
+    this.state.governance.monitoringCounters.paymentAttempts += 1;
+    const version = this.state.governance.proposalVersion;
+    for (const acct of this.state.walletAccounts) {
+      if (acct.grantStatus !== 'authorized') {
+        this.state.governance.monitoringCounters.paymentFailures += 1;
+        const err = `Payment authorization missing for ${acct.memberName}`;
+        this.state.lastPolicyBlock = { rule: 'APPROVAL_REQUIRED', reason: err };
+        this.notify("POLICY_BLOCKED", this.state.lastPolicyBlock);
+        return { success: false, rule: 'APPROVAL_REQUIRED', error: err };
+      }
+      const app = this.state.governance.approvals.payments[acct.memberId];
+      if (!app || app.proposalVersion !== version) {
+        this.state.governance.monitoringCounters.paymentFailures += 1;
+        const err = app
+          ? `Stale payment approval for ${acct.memberName} (approved v${app.proposalVersion}, current v${version}). Fresh approval required.`
+          : `Individual payment approval missing for ${acct.memberName} at proposal v${version}.`;
+        this.state.lastPolicyBlock = { rule: 'STALE_APPROVAL_INVALIDATED', reason: err };
+        this.orchestrator.recordAudit({
+          eventType: 'BOOKING_BLOCKED',
+          actorId: 'booking-agent',
+          actorRole: 'Agent',
+          summary: err,
+          result: 'BLOCKED',
+          rule: 'STALE_APPROVAL_INVALIDATED'
+        });
+        this.notify("POLICY_BLOCKED", this.state.lastPolicyBlock);
+        return { success: false, rule: 'STALE_APPROVAL_INVALIDATED', error: err };
+      }
+    }
+
+    const pnrCode = `GTO-6E-${Math.floor(1000 + Math.random() * 9000)}`;
     this.state.isFlightBooked = true;
     this.state.flightBookingPnr = pnrCode;
     this.state.isFlightSkipped = false;
     this.state.isTransitSkipped = false;
 
-    // Deduct from each member's Group Wallet Account Ledger
     this.state.walletAccounts.forEach(acct => {
-      acct.spent += fare;
-      acct.balance = Math.max(0, acct.initialDeposit - acct.spent);
+      acct.spent = toIntegerInr(acct.spent) + fare;
+      acct.balance = Math.max(0, toIntegerInr(acct.initialDeposit) - acct.spent);
       acct.deductions.push({
         item: `Flight: ${fl.airline} (${fl.outboundFlight.split('•')[0].trim()})`,
         amount: fare,
@@ -1952,31 +2404,50 @@ class TripStore {
     });
 
     const admin = this.state.members.find(m => m.role === "Trip Admin") || this.getActivePersona();
+    this.orchestrator.recordTrace({
+      agentName: 'Booking Agent',
+      taskPerformed: 'Executed simulated flight booking',
+      inputSummary: `${fl.airline} • ₹${fare.toLocaleString()}/head`,
+      outputSummary: `Simulated PNR ${pnrCode}`,
+      decision: 'Booked flights within authorized Group Wallet scope',
+      executionSource: 'Labelled Simulation',
+      policyValidationResult: 'PASS',
+      humanApprovalRequirement: 'Pre-approved Group Wallet mandates',
+      approverIdentity: `${admin.name} + All Members`,
+      status: 'Executed'
+    });
+    this.orchestrator.recordAudit({
+      eventType: 'FLIGHT_BOOKING_EXECUTED',
+      actorId: 'booking-agent',
+      actorRole: 'Agent',
+      summary: `Simulated flight booking ${pnrCode} for ${fl.airline} (₹${fare.toLocaleString()}/pax)`,
+      result: 'EXECUTED'
+    });
 
     this.state.chatMessages.push({
       id: `msg-${Date.now()}`,
       sender: admin.name,
       role: "Trip Admin",
       isAI: false,
-      text: `✅ Flight group consensus approved! Proceeding with autonomous booking for ${fl.airline}.`,
+      text: `✅ Flight group consensus approved! Proceeding with simulated booking for ${fl.airline}.`,
       time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
     });
 
     this.state.chatMessages.push({
       id: `msg-${Date.now() + 1}`,
-      sender: "Group Trip Orchestrator",
-      role: "Agentic Booking Exec",
+      sender: "Booking Agent",
+      role: "Simulated Payment Gateway",
       isAI: true,
-      text: `🤖 GROUP WALLET EXECUTION: Flight booked autonomously! PNR: ${pnrCode}. Seats: ${fl.seats}. Deducted ₹${fare.toLocaleString()} from each member's vault. Now moving to Location 1 Hotel Selection (Shillong & Umiam)!`,
+      text: `🤖 SIMULATED BOOKING EXECUTED: Flight booked in sandbox! PNR: ${pnrCode}. Seats: ${fl.seats}. Debited ₹${fare.toLocaleString()} from each member's Group Wallet. Moving to Location 1 Hotel Selection!`,
       time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
     });
 
-    // Advance to Step 7: Location-Wise Hotels (Location 1: Shillong)
     this.state.maxUnlockedSubStep = Math.max(this.state.maxUnlockedSubStep, 7);
     this.state.itinerarySubStep = "hotels_booking";
     this.state.activeHotelLocationIdx = 0;
 
     this.notify("FLIGHT_BOOKED", { flight: fl, pnr: pnrCode });
+    return { success: true, pnr: pnrCode };
   }
 
   skipFlightBooking() {
@@ -1985,25 +2456,21 @@ class TripStore {
     this.state.isFlightBooked = false;
 
     const admin = this.state.members.find(m => m.role === "Trip Admin") || this.getActivePersona();
-
     this.state.chatMessages.push({
       id: `msg-${Date.now()}`,
       sender: admin.name,
       role: "Trip Admin",
       isAI: false,
-      text: "⏭️ Skipped inter-city transit booking (travelers arranging independent flights/road). Moving directly to Location 1 Hotels.",
+      text: "⏭️ Skipped inter-city transit booking. Note: Rule 5 blocks automated accommodation booking until flights are booked in the sandbox.",
       time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
     });
 
-    // Advance to Step 7: Location-Wise Hotels (Location 1: Shillong)
     this.state.maxUnlockedSubStep = Math.max(this.state.maxUnlockedSubStep, 7);
     this.state.itinerarySubStep = "hotels_booking";
     this.state.activeHotelLocationIdx = 0;
-
     this.notify("FLIGHT_SKIPPED", {});
   }
 
-  // Step 7: Location-Wise Hotel Studio Methods (Requirement 1)
   setActiveHotelLocation(locIdx) {
     this.state.activeHotelLocationIdx = locIdx;
     this.notify("HOTEL_LOCATION_CHANGED", { locationIdx: locIdx });
@@ -2015,7 +2482,6 @@ class TripStore {
     }
     this.state.hotelVotesByLocation[locIdx][memberId] = hotelId;
 
-    // Calculate top voted hotel in this location
     const tally = {};
     Object.values(this.state.hotelVotesByLocation[locIdx]).forEach(hId => {
       tally[hId] = (tally[hId] || 0) + 1;
@@ -2055,16 +2521,76 @@ class TripStore {
 
   executeAgenticHotelLocationBooking(locIdx) {
     if (this.governance && !this._governedPass) return this._governedBooking('hotel', () => this.executeAgenticHotelLocationBooking(locIdx));
+    const guard = this.enforceMutationGuard('booking', 'execute_booking');
+    if (!guard.valid) return { success: false, error: guard.reason };
+
+    const depCheck = validateRule5BookingDependency({ targetStage: 'hotel', state: this.state });
+    if (!depCheck.valid) {
+      this.state.lastPolicyBlock = { rule: depCheck.rule, reason: depCheck.reason };
+      this.orchestrator.recordTrace({
+        agentName: 'Booking Agent',
+        taskPerformed: `Attempted hotel booking (Location ${locIdx + 1})`,
+        inputSummary: `isFlightBooked=${this.state.isFlightBooked}`,
+        outputSummary: depCheck.reason,
+        decision: 'Blocked by Rule 5 booking dependency',
+        executionSource: 'Deterministic Rule',
+        policyValidationResult: 'BLOCKED (RULE_5_BOOKING_DEPENDENCY)',
+        humanApprovalRequirement: 'Book flights before accommodation',
+        approverIdentity: 'Blocked',
+        status: 'Validation failed'
+      });
+      this.orchestrator.recordAudit({
+        eventType: 'BOOKING_BLOCKED',
+        actorId: 'booking-agent',
+        actorRole: 'Agent',
+        summary: depCheck.reason,
+        result: 'BLOCKED',
+        rule: depCheck.rule
+      });
+      this.state.chatMessages.push({
+        id: `msg-${Date.now()}`,
+        sender: "Booking Agent",
+        role: "Policy Guardrail",
+        isAI: true,
+        text: `⛔ ${depCheck.reason}`,
+        time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+      });
+      this.notify("POLICY_BLOCKED", this.state.lastPolicyBlock);
+      return { success: false, rule: depCheck.rule, error: depCheck.reason };
+    }
+
     const loc = this.state.locationHotelOptions[locIdx];
-    if (!loc) return;
+    if (!loc) return { success: false, error: 'Invalid hotel location index' };
 
     const hotelId = this.state.selectedHotelByLocation[locIdx] || loc.hotels[0].id;
     const hotel = loc.hotels.find(h => h.id === hotelId) || loc.hotels[0];
     const mealCode = this.state.selectedMealPlanByLocation[locIdx] || "CP";
     const mealPlan = hotel.mealPlans.find(m => m.code === mealCode) || hotel.mealPlans[0];
-    
-    const mealExtraPerHead = mealPlan.pricePerHead || 0;
-    const totalCostPerHead = hotel.costPerPerson + mealExtraPerHead;
+
+    const mealExtraPerHead = toIntegerInr(mealPlan.pricePerHead || 0);
+    const totalCostPerHead = toIntegerInr(hotel.costPerPerson) + mealExtraPerHead;
+
+    const proposedByMember = {};
+    this.state.members.forEach(m => { proposedByMember[m.id] = totalCostPerHead; });
+    const capCheck = validateRule3IndividualSpendingCap({
+      members: this.state.members,
+      walletAccounts: this.state.walletAccounts,
+      proposedIncrementalByMember: proposedByMember
+    });
+    if (!capCheck.valid) {
+      this.state.lastPolicyBlock = { rule: capCheck.rule, reason: capCheck.reason };
+      this.orchestrator.recordAudit({
+        eventType: 'BOOKING_BLOCKED',
+        actorId: 'booking-agent',
+        actorRole: 'Agent',
+        summary: capCheck.reason,
+        result: 'BLOCKED',
+        rule: capCheck.rule
+      });
+      this.notify("POLICY_BLOCKED", this.state.lastPolicyBlock);
+      return { success: false, rule: capCheck.rule, error: capCheck.reason };
+    }
+
     const pnrCode = `GTO-HTL-${locIdx + 1}-${Math.floor(1000 + Math.random() * 9000)}`;
 
     this.state.bookedHotelsByLocation[locIdx] = {
@@ -2076,10 +2602,9 @@ class TripStore {
       roomCombination: hotel.roomCombination
     };
 
-    // Deduct from each member's Group Wallet Account
     this.state.walletAccounts.forEach(acct => {
-      acct.spent += totalCostPerHead;
-      acct.balance = Math.max(0, acct.initialDeposit - acct.spent);
+      acct.spent = toIntegerInr(acct.spent) + totalCostPerHead;
+      acct.balance = Math.max(0, toIntegerInr(acct.initialDeposit) - acct.spent);
       acct.deductions.push({
         item: `Hotel (${loc.locationKey === 'shillong_umiam' ? 'Shillong 2 Nights' : 'Cherrapunji 1 Night'}): ${hotel.name} [${mealPlan.code}]`,
         amount: totalCostPerHead,
@@ -2090,6 +2615,25 @@ class TripStore {
     });
 
     const admin = this.state.members.find(m => m.role === "Trip Admin") || this.getActivePersona();
+    this.orchestrator.recordTrace({
+      agentName: 'Booking Agent',
+      taskPerformed: `Executed simulated hotel booking (${hotel.name})`,
+      inputSummary: `Location ${locIdx + 1} • ₹${totalCostPerHead.toLocaleString()}/head`,
+      outputSummary: `Simulated PNR ${pnrCode}`,
+      decision: 'Booked accommodation after verifying flight prerequisite',
+      executionSource: 'Labelled Simulation',
+      policyValidationResult: 'PASS (RULE_5_SATISFIED)',
+      humanApprovalRequirement: 'Group vote + Group Wallet authorization',
+      approverIdentity: `${admin.name} + Group`,
+      status: 'Executed'
+    });
+    this.orchestrator.recordAudit({
+      eventType: 'HOTEL_BOOKING_EXECUTED',
+      actorId: 'booking-agent',
+      actorRole: 'Agent',
+      summary: `Simulated hotel booking ${pnrCode} for ${hotel.name} (₹${totalCostPerHead.toLocaleString()}/pax)`,
+      result: 'EXECUTED'
+    });
 
     this.state.chatMessages.push({
       id: `msg-${Date.now()}`,
@@ -2102,42 +2646,41 @@ class TripStore {
 
     this.state.chatMessages.push({
       id: `msg-${Date.now() + 1}`,
-      sender: "Group Trip Orchestrator",
-      role: "Agentic Booking Exec",
+      sender: "Booking Agent",
+      role: "Simulated Payment Gateway",
       isAI: true,
-      text: `🤖 WALLET AUTONOMOUS DEBIT: Booked ${hotel.name} (${hotel.roomCombination}) under PNR ${pnrCode}. Deducted ₹${totalCostPerHead.toLocaleString()} per person.`,
+      text: `🤖 GROUP WALLET SIMULATED DEBIT: Booked ${hotel.name} (${hotel.roomCombination}) under PNR ${pnrCode}. Deducted ₹${totalCostPerHead.toLocaleString()} per person.`,
       time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
     });
 
-    // Check if there are more hotel locations to book
     if (locIdx < this.state.locationHotelOptions.length - 1) {
       this.state.activeHotelLocationIdx = locIdx + 1;
       const nextLoc = this.state.locationHotelOptions[locIdx + 1];
       this.state.chatMessages.push({
         id: `msg-${Date.now() + 2}`,
-        sender: "Group Trip Orchestrator",
+        sender: "Consensus Agent",
         role: "Hotel Concierge",
         isAI: true,
-        text: `📍 Moving to ${nextLoc.locationTitle}! Synthesized member preferences for canyon stays. Please cast votes.`,
+        text: `📍 Moving to ${nextLoc.locationTitle}! Please cast votes.`,
         time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
       });
       this.notify("HOTEL_LOCATION_BOOKED", { locationIdx: locIdx, pnr: pnrCode, nextLocationIdx: locIdx + 1 });
     } else {
-      // All hotel locations complete -> Advance to Step 8: Sightseeing Cab / Bus Fleet
       this.state.maxUnlockedSubStep = Math.max(this.state.maxUnlockedSubStep, 8);
       this.state.itinerarySubStep = "cab_booking";
       this.state.isHotelBooked = true;
       this.state.hotelBookingPnr = pnrCode;
       this.state.chatMessages.push({
         id: `msg-${Date.now() + 2}`,
-        sender: "Group Trip Orchestrator",
+        sender: "Booking Agent",
         role: "Fleet Logistics",
         isAI: true,
-        text: "🚗 ALL STAYS SECURED! Moving to Step 8: Sightseeing Fleet & Chauffeur Booking. Sizing vehicle for 4 passengers + 4 check-in bags on mountain roads.",
+        text: "🚗 ALL STAYS SECURED! Moving to Step 8: Sightseeing Fleet & Chauffeur Booking.",
         time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
       });
       this.notify("ALL_HOTELS_COMPLETED", { bookedHotels: this.state.bookedHotelsByLocation });
     }
+    return { success: true, pnr: pnrCode };
   }
 
   skipHotelLocationBooking(locIdx) {
@@ -2173,18 +2716,20 @@ class TripStore {
 
   executeAgenticCabBooking() {
     if (this.governance && !this._governedPass) return this._governedBooking('cab', () => this.executeAgenticCabBooking());
+    const guard = this.enforceMutationGuard('booking', 'execute_booking');
+    if (!guard.valid) return { success: false, error: guard.reason };
+
     const cab = this.state.cabFleetOptions.find(c => c.id === this.state.selectedCabId) || this.state.cabFleetOptions[0];
-    const costPerPerson = cab.costPerPerson; // e.g. ₹3,200 for 4 days
+    const costPerPerson = toIntegerInr(cab.costPerPerson);
     const cabPnr = `GTO-CAB-${Math.floor(1000 + Math.random() * 9000)}`;
 
     this.state.isCabBooked = true;
     this.state.cabBookingPnr = cabPnr;
     this.state.isCabSkipped = false;
 
-    // Deduct from each member's Group Wallet ledger
     this.state.walletAccounts.forEach(acct => {
-      acct.spent += costPerPerson;
-      acct.balance = Math.max(0, acct.initialDeposit - acct.spent);
+      acct.spent = toIntegerInr(acct.spent) + costPerPerson;
+      acct.balance = Math.max(0, toIntegerInr(acct.initialDeposit) - acct.spent);
       acct.deductions.push({
         item: `Sightseeing Fleet (4 Days): ${cab.model} (Chauffeur: ${cab.chauffeur})`,
         amount: costPerPerson,
@@ -2195,6 +2740,26 @@ class TripStore {
     });
 
     const admin = this.state.members.find(m => m.role === "Trip Admin") || this.getActivePersona();
+    this.orchestrator.recordTrace({
+      agentName: 'Booking Agent',
+      taskPerformed: 'Executed simulated ground transport booking',
+      inputSummary: `${cab.model} • ₹${costPerPerson.toLocaleString()}/head`,
+      outputSummary: `Simulated PNR ${cabPnr}`,
+      decision: 'Cab fleet reserved in sandbox',
+      executionSource: 'Labelled Simulation',
+      policyValidationResult: 'PASS',
+      humanApprovalRequirement: 'Pre-approved Group Wallet scope',
+      approverIdentity: admin.name,
+      status: 'Executed'
+    });
+    this.orchestrator.recordAudit({
+      eventType: 'CAB_BOOKING_EXECUTED',
+      actorId: 'booking-agent',
+      actorRole: 'Agent',
+      summary: `Simulated cab booking ${cabPnr} (${cab.model})`,
+      result: 'EXECUTED'
+    });
+
     this.state.chatMessages.push({
       id: `msg-${Date.now()}`,
       sender: admin.name,
@@ -2206,18 +2771,18 @@ class TripStore {
 
     this.state.chatMessages.push({
       id: `msg-${Date.now() + 1}`,
-      sender: "Group Trip Orchestrator",
-      role: "Agentic Booking Exec",
+      sender: "Booking Agent",
+      role: "Simulated Payment Gateway",
       isAI: true,
-      text: `🤖 GROUP WALLET DEBIT: Assigned ${cab.model} for all 4 trip days (Booking: ${cabPnr}). Deducted ₹${costPerPerson.toLocaleString()} per person. Moving to Step 9: Individual Activity Pre-Booking!`,
+      text: `🤖 GROUP WALLET SIMULATED DEBIT: Assigned ${cab.model} (Booking: ${cabPnr}). Deducted ₹${costPerPerson.toLocaleString()} per person. Moving to Step 9: Activity Pre-Booking!`,
       time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
     });
 
-    // Advance to Step 9: Activity Pre-Booking
     this.state.maxUnlockedSubStep = Math.max(this.state.maxUnlockedSubStep, 9);
     this.state.itinerarySubStep = "activities_prebook";
 
     this.notify("CAB_BOOKED", { cab, pnr: cabPnr });
+    return { success: true, pnr: cabPnr };
   }
 
   skipCabBooking() {
@@ -2253,8 +2818,11 @@ class TripStore {
 
   executeAgenticActivityPrebooking() {
     if (this.governance && !this._governedPass) return this._governedBooking('activities', () => this.executeAgenticActivityPrebooking());
+    const guard = this.enforceMutationGuard('booking', 'execute_booking');
+    if (!guard.valid) return { success: false, error: guard.reason };
+
     const selectedActs = this.state.prebookableActivities.filter(a => this.state.selectedPrebookActivityIds.includes(a.id));
-    const totalActsCostPerHead = selectedActs.reduce((sum, a) => sum + a.costPerPerson, 0);
+    const totalActsCostPerHead = selectedActs.reduce((sum, a) => sum + toIntegerInr(a.costPerPerson), 0);
     const actPnr = `GTO-ACT-${Math.floor(1000 + Math.random() * 9000)}`;
 
     this.state.isActivitiesPrebooked = true;
@@ -2262,10 +2830,9 @@ class TripStore {
     this.state.isActivitiesSkipped = false;
 
     if (totalActsCostPerHead > 0) {
-      // Deduct from Group Wallet
       this.state.walletAccounts.forEach(acct => {
-        acct.spent += totalActsCostPerHead;
-        acct.balance = Math.max(0, acct.initialDeposit - acct.spent);
+        acct.spent = toIntegerInr(acct.spent) + totalActsCostPerHead;
+        acct.balance = Math.max(0, toIntegerInr(acct.initialDeposit) - acct.spent);
         acct.deductions.push({
           item: `Pre-booked Experiences (${selectedActs.length} Activities): ${selectedActs.map(a => a.title.split(' ')[0]).join(', ')}`,
           amount: totalActsCostPerHead,
@@ -2277,21 +2844,41 @@ class TripStore {
     }
 
     const admin = this.state.members.find(m => m.role === "Trip Admin") || this.getActivePersona();
+    this.orchestrator.recordTrace({
+      agentName: 'Booking Agent',
+      taskPerformed: 'Executed simulated activity passes booking',
+      inputSummary: `${selectedActs.length} passes • ₹${totalActsCostPerHead.toLocaleString()}/head`,
+      outputSummary: `Simulated PNR ${actPnr}`,
+      decision: 'All trip components reserved in sandbox',
+      executionSource: 'Labelled Simulation',
+      policyValidationResult: 'PASS',
+      humanApprovalRequirement: 'Pre-approved Group Wallet scope',
+      approverIdentity: admin.name,
+      status: 'Executed'
+    });
+    this.orchestrator.recordAudit({
+      eventType: 'ACTIVITY_BOOKING_EXECUTED',
+      actorId: 'booking-agent',
+      actorRole: 'Agent',
+      summary: `Simulated activity booking ${actPnr} (${selectedActs.length} passes)`,
+      result: 'EXECUTED'
+    });
+
     this.state.chatMessages.push({
       id: `msg-${Date.now()}`,
       sender: admin.name,
       role: "Trip Admin",
       isAI: false,
-      text: `🎉 Pre-booked ${selectedActs.length} individual adventure passes under ${actPnr}!`,
+      text: `🎉 Pre-booked ${selectedActs.length} adventure passes under ${actPnr}!`,
       time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
     });
 
     this.state.chatMessages.push({
       id: `msg-${Date.now() + 1}`,
-      sender: "Group Trip Orchestrator",
-      role: "Trip Orchestration",
+      sender: "Booking Agent",
+      role: "Group Trip Orchestrator",
       isAI: true,
-      text: `🏆 COMPLETE GROUP TRIP BOOKED AUTONOMOUSLY! Flights, Location-wise Resorts, Mountain Chauffeur Cab, and Adventure Permits are locked. All remaining balances are safely preserved in your Group Wallet accounts. Have an incredible trip!`,
+      text: `🏆 SIMULATED TRIP BOOKED! Flights, Stays, Cab, and Activity Passes are recorded in the sandbox. Remaining balances stay in Group Wallet.`,
       time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
     });
 
@@ -2301,6 +2888,7 @@ class TripStore {
 
     this.notify("ACTIVITIES_PREBOOKED", { activities: selectedActs, pnr: actPnr });
     this.notify("PREVIEW_MODE_CHANGED", { mode: "trip_locker" });
+    return { success: true, pnr: actPnr };
   }
 
   skipActivityPrebooking() {
@@ -2346,7 +2934,7 @@ class TripStore {
       this.state.chatMessages.push({
         id: `msg-${Date.now()}`,
         sender: "Group Trip Orchestrator",
-        role: "GTO Booking Engine",
+        role: "Orchestrator Booking Engine",
         isAI: true,
         text: `✈️ Selected ${fl.airline} (Fare: ₹${fl.farePerPerson.toLocaleString()}/person). ${fl.seats} assigned.`,
         time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
@@ -2378,7 +2966,7 @@ class TripStore {
         this.state.chatMessages.push({
           id: `msg-${Date.now()}`,
           sender: "Group Trip Orchestrator",
-          role: "GTO Culinary Concierge",
+          role: "Orchestrator Culinary Concierge",
           isAI: true,
           text: `🍴 Added "${item.title}" (${item.venue}) to the group wishlist! Recommended for ${item.bestFor}.`,
           time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
@@ -2572,7 +3160,7 @@ class TripStore {
   }
 
   // Chat message sending
-  // Natural Language Day-Swap Parser for Conversational Orchestrator Interaction
+  // Natural Language Day-Swap Parser for Conversational Group Trip Orchestrator Interaction
   parseDaySwapIntent(text) {
     if (!text || typeof text !== 'string') return null;
     const lower = text.toLowerCase().trim();
@@ -2812,7 +3400,7 @@ class TripStore {
             const aiMsg = {
               id: `msg-${Date.now()}`,
               sender: "Group Trip Orchestrator",
-              role: "GTO Route Engine",
+              role: "Orchestrator Route Engine",
               isAI: true,
               text: `⚠️ Our Meghalaya itinerary currently has ${maxDays} days (Day 1 to Day ${maxDays}). Please specify two days within this range (for example: "@Orchestrator swap Day 2 and Day 3").`,
               time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
@@ -2827,7 +3415,7 @@ class TripStore {
             const aiMsg = {
               id: `msg-${Date.now()}`,
               sender: "Group Trip Orchestrator",
-              role: "GTO Route Engine",
+              role: "Orchestrator Route Engine",
               isAI: true,
               text: `ℹ️ Day ${swapIntent.dayA} is already in that position! Pick two different days to interchange (for example: "@Orchestrator swap Day ${swapIntent.dayA} and Day ${swapIntent.dayA === 1 ? 2 : 1}").`,
               time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
@@ -2860,7 +3448,7 @@ class TripStore {
           const aiMsg = {
             id: `msg-${Date.now()}`,
             sender: "Group Trip Orchestrator",
-            role: "GTO Route Engine",
+            role: "Orchestrator Route Engine",
             isAI: true,
             text: `🗺️ I can swap any two days in your itinerary! Available days:\n• ${dayOptions}\n\nTell me which two days to interchange, for example:\n• "@Orchestrator swap Day 2 and Day 3"\n• "@Orchestrator swap Day 1 and Day 4"`,
             time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
@@ -2873,7 +3461,7 @@ class TripStore {
       return;
     }
 
-    // 2. Natural Language Activity Selection via Orchestrator (Requirement 1)
+    // 2. Natural Language Activity Selection via Group Trip Orchestrator (Requirement 1)
     const actIntent = this.parseActivityChoiceIntent(text);
     if (actIntent && actIntent.isActivityIntent) {
       setTimeout(() => {
@@ -2887,7 +3475,7 @@ class TripStore {
             const aiMsg = {
               id: `msg-${Date.now()}`,
               sender: "Group Trip Orchestrator",
-              role: "GTO Travel Copilot",
+              role: "Orchestrator Travel Copilot",
               isAI: true,
               text: `❌ Removed "${activity.title}" from Day ${dayNum} experiences.`,
               time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
@@ -2899,7 +3487,7 @@ class TripStore {
             const aiMsg = {
               id: `msg-${Date.now()}`,
               sender: "Group Trip Orchestrator",
-              role: "GTO Travel Copilot",
+              role: "Orchestrator Travel Copilot",
               isAI: true,
               text: `ℹ️ "${activity.title}" is not currently in Day ${dayNum}.`,
               time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
@@ -2927,7 +3515,7 @@ class TripStore {
           const aiMsg = {
             id: `msg-${Date.now()}`,
             sender: "Group Trip Orchestrator",
-            role: "GTO Travel Copilot",
+            role: "Orchestrator Travel Copilot",
             isAI: true,
             text: `✅ Added **${activity.title}** (+₹${activity.cost}) to Day ${dayNum}! Duration: ${activity.duration}.${celebration}`,
             time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
@@ -2940,7 +3528,7 @@ class TripStore {
       return;
     }
 
-    // 3. Natural Language Cuisine & Market Selection via Orchestrator (Requirement 4)
+    // 3. Natural Language Cuisine & Market Selection via Group Trip Orchestrator (Requirement 4)
     const cuisineIntent = this.parseCuisineChoiceIntent(text);
     if (cuisineIntent && cuisineIntent.isCuisineIntent) {
       setTimeout(() => {
@@ -2957,7 +3545,7 @@ class TripStore {
           const aiMsg = {
             id: `msg-${Date.now()}`,
             sender: "Group Trip Orchestrator",
-            role: "GTO Feasibility Engine",
+            role: "Orchestrator Feasibility Engine",
             isAI: true,
             text: `🍴 Selected **${cuisine.title}**! Automatically scheduled into Day ${bestFit.targetDay} at ${bestFit.timeSlot} (${cuisine.venue}). ${bestFit.routingReason}.\n\n✨ The complete and entire master itinerary schedule is now fully unlocked in your visual preview window!`,
             time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
@@ -2996,7 +3584,7 @@ class TripStore {
         const aiMsg = {
           id: `msg-${Date.now()}`,
           sender: "Group Trip Orchestrator",
-          role: "GTO Travel Copilot",
+          role: "Orchestrator Travel Copilot",
           isAI: true,
           text: aiReply,
           time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
@@ -3203,7 +3791,7 @@ class TripStore {
     const totalPaid = acct ? acct.spent : 19850;
 
     // Policies:
-    // Flight: ₹3,000 airline fee + ₹500 GTO fee = ₹3,500 penalty
+    // Flight: ₹3,000 airline fee + ₹500 Orchestrator fee = ₹3,500 penalty
     // Hotel: 100% refund (>48 hrs) = ₹0 penalty
     // Cab: 100% refund (>12 hrs) = ₹0 penalty
     // Activity: ₹150 admin fee
@@ -3237,26 +3825,83 @@ class TripStore {
     return this.state.cancellationSim;
   }
 
-  executeCancellation(memberId) {
+  approveRefundAboveThreshold(actorName = 'Operations Lead', actorRole = 'Operations') {
+    this.state.governance.approvals.refund = {
+      scope: 'refund',
+      actorId: 'ops-1',
+      actorName,
+      role: actorRole,
+      decision: 'Approved',
+      proposalVersion: this.state.governance.proposalVersion,
+      timestamp: new Date().toISOString()
+    };
+    this.state.governance.monitoringCounters.approvalsRequested += 1;
+    this.state.governance.monitoringCounters.approvalsGranted += 1;
+    this.orchestrator.recordAudit({
+      eventType: 'OPERATIONS_REFUND_APPROVED',
+      actorId: 'ops-1',
+      actorRole,
+      summary: `${actorName} (${actorRole}) authorized above-threshold refund settlement.`,
+      result: 'APPROVED'
+    });
+    this.notify('REFUND_THRESHOLD_APPROVED', { approval: this.state.governance.approvals.refund });
+    return this.state.governance.approvals.refund;
+  }
+
+  executeCancellation(memberId, options = {}) {
+    const guard = this.enforceMutationGuard('refund_execution', 'execute_booking');
+    if (!guard.valid) return { success: false, error: guard.reason };
+
     const member = this.state.members.find(m => m.id === memberId) || this.state.members[2];
     if (!this.state.cancellationSim || this.state.cancellationSim.memberId !== member.id) {
       this.simulateCancellation(member.id);
     }
     const sim = this.state.cancellationSim;
+
+    const thresholdCheck = validateRule4FinancialThreshold({
+      amountInr: sim.refundAmount,
+      changeType: 'refund',
+      approvalRecord: options.operationsApproval || this.state.governance.approvals.refund
+    });
+    if (!thresholdCheck.valid) {
+      this.state.lastPolicyBlock = { rule: thresholdCheck.rule, reason: thresholdCheck.reason };
+      this.orchestrator.recordTrace({
+        agentName: 'Support Agent',
+        taskPerformed: `Evaluated cancellation refund for ${member.name}`,
+        inputSummary: `Refund ₹${toIntegerInr(sim.refundAmount).toLocaleString()} (threshold ₹${POLICY_CONFIG.refundApprovalThresholdInr.toLocaleString()})`,
+        outputSummary: thresholdCheck.reason,
+        decision: 'Escalated above-threshold refund for Operations approval',
+        executionSource: 'Deterministic Rule',
+        policyValidationResult: 'ESCALATED (RULE_4_THRESHOLD)',
+        humanApprovalRequirement: 'Operations approval required',
+        approverIdentity: 'Pending Operations',
+        status: 'Escalated'
+      });
+      this.orchestrator.recordAudit({
+        eventType: 'REFUND_ESCALATED',
+        actorId: 'support-agent',
+        actorRole: 'Agent',
+        summary: thresholdCheck.reason,
+        result: 'ESCALATED',
+        rule: thresholdCheck.rule
+      });
+      this.notify('POLICY_BLOCKED', this.state.lastPolicyBlock);
+      return { success: false, escalated: true, rule: thresholdCheck.rule, error: thresholdCheck.reason };
+    }
+
     const receiptId = `GW-RFND-${Math.floor(1000 + Math.random() * 9000)}`;
 
     if (!this.state.cancelledMemberIds.includes(member.id)) {
       this.state.cancelledMemberIds.push(member.id);
     }
 
-    // Refund net amount back to member's Group Wallet Vault
     const acct = this.state.walletAccounts.find(a => a.memberId === member.id);
     if (acct) {
-      acct.spent = Math.max(0, acct.spent - sim.refundAmount);
-      acct.balance = Math.min(acct.initialDeposit, acct.balance + sim.refundAmount);
+      acct.spent = Math.max(0, toIntegerInr(acct.spent) - toIntegerInr(sim.refundAmount));
+      acct.balance = Math.min(toIntegerInr(acct.initialDeposit), toIntegerInr(acct.balance) + toIntegerInr(sim.refundAmount));
       acct.deductions.push({
-        item: `Group Wallet Autonomous Refund: Net cancellation credit for ${member.name} (Ref: ${receiptId})`,
-        amount: -sim.refundAmount,
+        item: `Group Wallet Simulated Refund: Net cancellation credit for ${member.name} (Ref: ${receiptId})`,
+        amount: -toIntegerInr(sim.refundAmount),
         time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
         category: 'refund',
         pnr: receiptId
@@ -3266,12 +3911,32 @@ class TripStore {
     this.state.cancellationSim.refundCredited = true;
     this.state.cancellationSim.receiptId = receiptId;
 
+    this.orchestrator.recordTrace({
+      agentName: 'Payment Agent',
+      taskPerformed: `Executed simulated cancellation refund for ${member.name}`,
+      inputSummary: `Refund ₹${toIntegerInr(sim.refundAmount).toLocaleString()}`,
+      outputSummary: `Receipt ${receiptId}`,
+      decision: 'Credited simulated Group Wallet refund after Operations approval',
+      executionSource: 'Labelled Simulation',
+      policyValidationResult: 'PASS (RULE_4_APPROVED)',
+      humanApprovalRequirement: 'Operations approval',
+      approverIdentity: this.state.governance.approvals.refund?.actorName || 'Operations',
+      status: 'Executed'
+    });
+    this.orchestrator.recordAudit({
+      eventType: 'REFUND_EXECUTED',
+      actorId: 'payment-agent',
+      actorRole: 'Agent',
+      summary: `Simulated refund ₹${toIntegerInr(sim.refundAmount).toLocaleString()} to ${member.name} (Ref: ${receiptId})`,
+      result: 'EXECUTED'
+    });
+
     this.state.chatMessages.push({
       id: `msg-${Date.now()}`,
-      sender: "Group Trip Orchestrator",
+      sender: "Payment Agent",
       role: "Group Wallet Settlement Engine",
       isAI: true,
-      text: `🚨 CANCELLATION PROCESSED: Partial cancellation confirmed for ${member.name}. Refund of ₹${sim.refundAmount.toLocaleString()} credited directly to ${member.name}'s Group Wallet vault (Ref: ${receiptId}). Cancellation penalty deducted: ₹${sim.cancellationLoss.toLocaleString()} per policy.`,
+      text: `🚨 CANCELLATION PROCESSED: Partial cancellation confirmed for ${member.name}. Refund of ₹${toIntegerInr(sim.refundAmount).toLocaleString()} credited to Group Wallet (Ref: ${receiptId}). Penalty deducted: ₹${toIntegerInr(sim.cancellationLoss).toLocaleString()}.`,
       time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
     });
 
@@ -3311,7 +3976,6 @@ class TripStore {
     });
   }
 
-  // Requirement 4 & 5: Disruption Downstream Replanner & Scoped Impact Decision
   triggerDisruptionScenario(scenarioId) {
     if (this.governance && !this._governedPass) {
       return this.governance.command('TRIGGER_DISRUPTION', { scenarioId }).then(r => {
@@ -3329,17 +3993,49 @@ class TripStore {
     this.state.chatMessages.push({
       id: `msg-${Date.now()}`,
       sender: "Support Agent",
-      role: "Live Disruption Radar",
+      role: "Live Disruption Monitor",
       isAI: true,
-      text: `⚠️ DISRUPTION DETECTED: ${scenario.title}. Trigger: ${scenario.triggerReason} Downstream effect: ${scenario.rippleImpact}. Orchestrator is calculating Minimal-Disruption, Optimised-Replan and Cost-Minimising recovery paths.`,
+      text: `⚠️ DISRUPTION DETECTED: ${scenario.title}. Trigger: ${scenario.triggerReason} Downstream effect: ${scenario.rippleImpact}. Support Agent is evaluating recovery strategies.`,
       time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
     });
+
+    this.orchestrator.recordAudit({
+      eventType: 'DISRUPTION_DETECTED',
+      actorId: 'support-agent',
+      actorRole: 'Agent',
+      summary: `Detected disruption: ${scenario.title}`,
+      result: 'ESCALATED'
+    });
+
+    if (typeof window !== 'undefined' && typeof fetch === 'function') {
+      this.orchestrator.analyzeDisruptionWithSupportAgent({
+        scenario,
+        recoveryOptions: this.getReplanOptions(),
+        scope: this.state.disruptionState.scope
+      }).then(res => {
+        this.state.disruptionState.aiAnalysis = res;
+        this.notify('DISRUPTION_ANALYSIS_UPDATED', { analysis: res });
+      }).catch(() => {});
+    } else {
+      this.orchestrator.recordTrace({
+        agentName: 'Support Agent',
+        taskPerformed: `Analyzed disruption (${scenario.title})`,
+        inputSummary: `Scope: ${this.state.disruptionState.scope}`,
+        outputSummary: `Recommended ${scenario.options[0]}`,
+        decision: 'Generated recovery paths; awaiting human approval',
+        executionSource: 'Deterministic Rule',
+        policyValidationResult: 'PASS',
+        humanApprovalRequirement: 'Authorized human approves material exceptions',
+        approverIdentity: 'Pending Approval',
+        status: 'Awaiting human approval'
+      });
+    }
 
     this.notify("DISRUPTION_SCENARIO_TRIGGERED", { scenario });
   }
 
   setDisruptionScope(scope) {
-    this.state.disruptionState.scope = scope; // "solo" | "group"
+    this.state.disruptionState.scope = scope;
     this.notify("DISRUPTION_SCOPE_CHANGED", { scope });
   }
 
@@ -3354,11 +4050,31 @@ class TripStore {
       if (!p) return this._govMsg('⏳ The Support Agent has not yet produced a validated recovery proposal.');
       return this._governedDecide(p.id, true);
     }
+    const actor = this.getActivePersona();
     this.state.disruptionState.adminApproved = true;
+    this.state.governance.approvals.disruption = {
+      scope: 'disruption',
+      actorId: actor.id,
+      actorName: actor.name,
+      role: actor.role,
+      decision: 'Approved',
+      proposalVersion: this.state.governance.proposalVersion,
+      timestamp: new Date().toISOString()
+    };
+    this.orchestrator.recordAudit({
+      eventType: 'DISRUPTION_REPLAN_APPROVED',
+      actorId: actor.id,
+      actorRole: actor.role,
+      summary: `${actor.name} approved group disruption recovery plan.`,
+      result: 'APPROVED'
+    });
     this.notify("GROUP_REPLAN_APPROVED", {});
   }
 
   applyDisruptionReplan() {
+    const guard = this.enforceMutationGuard('itinerary_modification', 'modify_itinerary');
+    if (!guard.valid) return { success: false, error: guard.reason };
+
     const optionId = this.state.disruptionState.selectedOptionId;
     const option = REPLAN_OPTIONS_MATRIX[optionId] || REPLAN_OPTIONS_MATRIX.replan_min_disrupt;
     const scope = this.state.disruptionState.scope;
@@ -3368,15 +4084,16 @@ class TripStore {
       const approved = this.governance.latestProposal('recovery');
       if (!approved || approved.status !== 'APPROVED') {
         this._govMsg('⛔ Material disruption recovery requires approval by the Trip Admin (and Operations above ₹5,000) before it can be applied.');
-        return;
+        return { success: false, error: 'Human approval required' };
       }
-    } else if (scope === "group" && !this.state.disruptionState.adminApproved) {
-      this.state.disruptionState.adminApproved = true; // Auto-approve if triggered by active admin
+    } else if (scope === 'group' && !this.state.disruptionState.adminApproved) {
+      const err = 'Group-wide disruption replanning requires explicit Trip Admin approval first.';
+      this.state.lastPolicyBlock = { rule: 'HUMAN_APPROVAL_GATE', reason: err };
+      this.notify('POLICY_BLOCKED', this.state.lastPolicyBlock);
+      return { success: false, error: err };
     }
 
-    // Apply downstream itinerary modifications
     if (optionId === "replan_min_disrupt") {
-      // Day 1: shift pickup to 6:15 PM, push Umiam stop to Day 4 morning
       const day1 = this.state.itinerary[0];
       const day4 = this.state.itinerary[3];
       if (day1 && day1.stops) {
@@ -3406,7 +4123,7 @@ class TripStore {
           id: `express-transfer-${Date.now()}`,
           time: "05:30 PM",
           title: "Express Sedan Highway Transfer via Shillong Bypass",
-          subtitle: "Direct highway drop to Dylan's Cafe • Pre-authorized contactless auto check-in at Ri Kynjai",
+          subtitle: "Direct highway drop to Dylan's Cafe • Contactless auto check-in at Ri Kynjai",
           type: "cab",
           badge: "Fast Track",
           duration: "1.5 hrs",
@@ -3418,12 +4135,32 @@ class TripStore {
     this.state.disruptionState.isReplanApplied = true;
     this.state.disruptionState.appliedOption = option;
 
+    this.orchestrator.recordTrace({
+      agentName: 'Support Agent',
+      taskPerformed: `Executed recovery plan (${option.title})`,
+      inputSummary: `Scope: ${scope}`,
+      outputSummary: `${option.timeImpact} • ${option.costImpact}`,
+      decision: 'Updated connected itinerary stops',
+      executionSource: 'Deterministic Rule',
+      policyValidationResult: 'PASS',
+      humanApprovalRequirement: scope === 'group' ? 'Trip Admin approval' : 'Affected member approval',
+      approverIdentity: admin.name,
+      status: 'Executed'
+    });
+    this.orchestrator.recordAudit({
+      eventType: 'DISRUPTION_RECOVERY_EXECUTED',
+      actorId: 'support-agent',
+      actorRole: 'Agent',
+      summary: `Applied ${option.title} (${scope} scope)`,
+      result: 'EXECUTED'
+    });
+
     this.state.chatMessages.push({
       id: `msg-${Date.now()}`,
-      sender: "Group Trip Orchestrator",
+      sender: "Support Agent",
       role: "Recovery Engine",
       isAI: true,
-      text: `✅ REPLAN ADAPTED (${scope.toUpperCase()} IMPACT): Successfully executed '${option.title}'. ${option.description} Time impact: ${option.timeImpact} • Cost impact: ${option.costImpact}. All connected reservations updated.`,
+      text: `✅ REPLAN ADAPTED (${scope.toUpperCase()} IMPACT): Executed '${option.title}'. ${option.description} Time impact: ${option.timeImpact} • Cost impact: ${option.costImpact}.`,
       time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
     });
 
@@ -3444,6 +4181,256 @@ class TripStore {
       this.state.supportMonitoring.consentSettings[key] = value;
       this.notify("SUPPORT_CONSENT_UPDATED", { key, value });
     }
+  }
+
+  // ===========================================================================
+  // GOVERNANCE GUARDRAILS: KILL SWITCH, 72H PLAN LOCK, SCORING, MONITORING, DEMO
+  // ===========================================================================
+  enforceMutationGuard(killActionType = 'booking', lockActionType = 'modify_itinerary') {
+    const ks = validateKillSwitch({
+      killSwitchActive: this.state.governance.killSwitchActive,
+      actionType: killActionType
+    });
+    if (!ks.valid) {
+      this.state.lastPolicyBlock = { rule: ks.rule, reason: ks.reason };
+      this.orchestrator.recordAudit({
+        eventType: 'EXECUTION_BLOCKED_KILL_SWITCH',
+        actorId: this.getActivePersona()?.id || 'system',
+        actorRole: this.getActivePersona()?.role || 'System',
+        summary: ks.reason,
+        result: 'BLOCKED',
+        rule: ks.rule
+      });
+      this.notify('POLICY_BLOCKED', this.state.lastPolicyBlock);
+      return ks;
+    }
+
+    const pending = [];
+    if (!this.state.isDecisionLocked) pending.push('Travel Dates (Admin)');
+    if (!this.isAllWalletDeposited()) pending.push('Individual Wallet Approvals');
+
+    const lockCheck = validateRule2PlanLock({
+      planStartTimestamp: this.state.governance.planStartTimestamp,
+      isManualLocked: this.state.governance.isManualPlanLocked,
+      pendingApprovals: pending,
+      actionType: lockActionType
+    });
+    if (!lockCheck.valid) {
+      this.state.lastPolicyBlock = { rule: lockCheck.rule, reason: lockCheck.reason };
+      this.orchestrator.recordAudit({
+        eventType: 'EXECUTION_BLOCKED_PLAN_LOCK',
+        actorId: this.getActivePersona()?.id || 'system',
+        actorRole: this.getActivePersona()?.role || 'System',
+        summary: lockCheck.reason,
+        result: 'BLOCKED',
+        rule: lockCheck.rule
+      });
+      this.notify('POLICY_BLOCKED', this.state.lastPolicyBlock);
+      return lockCheck;
+    }
+
+    return { valid: true };
+  }
+
+  toggleKillSwitch(active, reason = null) {
+    const actor = this.getActivePersona();
+    if (!['Trip Admin', 'Admin', 'Operations'].includes(actor.role)) {
+      const err = `Authorization denied: ${actor.name} (${actor.role}) cannot toggle the emergency kill switch.`;
+      this.state.lastPolicyBlock = { rule: 'KILL_SWITCH_UNAUTHORIZED', reason: err };
+      this.orchestrator.recordAudit({
+        eventType: 'KILL_SWITCH_DENIED',
+        actorId: actor.id,
+        actorRole: actor.role,
+        summary: err,
+        result: 'BLOCKED'
+      });
+      this.notify('POLICY_BLOCKED', this.state.lastPolicyBlock);
+      return { success: false, error: err };
+    }
+
+    const nextActive = active !== undefined ? Boolean(active) : !this.state.governance.killSwitchActive;
+    this.state.governance.killSwitchActive = nextActive;
+    this.state.governance.killSwitchUpdatedBy = actor.name;
+    this.state.governance.killSwitchUpdatedAt = new Date().toISOString();
+    this.state.governance.killSwitchReason = reason || (nextActive ? 'Admin paused autonomous execution' : 'Admin resumed autonomous execution');
+
+    this.orchestrator.recordTrace({
+      agentName: 'Orchestrator',
+      taskPerformed: nextActive ? 'Activated Emergency Kill Switch' : 'Resumed Autonomous Execution',
+      inputSummary: `Actor: ${actor.name} (${actor.role})`,
+      outputSummary: this.state.governance.killSwitchReason,
+      decision: nextActive ? 'All autonomous bookings, payments & edits paused' : 'Autonomous execution re-enabled',
+      executionSource: 'Deterministic Rule',
+      policyValidationResult: nextActive ? 'PAUSED' : 'ACTIVE',
+      humanApprovalRequirement: 'Trip Admin / Operations action',
+      approverIdentity: `${actor.name} (${actor.role})`,
+      status: nextActive ? 'Escalated' : 'Executed'
+    });
+
+    this.orchestrator.recordAudit({
+      eventType: nextActive ? 'KILL_SWITCH_ACTIVATED' : 'KILL_SWITCH_DEACTIVATED',
+      actorId: actor.id,
+      actorRole: actor.role,
+      summary: this.state.governance.killSwitchReason,
+      result: 'SUCCESS'
+    });
+
+    if (typeof window !== 'undefined' && typeof fetch === 'function') {
+      fetch('/api/governance/kill-switch', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ active: nextActive, actorId: actor.id, actorRole: actor.role, reason: this.state.governance.killSwitchReason })
+      }).catch(() => {});
+    }
+
+    this.notify('KILL_SWITCH_TOGGLED', { active: nextActive });
+    return { success: true, active: nextActive };
+  }
+
+  getPlanLockStatus(now = Date.now()) {
+    const pending = [];
+    if (!this.state.isDecisionLocked) pending.push('Travel Dates (Admin)');
+    if (!this.isAllWalletDeposited()) pending.push('Individual Wallet Approvals');
+    return evaluatePlanLockStatus({
+      planStartTimestamp: this.state.governance.planStartTimestamp,
+      now,
+      isManualLocked: this.state.governance.isManualPlanLocked,
+      pendingApprovals: pending
+    });
+  }
+
+  setPlanStartTimestamp(ts) {
+    this.state.governance.planStartTimestamp = ts;
+    if (typeof window !== 'undefined' && window.localStorage) {
+      try { window.localStorage.setItem('gto_plan_start_ts', String(ts)); } catch {}
+    }
+    this.notify('PLAN_LOCK_UPDATED', this.getPlanLockStatus());
+  }
+
+  bumpProposalVersion(reason = 'Material itinerary or cost change') {
+    this.state.governance.proposalVersion += 1;
+    // Mark prior payment approvals as stale (retain version mismatch for audit & UI)
+    (this.state.walletAccounts || []).forEach(acct => {
+      if (acct.grantStatus === 'authorized') {
+        acct.grantStatus = 'pending';
+      }
+    });
+    this.orchestrator?.recordAudit({
+      eventType: 'PROPOSAL_VERSION_BUMPED_APPROVALS_INVALIDATED',
+      actorId: this.getActivePersona()?.id || 'system',
+      actorRole: this.getActivePersona()?.role || 'System',
+      summary: `Proposal updated to v${this.state.governance.proposalVersion}: ${reason}. Prior payment approvals invalidated.`,
+      result: 'INVALIDATED'
+    });
+    this.notify('PROPOSAL_VERSION_BUMPED', { version: this.state.governance.proposalVersion, reason });
+    return this.state.governance.proposalVersion;
+  }
+
+  getDynamicDestinationScores() {
+    return computeDynamicDestinationScores({
+      destinations: this.state.destinationScoringOptions || [],
+      members: this.state.members,
+      weights: this.state.scoringWeights || POLICY_CONFIG.defaultScoringWeights,
+      memberDateSelections: this.state.memberDateSelections,
+      tripDurationDays: 4
+    });
+  }
+
+  updateScoringWeight(factorId, val) {
+    this.state.scoringWeights[factorId] = Math.max(0, Math.min(50, parseInt(val, 10) || 0));
+    this.notify('SCORING_WEIGHTS_UPDATED', { weights: this.state.scoringWeights });
+  }
+
+  resetScoringWeights() {
+    this.state.scoringWeights = { ...POLICY_CONFIG.defaultScoringWeights };
+    this.notify('SCORING_WEIGHTS_UPDATED', { weights: this.state.scoringWeights });
+  }
+
+  setTraceFilter(filter) {
+    this.state.traceFilter = filter || 'all';
+    this.notify('TRACE_FILTER_CHANGED', { filter: this.state.traceFilter });
+  }
+
+  getMonitoringMetrics() {
+    const m = this.state.governance.monitoringCounters;
+    const t = POLICY_CONFIG.monitoringThresholds;
+    const calc = (num, den, threshold, comparator) => {
+      if (!den || den <= 0) {
+        return { valuePct: null, display: 'N/A', numerator: num, denominator: den, status: 'Insufficient data', threshold };
+      }
+      const pct = Number(((num / den) * 100).toFixed(1));
+      const breached = comparator === 'gt' ? pct > threshold : pct < threshold;
+      const near = comparator === 'gt' ? pct > threshold * 0.8 : pct < threshold * 1.05;
+      return {
+        valuePct: pct,
+        display: `${pct}%`,
+        numerator: num,
+        denominator: den,
+        status: breached ? 'Critical' : near ? 'Warning' : 'Normal',
+        threshold
+      };
+    };
+    return {
+      auditErrorRate: calc(m.auditErrors, m.totalAuditEvents, t.auditErrorRateMaxPct, 'gt'),
+      approvalRate: calc(m.approvalsGranted, m.approvalsRequested, t.approvalRateMinPct, 'lt'),
+      invitationAcceptanceRate: calc(m.invitationsAccepted, m.invitationsSent, t.invitationAcceptanceRateMinPct, 'lt'),
+      paymentFailureRate: calc(m.paymentFailures, m.paymentAttempts, t.paymentFailureRateMaxPct, 'gt')
+    };
+  }
+
+  initializeFiveFriendDemo() {
+    if (!this.state.members.some(m => m.id === FIFTH_FRIEND_DEMO_MEMBER.id)) {
+      this.state.members.push(JSON.parse(JSON.stringify(FIFTH_FRIEND_DEMO_MEMBER)));
+      this.state.walletAccounts.push({
+        memberId: FIFTH_FRIEND_DEMO_MEMBER.id,
+        memberName: FIFTH_FRIEND_DEMO_MEMBER.name,
+        role: FIFTH_FRIEND_DEMO_MEMBER.role,
+        avatar: FIFTH_FRIEND_DEMO_MEMBER.avatar,
+        initialDeposit: 20000,
+        spent: 0,
+        balance: 20000,
+        grantStatus: "pending",
+        walletToken: "gw_sim_aditi_9921ef",
+        scope: ["travel:flights:book", "travel:hotels:book"],
+        deductions: []
+      });
+      this.state.memberDateSelections[FIFTH_FRIEND_DEMO_MEMBER.id] = [
+        "2026-10-16", "2026-10-17", "2026-10-18", "2026-10-19", "2026-10-20"
+      ];
+      this.state.governance.monitoringCounters.invitationsSent = 5;
+      this.state.governance.monitoringCounters.invitationsAccepted = 5;
+    }
+    this.state.trip.travellerCount = this.state.members.length;
+    this.state.isFullChatOpen = true;
+    this.state.previewViewMode = "seasons";
+    this.state.activeChatInterventionStage = "seasons";
+    this.state.isSeasonalWindowConfirmed = false;
+    this.state.isDecisionLocked = false;
+    this.state.governance.killSwitchActive = false;
+    this.state.governance.isManualPlanLocked = false;
+    this.setPlanStartTimestamp(Date.now());
+
+    this.orchestrator.runPreferenceAgent(this.state.members);
+    this.orchestrator.runConsensusAgent();
+    this.orchestrator.recordAudit({
+      eventType: 'FIVE_FRIEND_DEMO_INITIALIZED',
+      actorId: this.getActivePersona().id,
+      actorRole: this.getActivePersona().role,
+      summary: `Initialized 5-friend MAAO demonstration scenario (${this.state.members.map(m => m.name).join(', ')})`,
+      result: 'READY'
+    });
+
+    this.state.chatMessages.push({
+      id: `msg-${Date.now()}`,
+      sender: "Orchestrator",
+      role: "Multi-Agent Coordinator",
+      isAI: true,
+      text: `🚀 5-FRIEND DEMO INITIALIZED: ${this.state.members.length} travellers loaded (Kabir, Priya, Rohan, Tanya, Aditi). Preference Agent captured hard constraints (Rohan 11:30 AM call, Priya strict veg, Aditi vegan & ₹26,500 cap). Ready to walk through consensus, LLM date synthesis, budget escalation, and governed execution!`,
+      time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+    });
+    this.state.revealedMessageCount = this.state.chatMessages.length;
+    this.notify('DEMO_SCENARIO_INITIALIZED', { memberCount: this.state.members.length });
+    return { success: true, memberCount: this.state.members.length };
   }
 
   // Popover toggles
@@ -3599,3 +4586,4 @@ class TripStore {
 }
 
 export const tripState = new TripStore();
+

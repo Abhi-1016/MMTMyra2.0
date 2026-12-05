@@ -44,6 +44,7 @@ tripState.authorizeWalletDeposit('user-1');
 console.log('After Kabir deposit, Kabir status:', tripState.state.walletAccounts.find(a => a.memberId === 'user-1').grantStatus);
 
 // Authorize all members
+tripState.state.members.forEach(m => tripState.depositMemberWalletContribution(m.id, null, m.id));
 tripState.authorizeAllWalletAccounts();
 const allAuthorized = tripState.state.walletAccounts.every(a => a.grantStatus === 'authorized');
 console.log('All members authorized?:', allAuthorized);

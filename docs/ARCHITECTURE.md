@@ -1,69 +1,66 @@
-# Architecture
+# Group Trip Orchestrator — System Architecture
 
-> Principle: **LLM proposes. Rules verify. Humans approve. System executes.**
+## 1. Fundamental Design Principle
 
-## Components
+> **LLM proposes. Rules verify. Humans approve. System executes.**
 
+Group Trip Orchestrator separates probabilistic natural-language reasoning from deterministic policy enforcement, human decision rights, and simulated execution. No LLM response can mutate trip budgets, override hard member constraints, or commit simulated transactions without passing JSON schema validation (`Ajv` and strict structural checks), deterministic policy verification, and explicit human approval gates.
+
+## 2. Unified Architecture Diagram
+
+```mermaid
+flowchart TD
+    UI["Browser UI (index.html, fullscreen-chat.js, governance-panels.js, governance-console.js)"]
+    Home["Home Search & 5-Friend Demo Launcher (home-view.js)"]
+    Store["Unified Client State Store (js/trip-state.js)"]
+    ClientBridge["Authoritative Governance Client (js/agentic/client.js)"]
+    Orch["Client Orchestrator (js/agents/orchestrator.js)"]
+
+    subgraph Agents["Seven-Agent System"]
+        Coordinator["Orchestrator (Deterministic Routing & Dependency Gates)"]
+        Pref["Preference Agent (Deterministic Constraint Extraction)"]
+        Cons["Consensus Agent (Dynamic Multi-Factor Scoring)"]
+        Sched["Scheduler Agent (Live LLM Workflow A + Rule Validator)"]
+        Pay["Payment Agent (Integer INR/Paise Ledger + Live LLM Workflow B)"]
+        Book["Booking Agent (Guarded Simulated Executor)"]
+        Supp["Support Agent (Disruptions + Live LLM Workflow C)"]
+    end
+
+    Server["Unified Node HTTP Server (scratch/server.js)"]
+    AppAPI["Authoritative Engine API (server/app.js + HMAC Signing + 403/409)"]
+    BackendAPI["Ajv Agent Handler (backend/agent-handler.js + governance-store.js)"]
+    Rules["Deterministic Policy Engines (js/governance/policy-engine.js & js/agentic/rule-engine.js)"]
+    LLM["Multi-Provider Adapter (server/llm-provider.js & backend/llm-provider.js: Gemini / OpenAI / Anthropic)"]
+    Logs["Redacted Append-Only Logs (logs/agent-interactions.jsonl, logs/audit.jsonl, logs/audit-log.jsonl)"]
+
+    Home --> Store
+    UI --> Store
+    Store <--> ClientBridge
+    Store <--> Orch
+    Orch --> Agents
+    UI --> Rules
+    ClientBridge -- "Live Mode (/api/state, /api/command, POST /agent)" --> Server
+    Orch -- "Live Mode (POST /agent)" --> Server
+    ClientBridge -. "Static Host Fallback (No Backend)" .-> Rules
+    Server --> AppAPI
+    Server --> BackendAPI
+    AppAPI --> Rules
+    BackendAPI --> Rules
+    AppAPI --> LLM
+    BackendAPI --> LLM
+    AppAPI --> Logs
+    BackendAPI --> Logs
 ```
-Browser (index.html, js/app.js, js/trip-state.js, js/views/*)
-   │  existing journey UI (chat workspace, calendar, wallet, bookings, radar)
-   │  + governance bar (banner, mode, 72h lock, plan version, kill switch)
-   │  + Governance Console (approvals, workflows, trace, monitoring, audit, agents)
-   ▼
-js/agentic/client.js  ── GET api/health ok? ──► LIVE: POST api/command | POST /agent  (X-Actor-Id)
-                       └─ otherwise ─────────► SIMULATION: in-browser GovernanceEngine + Orchestrator (localStorage)
 
-Node server (scratch/server.js → server/app.js, zero npm dependencies)
-   ├─ security: 64 KiB body limit, per-IP rate limit, path-traversal + secret-file blocking, serialised mutations
-   ├─ Orchestrator (js/agentic/agents.js) ── 7 agents
-   │     ├─ Scheduler / Payment(message) / Support ──► server/llm-provider.js ──► Gemini generateContent
-   │     │        └─ parse → schema (schema.js) → semantic rules (rule-engine.js) → retry → labelled fallback
-   │     └─ Preference / Consensus (scoring.js) / Booking / Orchestrator: deterministic
-   ├─ GovernanceEngine (governance-engine.js): authoritative state, authorisation, proposals,
-   │     approvals, HMAC payment consents, plan versions, kill switch, 72h lock, wallet ledger, trace, audit
-   ├─ persistence: data/runtime/state.json (git-ignored), HMAC key data/runtime/signing.key
-   └─ logs: logs/audit.jsonl, logs/agent-interactions.jsonl (redacted, git-ignored)
-```
+## 3. Core Architectural Layers
 
-The same `GovernanceEngine` and `Orchestrator` modules run in Node (authoritative) and in the browser (Simulation Mode only), so static GitHub Pages hosting keeps working without a backend and is clearly labelled.
+1. **Presentation & Transparency Layer (`index.html`, `css/gto-theme.css`, `css/governance.css`, `js/views/*`)**
+   - Preserves the split-screen collaborative workspace alongside BOTH the sticky top transparency/governance control bar (`#gto-governance-bar`, **Governance Console** drawer) and the embedded `#tab-preview-governance` tab & interactive consensus scoring sliders (`#tab-preview-intel`).
+   - Displays persistent synthetic-data disclosures and authoritative `Live LLM Mode (<provider> / <model>)` vs `Simulation Mode — Live LLM inference unavailable` vs `SYSTEM PAUSED` indicators.
 
-## Modules
+2. **Client State & Agent Engine (`js/trip-state.js`, `js/agents/*`, `js/agentic/*`, `js/governance/*`)**
+   - Unifies reactive workspace state with `GovernanceEngine` (`js/agentic/governance-engine.js`), integer-paise/INR math (`money.js`, `toIntegerInr`), `POLICY_CONFIG` / `POLICY`, and Rules 1–6 (`policy-engine.js`, `rule-engine.js`).
 
-| File | Role |
-|---|---|
-| `js/agentic/policy.js` | All thresholds, roles, scoring weights, monitoring limits, booking dependency graph |
-| `js/agentic/money.js` | Integer-paise arithmetic, INR formatting |
-| `js/agentic/catalog.js` | Read-only adapter over synthetic inventory in `js/trip-data.js`; seeds 5 synthetic travellers + Operations |
-| `js/agentic/rule-engine.js` | Deterministic validators: dates, flights, hard constraints, caps, thresholds, dependencies, recovery |
-| `js/agentic/schema.js` | Dependency-free JSON-schema subset validator + strict JSON parser + output schemas |
-| `js/agentic/scoring.js` | Dynamic destination scoring (hard feasibility separated from weighted soft score) |
-| `js/agentic/governance-engine.js` | State machine, commands, authorisation, proposals, approvals, audit (hash-chained), trace, monitoring |
-| `js/agentic/agents.js` | Agent specs, prompts, Orchestrator routing, LLM call pipeline, deterministic fallbacks |
-| `js/agentic/client.js` | Browser client: live/simulation selection, command dispatch, subscriptions |
-| `js/views/governance-console.js` | Governance Console UI |
-| `server/app.js` | HTTP routes, HMAC signer, persistence, rate limiting, static serving |
-| `server/llm-provider.js` | Gemini provider (timeouts, 429/5xx/empty-output handling), fixture provider for tests |
-| `server/logger.js` | JSONL logger with redaction of keys, tokens, emails, phone numbers, UPI ids |
-
-## HTTP API
-
-| Method | Path | Purpose |
-|---|---|---|
-| GET | `/api/health` | Mode (`live`/`simulation`), provider/model, policy version — never the key |
-| GET | `/api/state` | Public snapshot: travellers, plan, proposals, approvals, bookings, wallet, derived shares, agents, policy |
-| GET | `/api/trace?filter=all\|llm\|rule\|human\|exceptions\|executed` | Agent trace |
-| GET | `/api/audit` | Append-only, hash-chained audit events |
-| GET | `/api/monitoring` | Four dynamic metrics with Normal/Warning/Critical/Insufficient data |
-| POST | `/api/command` | `{type, payload, expectedPlanVersion?}` + `X-Actor-Id` — every human/agent command |
-| POST | `/agent` | `{agent, task, payload, expectedPlanVersion?}` + `X-Actor-Id` — agent workflows (`scheduler:synthesize_dates`, `preference:analyse`, `consensus:score`, `consensus:close_vote`, `support:trigger_disruption`, `booking:execute`, `payment:approve_share`) |
-| POST | `/api/demo/reset` | Admin-only reset of synthetic state |
-
-Status codes: 400 invalid/malformed, 401 missing actor, 403 authorisation denied, 409 stale plan version, 413 body too large, 429 rate limited.
-
-## Identity model
-
-This is an academic prototype without real login. The persona selector sends `X-Actor-Id`; the backend authorises every command against that persona's role (admin / member / operations) and ownership (a traveller can only act on their own preferences, consent and refunds). Agents are not actors: an agent name as `X-Actor-Id` is rejected, so agents cannot impersonate approvers. Production would replace `X-Actor-Id` with authenticated sessions.
-
-## Data honesty
-
-Travel inventory, prices, travellers, bookings, payments and disruptions are synthetic (`dataLabel: synthetic`). Live AI reasoning is real (Gemini) in the three enabled workflows, and every output's provenance (`live-llm`, `deterministic-rule`, `fallback-simulation`, `simulation`, `human`) is shown in the UI and trace.
+3. **Unified Node Backend (`scratch/server.js`, `server/*`, `backend/*`)**
+   - Supports dual `POST /agent` contracts (`{ agentName, taskType, ... }` via `backend/agent-handler.js` with `Ajv` schemas, and `{ agent, task, expectedPlanVersion }` via `server/app.js` with `X-Actor-Id` authentication, `409` stale-state rejection, `403` RBAC enforcement, `429` rate limiting, and `HMAC-SHA256` approval tokens).
+   - Supports `gemini`, `openai`, and `anthropic` via environment variables (`LLM_PROVIDER`, `LLM_API_KEY`, `LLM_MODEL`), keeps secrets strictly server-side, redacts PII/tokens in JSONL logs, and blocks HTTP static access to `.env`, `.git/`, `logs/`, `data/runtime/`, `server/`, and `backend/`.

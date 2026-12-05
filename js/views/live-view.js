@@ -30,7 +30,7 @@ export function renderLiveView(container) {
           <span style="font-size: 28px;">${isDisrupted ? '⚠️' : '📡'}</span>
           <div>
             <h4 style="font-size: 15px; font-weight: 800; color: ${isDisrupted ? '#b35900' : '#008542'};">
-              ${isDisrupted ? 'Disruption Detected: Flight IndiGo 6E-542 Delayed by 90 Mins' : 'Orchestrator Live Support Agent: Active (Level 0: Observe)'}
+              ${isDisrupted ? 'Disruption Detected: Flight IndiGo 6E-542 Delayed by 90 Mins' : 'Group Trip Orchestrator Live Support Agent: Active (Level 0: Observe)'}
             </h4>
             <p style="font-size: 12px; color: #555;">
               ${isDisrupted 
@@ -147,7 +147,7 @@ export function renderLiveView(container) {
         </div>
       ` : ''}
 
-      <!-- Authentic GTO Tickets, Passes & Vouchers Cards -->
+      <!-- Authentic Group Trip Orchestrator Tickets, Passes & Vouchers Cards -->
       <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px;">
         <!-- Boarding Pass Card -->
         <div style="background: #ffffff; border: 1px solid #e7e7e7; border-radius: 8px; padding: 18px; box-shadow: var(--gto-shadow-sm);">
@@ -176,7 +176,7 @@ export function renderLiveView(container) {
         <!-- Chauffeur Card -->
         <div style="background: #ffffff; border: 1px solid #e7e7e7; border-radius: 8px; padding: 18px; box-shadow: var(--gto-shadow-sm);">
           <div style="display: flex; justify-content: space-between; font-size: 12px; font-weight: 800; border-bottom: 1px solid #eee; padding-bottom: 8px; margin-bottom: 12px;">
-            <span>🚖 GTO Dedicated Chauffeur</span>
+            <span>🚖 Group Trip Orchestrator Dedicated Chauffeur</span>
             <span style="color: #008542;">Assigned</span>
           </div>
           <div style="font-size: 15px; font-weight: 800; margin-bottom: 2px;">Biplab Sangma</div>
@@ -222,3 +222,4 @@ export function renderLiveView(container) {
     tripState.resetDisruption();
   });
 }
+

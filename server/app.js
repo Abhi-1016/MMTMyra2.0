@@ -11,7 +11,7 @@ import { createJsonlLogger } from './logger.js';
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
   '.json': 'application/json; charset=utf-8', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.gif': 'image/gif', '.svg': 'image/svg+xml',
   '.ico': 'image/x-icon', '.woff': 'font/woff', '.woff2': 'font/woff2', '.ttf': 'font/ttf', '.webp': 'image/webp', '.md': 'text/markdown; charset=utf-8' };
-const BLOCKED = [/^\/\.env/, /^\/logs\//, /^\/data\/runtime\//, /^\/\.git\//, /^\/server\//, /^\/node_modules\//];
+const BLOCKED = [/^\/\.env/, /^\/logs\//, /^\/data\/runtime\//, /^\/\.git\//, /^\/server\//, /^\/backend\//, /^\/node_modules\//];
 const MAX_BODY = 64 * 1024;
 
 const AGENT_ROUTES = {
@@ -51,8 +51,14 @@ export function createApp({ rootDir, llm = null, llmInfo = {}, dataDir, logDir, 
     arr.push(now); hits.set(ip, arr); return arr.length > limit;
   };
 
-  const health = () => ({ ok: true, mode: llm ? 'live' : 'simulation', liveLlm: !!llm, provider: llm ? (llmInfo.provider || 'gemini') : null, model: llm ? (llmInfo.model || null) : null,
-    policyVersion: POLICY.version, signer: signer.kind, banner: llm ? null : 'Simulation Mode — Live LLM inference unavailable.' });
+  const health = () => ({
+    ok: true, status: 'ok', product: 'Group Trip Orchestrator',
+    mode: llm ? 'live' : 'simulation', liveLlm: !!llm, configured: !!llm,
+    provider: llm ? (llmInfo.provider || 'gemini') : null,
+    model: llm ? (llmInfo.model || null) : null,
+    policyVersion: POLICY.version, signer: signer.kind,
+    banner: llm ? null : 'Simulation Mode — Live LLM inference unavailable.'
+  });
 
   const publicState = () => ({ ...engine.snapshot(), agents: AGENT_SPECS, policy: POLICY, health: health() });
 

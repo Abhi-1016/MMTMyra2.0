@@ -1,63 +1,40 @@
-# Governance
+# Governance, Policy Guardrails & Decision Rights
 
-## Decision rights (who may decide what)
+All governance thresholds are centralized in [js/governance/policy-config.js](../js/governance/policy-config.js) and [js/agentic/policy.js](../js/agentic/policy.js), and enforced deterministically in [js/governance/policy-engine.js](../js/governance/policy-engine.js), [js/agentic/rule-engine.js](../js/agentic/rule-engine.js), [server/app.js](../server/app.js), and [backend/governance-store.js](../backend/governance-store.js).
 
-| Decision | Proposer | Verifier | Approver | Executor |
-|---|---|---|---|---|
-| Preference interpretation | Preference Agent | Rule engine | The traveller themself | Engine |
-| Destination shortlist | Consensus Agent (dynamic scoring) | Hard-feasibility filter | Group vote, closed by Trip Admin; majority cannot pick a hard-infeasible option | Engine |
-| Travel dates | Scheduler Agent (live LLM) | Schema + semantic date/flight/constraint rules | Trip Admin | Engine |
-| Individual budget breach | Rule engine (detects); Payment Agent (LLM writes message only) | Deterministic figures | Affected traveller only | Engine |
-| Payment share | Payment Agent (computes) | Plan-version + amount match, HMAC signature | Each traveller for their own share | Booking Agent debits ≤ approved amount |
-| Booking | — | Dependencies, consents, kill switch, open escalations | Trip Admin instructs | Booking Agent |
-| Disruption recovery | Support Agent (live LLM) | Option must exist in supplied list | Trip Admin; plus Operations above ₹5,000 | Engine |
-| Refund / post-lock change | Traveller / admin | Threshold rule | Trip Admin ≤ ₹5,000; Operations > ₹5,000 | Engine |
-| Pause / resume autonomy | — | Role check | Trip Admin or Operations | Engine |
+## 1. Decision Rights Matrix
 
-## Deterministic rules (`js/agentic/policy.js`, `rule-engine.js`)
+| Decision Area | Preparing / Advising Agent | Binding Human Authority | Disallowed Shortcut |
+|---|---|---|---|
+| Availability & hard constraints | Preference Agent | Individual Traveller | Admin cannot fabricate another traveller's constraints |
+| Destination & flight shortlist | Consensus Agent | Group Vote + Rule 1 Hard Gate | Majority vote cannot override a member's hard constraint |
+| Travel dates lock | Scheduler Agent (LLM) | Trip Admin (`Kabir Roy`) | LLM cannot lock dates or invent non-catalog flights |
+| Individual spending cap increase | Payment Agent (LLM) | Affected Individual Traveller | Group Admin or agent cannot auto-approve or raise caps |
+| Group Wallet share authorization | Payment Agent | Individual Owner (`actorId === memberId`) | Admin/server returns `HTTP 403` on proxy approvals |
+| Additional spend / refund > ₹5,000 | Payment / Support Agent | **Operations** role | Self-approval or Admin-only approval blocked (Rule 4) |
+| Flight/Hotel/Cab/Activity booking | Booking Agent | Validated current-version Group Consents | Hotel blocked before flight (Rule 5); Kill Switch blocks (`HTTP 403`/`409`) |
+| Material disruption recovery | Support Agent (LLM) | Trip Admin (+ Operations above ₹5,000) | Automated silent replanning without approval |
 
-1. **Hard constraints override majority votes** — hard-infeasible destinations score 0 and cannot win; flights violating a traveller's departure constraint are rejected.
-2. **72-hour planning window** — persistent countdown; after lock, plan changes become governed amendments (admin + operations).
-3. **Individual spending caps** — breaches are detected deterministically, the activity is held, and only the affected traveller can approve.
-4. **Financial threshold** — refunds/changes above ₹5,000 require Operations.
-5. **Booking dependencies** — flight → hotel → cab/activities.
-6. **Structured output** — LLM output must parse, match schema (no extra fields), and pass semantic checks against current state; hallucinated flights, dates outside availability, wrong durations or unknown option ids are rejected.
-7. **Plan versioning** — any material change increments the plan version and invalidates earlier payment consents; execution must match the approved version; stale client versions get HTTP 409.
-8. **No impersonation** — agents are not actors; the admin cannot consent for another traveller; consent signatures are HMAC-verified server-side.
+## 2. Deterministic Policy Rules (Rules 1–6)
 
-## Proposal lifecycle
+1. **Rule 1 — Hard Constraints Override Majority Vote**: Any destination exceeding member budget caps, violating strict dietary needs, or flight departing before a traveller's hard constraint (e.g., Rohan's 11:30 AM demo call -> < 12:00 PM departures blocked) is rejected regardless of majority preference.
+2. **Rule 2 — 72-Hour Plan Lock Countdown**: Group plans must finalize approvals within **72 hours** (`259,200,000 ms`) of start timestamp (`gto_plan_start_ts`). Expiry freezes automated itinerary mutations unless explicitly amended through governed controls.
+3. **Rule 3 — Individual Spending Cap Enforcement**: Cumulative committed spend + incremental activity/hotel cost is verified using integer INR / integer paise arithmetic against each member's `hardLimit`. Overruns block automatic addition and trigger **Workflow B**.
+4. **Rule 4 — Operations Approval Threshold (`₹5,000`)**: Any single additional expenditure, change, or refund strictly above `₹5,000` requires explicit **Operations** approval (`approveRefundAboveThreshold` / `user-ops` persona).
+5. **Rule 5 — Booking Dependency Enforcement (`flight -> hotel -> cab/activities`)**: Accommodation booking is blocked (`RULE_5_BOOKING_DEPENDENCY` / `HTTP 409`) unless inter-city flights have been booked first.
+6. **Rule 6 — JSON Schema & State Validation**: Every LLM JSON output must satisfy strict schema constraints (`Ajv` + semantic state checks: existing dates, catalog IDs, integer currency preservation, `canAutoApprove: false`). Invalid outputs retry once and otherwise trigger a clearly labelled deterministic fallback (`fallback-simulation`).
 
-`PROPOSED → VALIDATION_PENDING → (VALIDATION_FAILED | AWAITING_APPROVAL | ESCALATED) → (APPROVED | REJECTED | CANCELLED) → EXECUTED`
+## 3. Approval Invalidation & Authoritative Server Controls
 
-A newer proposal of the same type and subject supersedes (cancels) older open ones.
+- Every material plan modification (`budget update`, `transit mode switch`, `activity change`, `cap change`) increments `proposalVersion` / `planVersion` (`bumpProposalVersion`).
+- Prior individual Group Wallet payment approvals are tied to their signed `proposalVersion` and HMAC token; mismatched versions fail execution (`STALE_APPROVAL_INVALIDATED` / `HTTP 409`) until members re-confirm.
+- The **Emergency Kill Switch** (`#gov-kill-btn`, `#btn-ws-kill-switch`, `#btn-console-kill-switch`) immediately blocks all mutations and simulated bookings server-side and client-side while leaving audit logs and monitoring metrics read-only accessible.
 
-## Kill switch
+## 4. Monitoring Thresholds
 
-`Pause Autonomous Execution` (Trip Admin or Operations) blocks all agent workflows, bookings, payments and itinerary changes on the server. Monitoring, trace and audit remain readable. Resuming requires an authorised human and is audited (`KILL_SWITCH_ACTIVATED` / `KILL_SWITCH_DEACTIVATED`).
-
-## Transparency
-
-- Persistent banner: “Academic proof of concept — simulated travel inventory, bookings and payments. Live AI reasoning is used in enabled agent workflows. No real financial transactions are executed.”
-- Fallback banner: “Simulation Mode — Live LLM inference unavailable.”
-- Every proposal and trace row shows its source; no chain-of-thought is requested, stored or displayed.
-
-## Audit
-
-Append-only, SHA-256 hash-chained events (each entry stores `prevHash`), mirrored to `logs/audit.jsonl`. Event types include: `PROPOSAL_CREATED`, `PROPOSAL_APPROVAL_RECORDED`, `PROPOSAL_REJECTED`, `LLM_RESPONSE`, `LLM_FAILURE`, `AUTHORIZATION_DENIED`, `STALE_STATE_REJECTED`, `PAYMENT_SHARE_APPROVED`, `PLAN_VERSION_INCREMENTED`, `BOOKING_EXECUTED`, `BOOKING_SKIPPED`, `REFUND_EXECUTED`, `DISRUPTION_DETECTED`, `KILL_SWITCH_ACTIVATED`, `KILL_SWITCH_DEACTIVATED`, `VOTE_CAST`, `VOTE_CLOSED`, `SPENDING_CAP_SET`, `INVITATION_RESPONSE`, `DEMO_CLOCK_ADVANCED`, `DEMO_RESET`, `COMMAND_ERROR`, `SERVER_ERROR`. Export with `npm run export-logs`.
-
-## Monitoring (computed live from state)
-
-| Metric | Definition | Alarm |
+| Metric | Alarm Condition | Zero-Denominator Handling |
 |---|---|---|
-| Audit error rate | error events ÷ all audit events | Critical > 1% |
-| Human approval rate | approvals ÷ (approvals + rejections) | Critical < 80% |
-| Invitation acceptance | accepted ÷ invited | Critical < 40% |
-| Payment failure rate | failed debits ÷ attempts | Critical > 10% |
-
-Warning bands sit 20% (max metrics) / 10% (min metrics) inside the threshold; fewer than 5 observations shows **Insufficient data**.
-
-## Organisational reading (MAAO)
-
-- **Redistributed decision rights:** agents hold proposal and execution rights; humans keep approval rights that touch their own money or the group's plan.
-- **Ontological reversal:** the system, not a human coordinator, initiates work (scheduling, escalation, recovery) and asks humans for bounded decisions.
-- **Delegated financial authority:** the Booking Agent can spend only what each traveller signed for, for the exact plan version, and only while autonomy is not paused.
+| Audit Error Rate | Alert if `> 1%` | Displays `N/A (Insufficient data)` |
+| Approval Rate | Alert if `< 80%` | Displays `N/A (Insufficient data)` |
+| Invitation Acceptance Rate | Alert if `< 40%` | Displays `N/A (Insufficient data)` |
+| Payment Failure Rate | Alert if `> 10%` | Displays `N/A (Insufficient data)` |

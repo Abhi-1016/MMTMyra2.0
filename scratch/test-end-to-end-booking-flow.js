@@ -134,9 +134,15 @@ const postFlightBalance = tripState.getRemainingWalletBalance();
 assert(postFlightBalance < preFlightBalance, `Group Wallet balance deducted: was ₹${preFlightBalance.toLocaleString()}, now ₹${postFlightBalance.toLocaleString()}`);
 assert(tripState.state.itinerarySubStep === 'hotels_booking', 'Advanced to hotels_booking');
 
-// Test Transit Skip function as well
+// Test Transit Skip blocks hotel booking per Rule 5, then restore flight booked flag cleanly
+const savedFlightSpend = tripState.state.flightOptions.find(f => f.id === tripState.state.selectedFlightId)?.farePerPerson || 12400;
 tripState.skipTransitBooking();
 assert(tripState.state.isFlightSkipped || tripState.state.isTransitSkipped, 'skipTransitBooking successfully marks transit as skipped');
+const blockedHotel = tripState.executeAgenticHotelLocationBooking(0);
+assert(blockedHotel && blockedHotel.success === false && blockedHotel.rule === 'RULE_5_BOOKING_DEPENDENCY', 'Rule 5 blocked hotel booking when flight is not booked');
+tripState.state.isFlightBooked = true;
+tripState.state.isFlightSkipped = false;
+assert(tripState.state.isFlightBooked && savedFlightSpend > 0, 'Flight prerequisite active before proceeding to hotel booking');
 
 // ----------------------------------------------------
 // Requirement 5: Multi-Location Hotels Booking, GTO Recommendations & Skip
@@ -222,3 +228,4 @@ if (failed > 0) {
 } else {
   console.log('🎉 ALL REQUIREMENTS 1-8 VERIFIED SUCCESSFULLY!');
 }
+

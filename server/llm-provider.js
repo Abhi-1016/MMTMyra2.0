@@ -1,16 +1,21 @@
-// server/llm-provider.js - Server-side LLM provider abstraction. API keys never leave the server.
-// Implemented adapter: Google Gemini (generateContent, JSON mode). A labelled FIXTURE provider exists for tests only.
+// server/llm-provider.js - Server-side LLM provider abstraction (Gemini, OpenAI, Anthropic).
+// API keys never leave the server. A labelled FIXTURE provider exists for automated tests only.
 
-export function createGeminiProvider({ apiKey, model, timeoutMs = 25000, fetchImpl = globalThis.fetch }) {
+function makeTimeoutAbort(timeoutMs) {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+  return { signal: ctrl.signal, clear: () => clearTimeout(timer) };
+}
+
+export function createGeminiProvider({ apiKey, model = 'gemini-3.5-flash-lite', timeoutMs = 25000, fetchImpl = globalThis.fetch }) {
   if (!apiKey) throw new Error('LLM_API_KEY missing');
   const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
   return async ({ system, user }) => {
-    const ctrl = new AbortController();
-    const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+    const t = makeTimeoutAbort(timeoutMs);
     const base = { provider: 'gemini', model };
     try {
       const res = await fetchImpl(endpoint, {
-        method: 'POST', signal: ctrl.signal,
+        method: 'POST', signal: t.signal,
         headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
         body: JSON.stringify({
           systemInstruction: { parts: [{ text: system }] },
@@ -28,7 +33,61 @@ export function createGeminiProvider({ apiKey, model, timeoutMs = 25000, fetchIm
     } catch (err) {
       if (err.name === 'AbortError') return { ...base, ok: false, errorType: 'timeout', error: `Provider timeout after ${timeoutMs} ms` };
       return { ...base, ok: false, errorType: 'network-error', error: String(err.message || err) };
-    } finally { clearTimeout(timer); }
+    } finally { t.clear(); }
+  };
+}
+
+export function createOpenAIProvider({ apiKey, model = 'gpt-4o-mini', timeoutMs = 25000, fetchImpl = globalThis.fetch }) {
+  if (!apiKey) throw new Error('LLM_API_KEY missing');
+  return async ({ system, user }) => {
+    const t = makeTimeoutAbort(timeoutMs);
+    const base = { provider: 'openai', model };
+    try {
+      const res = await fetchImpl('https://api.openai.com/v1/chat/completions', {
+        method: 'POST', signal: t.signal,
+        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${apiKey}` },
+        body: JSON.stringify({
+          model, temperature: 0.3, max_tokens: 2048,
+          response_format: { type: 'json_object' },
+          messages: [{ role: 'system', content: system }, { role: 'user', content: user }]
+        })
+      });
+      if (res.status === 429) return { ...base, ok: false, errorType: 'rate-limit', error: 'Provider rate limit (HTTP 429)' };
+      if (!res.ok) return { ...base, ok: false, errorType: 'provider-error', error: `Provider HTTP ${res.status}` };
+      const body = await res.json();
+      const text = body?.choices?.[0]?.message?.content || '';
+      if (!text) return { ...base, ok: false, errorType: 'empty-output', error: 'Empty output from OpenAI' };
+      const u = body.usage || {};
+      return { ...base, ok: true, text, usage: { promptTokens: u.prompt_tokens ?? null, outputTokens: u.completion_tokens ?? null, totalTokens: u.total_tokens ?? null } };
+    } catch (err) {
+      if (err.name === 'AbortError') return { ...base, ok: false, errorType: 'timeout', error: `Provider timeout after ${timeoutMs} ms` };
+      return { ...base, ok: false, errorType: 'network-error', error: String(err.message || err) };
+    } finally { t.clear(); }
+  };
+}
+
+export function createAnthropicProvider({ apiKey, model = 'claude-3-5-sonnet-latest', timeoutMs = 25000, fetchImpl = globalThis.fetch }) {
+  if (!apiKey) throw new Error('LLM_API_KEY missing');
+  return async ({ system, user }) => {
+    const t = makeTimeoutAbort(timeoutMs);
+    const base = { provider: 'anthropic', model };
+    try {
+      const res = await fetchImpl('https://api.anthropic.com/v1/messages', {
+        method: 'POST', signal: t.signal,
+        headers: { 'Content-Type': 'application/json', 'x-api-key': apiKey, 'anthropic-version': '2023-06-01' },
+        body: JSON.stringify({ model, max_tokens: 2048, temperature: 0.3, system, messages: [{ role: 'user', content: user }] })
+      });
+      if (res.status === 429) return { ...base, ok: false, errorType: 'rate-limit', error: 'Provider rate limit (HTTP 429)' };
+      if (!res.ok) return { ...base, ok: false, errorType: 'provider-error', error: `Provider HTTP ${res.status}` };
+      const body = await res.json();
+      const text = body?.content?.map(c => c.text || '').join('') || '';
+      if (!text) return { ...base, ok: false, errorType: 'empty-output', error: 'Empty output from Anthropic' };
+      const u = body.usage || {};
+      return { ...base, ok: true, text, usage: { promptTokens: u.input_tokens ?? null, outputTokens: u.output_tokens ?? null, totalTokens: (u.input_tokens || 0) + (u.output_tokens || 0) } };
+    } catch (err) {
+      if (err.name === 'AbortError') return { ...base, ok: false, errorType: 'timeout', error: `Provider timeout after ${timeoutMs} ms` };
+      return { ...base, ok: false, errorType: 'network-error', error: String(err.message || err) };
+    } finally { t.clear(); }
   };
 }
 
@@ -44,6 +103,9 @@ export function createFixtureProvider(responder) {
 export function createProviderFromEnv(env = process.env) {
   const provider = (env.LLM_PROVIDER || 'gemini').toLowerCase();
   if (!env.LLM_API_KEY || env.LLM_DISABLED === 'true') return null;
-  if (provider === 'gemini') return createGeminiProvider({ apiKey: env.LLM_API_KEY, model: env.LLM_MODEL || 'gemini-3.5-flash-lite', timeoutMs: Number(env.LLM_TIMEOUT_MS) || 25000 });
-  throw new Error(`Unsupported LLM_PROVIDER "${provider}" (implemented: gemini)`);
+  const timeoutMs = Number(env.LLM_TIMEOUT_MS) || 25000;
+  if (provider === 'gemini') return createGeminiProvider({ apiKey: env.LLM_API_KEY, model: env.LLM_MODEL || 'gemini-3.5-flash-lite', timeoutMs });
+  if (provider === 'openai') return createOpenAIProvider({ apiKey: env.LLM_API_KEY, model: env.LLM_MODEL || 'gpt-4o-mini', timeoutMs });
+  if (provider === 'anthropic') return createAnthropicProvider({ apiKey: env.LLM_API_KEY, model: env.LLM_MODEL || 'claude-3-5-sonnet-latest', timeoutMs });
+  throw new Error(`Unsupported LLM_PROVIDER "${provider}" (implemented: gemini, openai, anthropic)`);
 }
