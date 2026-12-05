@@ -1,35 +1,35 @@
-/* css/mmt-theme.css - MakeMyTrip Authentic Brand Design System & Fullscreen Myra Workspace */
+/* css/gto-theme.css - Group Trip Orchestrator Authentic Brand Design System & Fullscreen Orchestrator Workspace */
 
 @import url('https://fonts.googleapis.com/css2?family=Lato:wght@300;400;700;900&family=Outfit:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&display=swap');
 
 :root {
-  /* Authentic MakeMyTrip Palette */
-  --mmt-navy-dark: #041533;
-  --mmt-navy: #0a223d;
-  --mmt-navy-light: #153965;
-  --mmt-blue: #0084ff;
-  --mmt-blue-dark: #006ce4;
-  --mmt-blue-gradient: linear-gradient(93deg, #53b2fe, #065af3);
-  --mmt-red: #eb2026;
-  --mmt-red-dark: #cc181d;
-  --mmt-orange: #ff4f17;
-  --mmt-green: #1ab64f;
-  --mmt-green-dark: #008542;
-  --mmt-green-bg: #e6f7ec;
-  --mmt-yellow: #f5a623;
+  /* Authentic Group Trip Orchestrator Palette */
+  --gto-navy-dark: #041533;
+  --gto-navy: #0a223d;
+  --gto-navy-light: #153965;
+  --gto-blue: #0084ff;
+  --gto-blue-dark: #006ce4;
+  --gto-blue-gradient: linear-gradient(93deg, #53b2fe, #065af3);
+  --gto-red: #eb2026;
+  --gto-red-dark: #cc181d;
+  --gto-orange: #ff4f17;
+  --gto-green: #1ab64f;
+  --gto-green-dark: #008542;
+  --gto-green-bg: #e6f7ec;
+  --gto-yellow: #f5a623;
   
   /* Background & Surface Tokens */
-  --mmt-bg-page: #f2f2f2;
-  --mmt-bg-card: #ffffff;
-  --mmt-bg-subtle: #f8f9fa;
-  --mmt-bg-accent: #f0f8ff;
+  --gto-bg-page: #f2f2f2;
+  --gto-bg-card: #ffffff;
+  --gto-bg-subtle: #f8f9fa;
+  --gto-bg-accent: #f0f8ff;
   
   /* Borders & Shadows */
-  --mmt-border: #e7e7e7;
-  --mmt-border-dark: #d0d7de;
-  --mmt-shadow-sm: 0 1px 6px 0 rgba(0, 0, 0, 0.08);
-  --mmt-shadow-md: 0 3px 20px 0 rgba(0, 0, 0, 0.12);
-  --mmt-shadow-lg: 0 8px 30px 0 rgba(0, 0, 0, 0.16);
+  --gto-border: #e7e7e7;
+  --gto-border-dark: #d0d7de;
+  --gto-shadow-sm: 0 1px 6px 0 rgba(0, 0, 0, 0.08);
+  --gto-shadow-md: 0 3px 20px 0 rgba(0, 0, 0, 0.12);
+  --gto-shadow-lg: 0 8px 30px 0 rgba(0, 0, 0, 0.16);
 
   /* Mobile-First Touch Ergonomic Tokens (WCAG 2.1) */
   --touch-target-min: 44px;
@@ -43,7 +43,7 @@
   --touch-safe-bottom: max(10px, env(safe-area-inset-bottom));
 
   /* Typography */
-  --font-mmt: 'Lato', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-gto: 'Lato', -apple-system, BlinkMacSystemFont, sans-serif;
   --font-heading: 'Outfit', -apple-system, BlinkMacSystemFont, sans-serif;
 }
 
@@ -55,8 +55,8 @@
 }
 
 body {
-  font-family: var(--font-mmt);
-  background-color: var(--mmt-bg-page);
+  font-family: var(--font-gto);
+  background-color: var(--gto-bg-page);
   color: #1a1a1a;
   line-height: 1.4;
   -webkit-font-smoothing: antialiased;
@@ -80,9 +80,9 @@ body {
   position: relative;
 }
 
-/* MakeMyTrip Top Global Navbar */
-.mmt-global-header {
-  background: linear-gradient(180deg, var(--mmt-navy-dark) 0%, var(--mmt-navy) 100%);
+/* Group Trip Orchestrator Top Global Navbar */
+.gto-global-header {
+  background: linear-gradient(180deg, var(--gto-navy-dark) 0%, var(--gto-navy) 100%);
   color: #ffffff;
   padding: 10px 0;
   position: relative;
@@ -90,7 +90,7 @@ body {
   border-bottom: 1px solid rgba(255, 255, 255, 0.1);
 }
 
-.mmt-header-container {
+.gto-header-container {
   max-width: 1200px;
   margin: 0 auto;
   padding: 0 20px;
@@ -100,8 +100,8 @@ body {
   gap: 16px;
 }
 
-/* Authentic MMT Logo */
-.mmt-brand-logo {
+/* Authentic GTO Logo */
+.gto-brand-logo {
   display: flex;
   align-items: center;
   gap: 6px;
@@ -109,7 +109,7 @@ body {
   cursor: pointer;
 }
 
-.mmt-logo-text {
+.gto-logo-text {
   font-family: var(--font-heading);
   font-size: 23px;
   font-weight: 800;
@@ -119,23 +119,23 @@ body {
   letter-spacing: -0.5px;
 }
 
-.mmt-logo-text .make {
+.gto-logo-text .make {
   color: #53b2fe;
 }
 
-.mmt-logo-text .my {
-  background: var(--mmt-red);
+.gto-logo-text .my {
+  background: var(--gto-red);
   color: #ffffff;
   padding: 0 6px;
   border-radius: 6px;
   margin: 0 2px;
 }
 
-.mmt-logo-text .trip {
+.gto-logo-text .trip {
   color: #ffffff;
 }
 
-.mmt-myra-badge {
+.gto-gto-badge {
   background: linear-gradient(135deg, #ff4f17, #eb2026);
   color: #ffffff;
   font-size: 10px;
@@ -149,7 +149,7 @@ body {
 }
 
 /* Top Nav Utilities */
-.mmt-header-utilities {
+.gto-header-utilities {
   display: flex;
   align-items: center;
   gap: 16px;
@@ -176,7 +176,7 @@ body {
 }
 
 /* Persona Switcher Pill */
-.mmt-user-profile-pill {
+.gto-user-profile-pill {
   background: rgba(255, 255, 255, 0.1);
   border: 1px solid rgba(255, 255, 255, 0.2);
   border-radius: 24px;
@@ -204,7 +204,7 @@ body {
 }
 
 .persona-role-dropdown option {
-  background: var(--mmt-navy);
+  background: var(--gto-navy);
   color: #ffffff;
 }
 
@@ -222,17 +222,17 @@ body {
   gap: 4px;
 }
 
-/* MakeMyTrip Iconic Service Navigation Strip */
+/* Group Trip Orchestrator Iconic Service Navigation Strip */
 /* Requirement 1: Only Group Trips is clickable */
-.mmt-services-bar {
+.gto-services-bar {
   background: #ffffff;
-  border-bottom: 1px solid var(--mmt-border);
-  box-shadow: var(--mmt-shadow-sm);
+  border-bottom: 1px solid var(--gto-border);
+  box-shadow: var(--gto-shadow-sm);
   position: relative;
   z-index: 90;
 }
 
-.mmt-services-container {
+.gto-services-container {
   max-width: 1200px;
   margin: 0 auto;
   padding: 0 20px;
@@ -244,7 +244,7 @@ body {
   white-space: nowrap;
 }
 
-.mmt-service-item {
+.gto-service-item {
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -258,22 +258,22 @@ body {
   pointer-events: none; /* Disabled */
 }
 
-.mmt-service-item.is-clickable {
+.gto-service-item.is-clickable {
   cursor: pointer;
   opacity: 1;
-  color: var(--mmt-red);
+  color: var(--gto-red);
   font-weight: 800;
   pointer-events: auto;
 }
 
-.mmt-service-item.is-clickable.active::after {
+.gto-service-item.is-clickable.active::after {
   content: '';
   position: absolute;
   bottom: 0;
   left: 0;
   right: 0;
   height: 3px;
-  background: var(--mmt-red);
+  background: var(--gto-red);
   border-radius: 3px 3px 0 0;
 }
 
@@ -287,8 +287,8 @@ body {
 }
 
 /* Hero Navy Section */
-.mmt-hero-banner {
-  background: linear-gradient(180deg, var(--mmt-navy) 0%, var(--mmt-navy-light) 100%);
+.gto-hero-banner {
+  background: linear-gradient(180deg, var(--gto-navy) 0%, var(--gto-navy-light) 100%);
   padding: 30px 20px 80px;
   text-align: center;
   color: #ffffff;
@@ -308,13 +308,13 @@ body {
   margin: 0 auto;
 }
 
-/* Floating MakeMyTrip Search Widget */
-.mmt-search-floating-card {
+/* Floating Group Trip Orchestrator Search Widget */
+.gto-search-floating-card {
   max-width: 1080px;
   margin: -55px auto 40px;
   background: #ffffff;
   border-radius: 12px;
-  box-shadow: var(--mmt-shadow-lg);
+  box-shadow: var(--gto-shadow-lg);
   padding: 24px 28px 36px;
   position: relative;
   z-index: 10;
@@ -324,7 +324,7 @@ body {
 .search-inputs-grid {
   display: grid;
   grid-template-columns: 1fr;
-  border: 1px solid var(--mmt-border);
+  border: 1px solid var(--gto-border);
   border-radius: 12px;
   overflow: hidden;
 }
@@ -339,7 +339,7 @@ body {
 
 .search-input-cell {
   padding: 14px 18px;
-  border-bottom: 1px solid var(--mmt-border);
+  border-bottom: 1px solid var(--gto-border);
   border-right: none;
   background: #ffffff;
   display: flex;
@@ -353,7 +353,7 @@ body {
 @media (min-width: 860px) {
   .search-input-cell {
     border-bottom: none;
-    border-right: 1px solid var(--mmt-border);
+    border-right: 1px solid var(--gto-border);
   }
   .search-input-cell:last-child {
     border-right: none;
@@ -361,7 +361,7 @@ body {
 }
 
 .search-input-cell:hover {
-  background: var(--mmt-bg-subtle);
+  background: var(--gto-bg-subtle);
 }
 
 .input-top-label {
@@ -385,7 +385,7 @@ body {
   margin-top: 3px;
 }
 
-/* Giant MMT Search Button */
+/* Giant GTO Search Button */
 .search-btn-wrapper {
   position: absolute;
   bottom: -22px;
@@ -395,8 +395,8 @@ body {
   justify-content: center;
 }
 
-.mmt-giant-search-btn {
-  background: var(--mmt-blue-gradient);
+.gto-giant-search-btn {
+  background: var(--gto-blue-gradient);
   color: #ffffff;
   border: none;
   font-family: var(--font-heading);
@@ -411,14 +411,14 @@ body {
   transition: transform 0.15s, box-shadow 0.15s;
 }
 
-.mmt-giant-search-btn:hover {
+.gto-giant-search-btn:hover {
   transform: translateY(-2px);
   box-shadow: 0 6px 20px 0 rgba(0, 108, 228, 0.5);
 }
 
 /* Button Classes */
-.btn-book-mmt {
-  background: var(--mmt-blue-gradient);
+.btn-book-gto {
+  background: var(--gto-blue-gradient);
   color: #ffffff;
   border: none;
   font-size: 13px;
@@ -435,8 +435,8 @@ body {
 
 .btn-open-prefs {
   background: #ffffff;
-  border: 1px solid var(--mmt-blue);
-  color: var(--mmt-blue);
+  border: 1px solid var(--gto-blue);
+  color: var(--gto-blue);
   font-size: 12px;
   font-weight: 700;
   padding: 6px 12px;
@@ -445,7 +445,7 @@ body {
 }
 
 .btn-proceed-cta {
-  background: var(--mmt-blue-gradient);
+  background: var(--gto-blue-gradient);
   color: #ffffff;
   border: none;
   font-size: 14px;
@@ -457,8 +457,8 @@ body {
   box-shadow: 0 4px 14px rgba(0, 108, 228, 0.3);
 }
 
-/* FULL-SCREEN MYRA CONVERSATIONAL WORKSPACE (Requirement 7) */
-.myra-fullscreen-workspace {
+/* FULL-SCREEN GTO CONVERSATIONAL WORKSPACE (Requirement 7) */
+.gto-fullscreen-workspace {
   position: fixed;
   top: 0;
   left: 0;
@@ -472,7 +472,7 @@ body {
 
 /* Workspace Top Bar */
 .workspace-top-bar {
-  background: linear-gradient(90deg, var(--mmt-navy-dark), var(--mmt-navy));
+  background: linear-gradient(90deg, var(--gto-navy-dark), var(--gto-navy));
   color: #ffffff;
   padding: 12px 20px;
   display: flex;
@@ -489,11 +489,11 @@ body {
   gap: 12px;
 }
 
-.myra-sparkle-avatar {
+.gto-sparkle-avatar {
   width: 38px;
   height: 38px;
   border-radius: 50%;
-  background: linear-gradient(135deg, var(--mmt-red), #ff7b86);
+  background: linear-gradient(135deg, var(--gto-red), #ff7b86);
   color: #fff;
   display: flex;
   align-items: center;
@@ -555,7 +555,7 @@ body {
 }
 
 .ws-pill-btn.active {
-  background: var(--mmt-blue);
+  background: var(--gto-blue);
   color: #ffffff;
   box-shadow: 0 2px 8px rgba(0, 132, 255, 0.4);
 }
@@ -592,7 +592,7 @@ body {
 /* Members Sidebar */
 .workspace-members-sidebar {
   background: #ffffff;
-  border-right: 1px solid var(--mmt-border);
+  border-right: 1px solid var(--gto-border);
   padding: 16px;
   display: flex;
   flex-direction: column;
@@ -661,10 +661,10 @@ body {
 }
 
 /* ==========================================================================
-   MakeMyTrip Myra Chat Aesthetics & Progressive Micro-Animations
+   Group Trip Orchestrator Chat Aesthetics & Progressive Micro-Animations
    ========================================================================== */
 
-@keyframes myraMessageEnter {
+@keyframes gtoMessageEnter {
   0% {
     opacity: 0;
     transform: translateY(18px) scale(0.97);
@@ -683,7 +683,7 @@ body {
   display: flex;
   flex-direction: column;
   max-width: 90%;
-  animation: myraMessageEnter 0.45s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: gtoMessageEnter 0.45s cubic-bezier(0.16, 1, 0.3, 1) both;
   margin-bottom: 6px;
   position: relative;
 }
@@ -759,13 +759,13 @@ body {
   margin-top: 4px;
 }
 
-/* INLINE INTERACTIVE CARDS INSIDE MYRA CHAT */
+/* INLINE INTERACTIVE CARDS INSIDE GTO CHAT */
 .inline-card-container {
   background: #ffffff;
   border: 1px solid #d0e4ff;
   border-radius: 10px;
   padding: 18px 20px;
-  box-shadow: var(--mmt-shadow-md);
+  box-shadow: var(--gto-shadow-md);
   margin-top: 8px;
   max-width: 95%;
 }
@@ -781,8 +781,8 @@ body {
   gap: 10px;
 }
 
-/* Myra Typing Indicator Micro-Animation */
-.myra-typing-bubble {
+/* Orchestrator Typing Indicator Micro-Animation */
+.gto-typing-bubble {
   display: inline-flex;
   align-items: center;
   gap: 5px;
@@ -796,19 +796,19 @@ body {
   width: fit-content;
 }
 
-.myra-typing-dot {
+.gto-typing-dot {
   width: 6px;
   height: 6px;
   background: #eb2026;
   border-radius: 50%;
-  animation: myraDotBounce 1.4s infinite ease-in-out both;
+  animation: gtoDotBounce 1.4s infinite ease-in-out both;
 }
 
-.myra-typing-dot:nth-child(1) { animation-delay: -0.32s; }
-.myra-typing-dot:nth-child(2) { animation-delay: -0.16s; }
-.myra-typing-dot:nth-child(3) { animation-delay: 0s; }
+.gto-typing-dot:nth-child(1) { animation-delay: -0.32s; }
+.gto-typing-dot:nth-child(2) { animation-delay: -0.16s; }
+.gto-typing-dot:nth-child(3) { animation-delay: 0s; }
 
-@keyframes myraDotBounce {
+@keyframes gtoDotBounce {
   0%, 80%, 100% {
     transform: scale(0.6);
     opacity: 0.4;
@@ -819,8 +819,8 @@ body {
   }
 }
 
-/* Myra Intervention Action Card Inside Chat */
-.myra-intervention-card {
+/* Orchestrator Intervention Action Card Inside Chat */
+.gto-intervention-card {
   background: #ffffff;
   border: 1.5px solid #cbd5e1;
   border-top: 3px solid #0084ff;
@@ -828,10 +828,10 @@ body {
   padding: 16px;
   margin: 10px 0;
   box-shadow: 0 4px 16px rgba(10, 34, 61, 0.08);
-  animation: myraMessageEnter 0.4s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: gtoMessageEnter 0.4s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
-.myra-intervention-header {
+.gto-intervention-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -840,7 +840,7 @@ body {
   border-bottom: 1px solid #f1f5f9;
 }
 
-.myra-intervention-badge {
+.gto-intervention-badge {
   font-size: 10.5px;
   font-weight: 800;
   text-transform: uppercase;
@@ -851,7 +851,7 @@ body {
   border-radius: 6px;
 }
 
-.myra-stage-pills-strip {
+.gto-stage-pills-strip {
   display: flex;
   gap: 6px;
   overflow-x: auto;
@@ -861,7 +861,7 @@ body {
   white-space: nowrap;
 }
 
-.myra-stage-pill {
+.gto-stage-pill {
   font-size: 11px;
   font-weight: 700;
   padding: 4px 10px;
@@ -874,19 +874,19 @@ body {
   flex-shrink: 0;
 }
 
-.myra-stage-pill:hover {
+.gto-stage-pill:hover {
   border-color: #0084ff;
   color: #0084ff;
 }
 
-.myra-stage-pill.active {
+.gto-stage-pill.active {
   background: #0a223d;
   color: #ffffff;
   border-color: #0a223d;
   box-shadow: 0 2px 6px rgba(10, 34, 61, 0.25);
 }
 
-.myra-stage-pill.is-locked {
+.gto-stage-pill.is-locked {
   opacity: 0.38 !important;
   cursor: not-allowed !important;
   pointer-events: none !important;
@@ -896,7 +896,7 @@ body {
   filter: grayscale(1);
 }
 
-.myra-stage-pill.is-completed {
+.gto-stage-pill.is-completed {
   border-color: #86efac;
   color: #166534;
   background: #f0fdf4;
@@ -904,7 +904,7 @@ body {
 
 /* Entire Month Availability Calendar Dropdown Grid */
 .entire-month-calendar-panel {
-  animation: myraFadeIn 0.25s ease-out;
+  animation: gtoFadeIn 0.25s ease-out;
 }
 
 .calendar-date-cell {
@@ -1037,7 +1037,7 @@ body {
 }
 
 .spec-modal-header {
-  background: var(--mmt-navy);
+  background: var(--gto-navy);
   color: #fff;
   padding: 16px 20px;
   display: flex;
@@ -1102,7 +1102,7 @@ body {
 /* ==========================================================================
    SPLIT-SCREEN WORKSPACE (Chat on Left, Visual Preview on Right)
    ========================================================================== */
-.myra-split-workspace-page {
+.gto-split-workspace-page {
   position: fixed;
   top: 32px;
   left: 0;
@@ -1116,7 +1116,7 @@ body {
 
 /* Header */
 .split-workspace-header {
-  background: linear-gradient(90deg, var(--mmt-navy-dark), var(--mmt-navy));
+  background: linear-gradient(90deg, var(--gto-navy-dark), var(--gto-navy));
   color: #ffffff;
   padding: 10px 20px;
   display: flex;
@@ -1894,10 +1894,10 @@ body {
 
 .seasonal-window-card {
   background: #ffffff;
-  border: 1px solid var(--mmt-border);
+  border: 1px solid var(--gto-border);
   border-radius: 10px;
   overflow: hidden;
-  box-shadow: var(--mmt-shadow-sm);
+  box-shadow: var(--gto-shadow-sm);
   display: flex;
   flex-direction: column;
   transition: border-color 0.2s;
@@ -2093,10 +2093,10 @@ body {
 
 .day-itinerary-card {
   background: #ffffff;
-  border: 1px solid var(--mmt-border);
+  border: 1px solid var(--gto-border);
   border-radius: 8px;
   padding: 16px;
-  box-shadow: var(--mmt-shadow-sm);
+  box-shadow: var(--gto-shadow-sm);
 }
 
 .day-card-top-header {
@@ -3673,11 +3673,11 @@ body {
 }
 
 /* ==========================================================================
-   PINE LABS GRANTEX AUTONOMOUS AGENT VAULT & AGENTIC BOOKING STYLES
+   GROUP WALLET AUTONOMOUS AGENT VAULT & AGENTIC BOOKING STYLES
    ========================================================================== */
 
-/* Step 5: Pine Labs Grantex Banner */
-.grantex-hero-banner {
+/* Step 5: Group Wallet Banner */
+.wallet-hero-banner {
   background: linear-gradient(135deg, #f0fdf4 0%, #e0f2fe 100%);
   border: 1.5px solid #86efac;
   border-radius: 12px;
@@ -3685,7 +3685,7 @@ body {
   box-shadow: 0 4px 14px rgba(22, 101, 52, 0.08);
 }
 
-.grantex-logo-badge {
+.wallet-logo-badge {
   background: #047857;
   color: #ffffff;
   font-size: 10px;
@@ -3695,7 +3695,7 @@ body {
   letter-spacing: 0.5px;
 }
 
-.grantex-protocol-pill {
+.wallet-protocol-pill {
   background: #ffffff;
   color: #047857;
   border: 1px solid #86efac;
@@ -3705,7 +3705,7 @@ body {
   border-radius: 12px;
 }
 
-.grantex-live-pill {
+.wallet-live-pill {
   background: #dcfce7;
   color: #15803d;
   font-size: 11px;
@@ -3714,7 +3714,7 @@ body {
   border-radius: 12px;
 }
 
-.grantex-meta-box {
+.wallet-meta-box {
   background: #ffffff;
   border: 1px solid #cbd5e1;
   border-radius: 10px;
@@ -3724,14 +3724,14 @@ body {
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
 }
 
-/* Grantex Ledger Cards Grid */
-.grantex-ledger-grid {
+/* Group Wallet Ledger Cards Grid */
+.wallet-ledger-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
   gap: 16px;
 }
 
-.grantex-card {
+.wallet-card {
   background: #ffffff;
   border: 1.5px solid #e2e8f0;
   border-radius: 12px;
@@ -3740,23 +3740,23 @@ body {
   transition: transform 0.15s ease, box-shadow 0.15s ease;
 }
 
-.grantex-card:hover {
+.wallet-card:hover {
   transform: translateY(-2px);
   box-shadow: 0 6px 16px rgba(0, 0, 0, 0.08);
 }
 
-.grantex-card.is-authorized {
+.wallet-card.is-authorized {
   border-color: #86efac;
   background: linear-gradient(180deg, #ffffff 0%, #fafffc 100%);
 }
 
-.grantex-card-header {
+.wallet-card-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
 }
 
-.grantex-avatar {
+.wallet-avatar {
   width: 42px;
   height: 42px;
   border-radius: 50%;
@@ -3764,26 +3764,26 @@ body {
   border: 2px solid #0084ff;
 }
 
-.grantex-status-tag {
+.wallet-status-tag {
   font-size: 11px;
   font-weight: 800;
   padding: 3px 8px;
   border-radius: 12px;
 }
 
-.grantex-status-tag.status-active {
+.wallet-status-tag.status-active {
   background: #dcfce7;
   color: #166534;
   border: 1px solid #86efac;
 }
 
-.grantex-status-tag.status-pending {
+.wallet-status-tag.status-pending {
   background: #fef3c7;
   color: #92400e;
   border: 1px solid #fde68a;
 }
 
-.grantex-token-strip {
+.wallet-token-strip {
   display: flex;
   align-items: center;
   gap: 6px;
@@ -3794,7 +3794,7 @@ body {
   border: 1px solid #e2e8f0;
 }
 
-.grantex-token-code {
+.wallet-token-code {
   font-size: 10.5px;
   color: #0284c7;
   font-family: Consolas, Monaco, monospace;
@@ -3803,7 +3803,7 @@ body {
   white-space: nowrap;
 }
 
-.grantex-balance-block {
+.wallet-balance-block {
   display: flex;
   justify-content: space-between;
   background: #f1f5f9;
@@ -3830,7 +3830,7 @@ body {
   color: #0f172a;
 }
 
-.grantex-progress-wrapper {
+.wallet-progress-wrapper {
   background: #e2e8f0;
   height: 6px;
   border-radius: 3px;
@@ -3838,14 +3838,14 @@ body {
   margin-top: 10px;
 }
 
-.grantex-progress-bar {
+.wallet-progress-bar {
   background: linear-gradient(90deg, #10b981 0%, #059669 100%);
   height: 100%;
   border-radius: 3px;
   transition: width 0.3s ease;
 }
 
-.grantex-auth-confirmed {
+.wallet-auth-confirmed {
   font-size: 11.5px;
   font-weight: 800;
   color: #047857;
@@ -3854,7 +3854,7 @@ body {
   border-radius: 6px;
 }
 
-.btn-authorize-grantex-single {
+.btn-authorize-wallet-single {
   background: #0284c7;
   color: #ffffff;
   border: none;
@@ -3866,11 +3866,11 @@ body {
   transition: background 0.15s ease;
 }
 
-.btn-authorize-grantex-single:hover {
+.btn-authorize-wallet-single:hover {
   background: #0369a1;
 }
 
-.grantex-footer-actions {
+.wallet-footer-actions {
   margin-top: 24px;
   display: flex;
   justify-content: space-between;
@@ -3881,7 +3881,7 @@ body {
   gap: 12px;
 }
 
-.btn-authorize-all-grantex {
+.btn-authorize-all-wallet {
   background: linear-gradient(135deg, #10b981 0%, #047857 100%);
   color: #ffffff;
   border: none;
@@ -3894,7 +3894,7 @@ body {
   transition: transform 0.15s ease;
 }
 
-.btn-authorize-all-grantex:hover {
+.btn-authorize-all-wallet:hover {
   transform: translateY(-1px);
 }
 
@@ -4107,7 +4107,7 @@ body {
   border-color: #94a3b8;
 }
 
-.grantex-live-ledger-card {
+.wallet-live-ledger-card {
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -4477,7 +4477,7 @@ body {
   border-radius: 4px;
 }
 
-.myra-room-combo-box {
+.gto-room-combo-box {
   background: #f8fafc;
   border: 1px solid #e2e8f0;
   border-radius: 8px;
@@ -4866,8 +4866,8 @@ body {
   color: #ffffff;
 }
 
-/* Master Grantex Ledger Table */
-.grantex-master-ledger-section {
+/* Master Group Wallet Ledger Table */
+.wallet-master-ledger-section {
   background: #ffffff;
   border: 1.5px solid #cbd5e1;
   border-radius: 12px;
@@ -4920,7 +4920,7 @@ body {
 }
 
 /* ==========================================================================
-   Post-Booking Master Itinerary, Group Locker & Sentinel Radar Styles
+   Post-Booking Master Itinerary, Group Locker & Support Agent Radar Styles
    ========================================================================== */
 
 .master-itinerary-container {
@@ -5015,7 +5015,7 @@ body {
   animation: chatBubbleSlideUp 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
-.myra-typing-bubble {
+.gto-typing-bubble {
   display: inline-flex;
   align-items: center;
   gap: 5px;
@@ -5027,7 +5027,7 @@ body {
   animation: chatBubbleSlideUp 0.25s ease-out;
 }
 
-.myra-typing-bubble .typing-dot {
+.gto-typing-bubble .typing-dot {
   width: 7px;
   height: 7px;
   background: #0284c7;
@@ -5035,11 +5035,11 @@ body {
   animation: typingDotBounce 1.2s infinite ease-in-out;
 }
 
-.myra-typing-bubble .typing-dot:nth-child(2) {
+.gto-typing-bubble .typing-dot:nth-child(2) {
   animation-delay: 0.2s;
 }
 
-.myra-typing-bubble .typing-dot:nth-child(3) {
+.gto-typing-bubble .typing-dot:nth-child(3) {
   animation-delay: 0.4s;
 }
 
@@ -5182,16 +5182,16 @@ body {
     color: #000 !important;
   }
   .split-workspace-header,
-  .myra-chat-pane,
+  .gto-chat-pane,
   .preview-mode-bar,
   .no-print,
   #btn-download-itinerary-pdf,
   #btn-download-itinerary-pdf-locker,
   #btn-download-all-docs,
-  .myra-stage-pills-strip {
+  .gto-stage-pills-strip {
     display: none !important;
   }
-  .myra-split-workspace-page,
+  .gto-split-workspace-page,
   .split-workspace-main,
   .visual-preview-pane,
   .master-itinerary-container,
@@ -5220,21 +5220,21 @@ body {
 
 /* 1. Global Header & Services Bar */
 @media (max-width: 768px) {
-  .mmt-header-container {
+  .gto-header-container {
     padding: 0 12px;
     gap: 8px;
   }
 
-  .mmt-logo-text {
+  .gto-logo-text {
     font-size: 19px;
   }
 
-  .mmt-myra-badge {
+  .gto-gto-badge {
     font-size: 9px;
     padding: 2px 5px;
   }
 
-  .mmt-header-utilities {
+  .gto-header-utilities {
     gap: 6px;
   }
 
@@ -5252,7 +5252,7 @@ body {
     display: none;
   }
 
-  .mmt-user-profile-pill {
+  .gto-user-profile-pill {
     padding: 2px 6px;
   }
 
@@ -5262,11 +5262,11 @@ body {
   }
 
   /* Services Bar smooth touch scrolling */
-  .mmt-services-bar {
+  .gto-services-bar {
     padding: 4px 0;
   }
 
-  .mmt-services-container {
+  .gto-services-container {
     padding: 4px 12px;
     gap: 16px;
     overflow-x: auto;
@@ -5274,11 +5274,11 @@ body {
     scrollbar-width: none;
   }
 
-  .mmt-services-container::-webkit-scrollbar {
+  .gto-services-container::-webkit-scrollbar {
     display: none;
   }
 
-  .mmt-service-item {
+  .gto-service-item {
     flex-shrink: 0;
     font-size: 12px;
   }
@@ -5286,20 +5286,20 @@ body {
 
 /* 2. Home View Search Widget & Cards */
 @media (max-width: 768px) {
-  .mmt-hero-banner {
+  .gto-hero-banner {
     padding: 24px 14px 40px;
   }
 
-  .mmt-hero-title {
+  .gto-hero-title {
     font-size: 24px;
     line-height: 1.25;
   }
 
-  .mmt-hero-subtitle {
+  .gto-hero-subtitle {
     font-size: 13px;
   }
 
-  .mmt-search-card {
+  .gto-search-card {
     margin: -24px 12px 24px;
     padding: 16px 14px;
     border-radius: 14px;
@@ -5311,7 +5311,7 @@ body {
 
   .search-input-cell {
     border-right: none !important;
-    border-bottom: 1px solid var(--mmt-border);
+    border-bottom: 1px solid var(--gto-border);
     padding: 12px 10px;
   }
 
@@ -5347,7 +5347,7 @@ body {
     gap: 8px;
   }
 
-  .myra-sparkle-avatar {
+  .gto-sparkle-avatar {
     width: 32px;
     height: 32px;
     font-size: 16px;
@@ -5399,7 +5399,7 @@ body {
     display: none;
   }
 
-  .myra-stage-pill {
+  .gto-stage-pill {
     flex-shrink: 0;
     font-size: 11px;
     padding: 4px 10px;
@@ -5465,7 +5465,7 @@ body {
   .stage-grid-card,
   .multimodal-transit-grid,
   .hotels-location-grid,
-  .grantex-members-grid,
+  .wallet-members-grid,
   .cab-fleet-grid,
   .activity-passes-grid {
     grid-template-columns: 1fr !important;
@@ -5517,8 +5517,8 @@ body {
     border-radius: 8px !important;
   }
 
-  /* Grantex Escrow Settlement Ledger Horizontal Scroll Container */
-  .grantex-ledger-scroll {
+  /* Group Wallet Escrow Settlement Ledger Horizontal Scroll Container */
+  .wallet-ledger-scroll {
     overflow-x: auto;
     -webkit-overflow-scrolling: touch;
     padding-bottom: 6px;
@@ -5552,7 +5552,7 @@ input[type="submit"],
 .btn-transit-mode-card,
 .btn-quick-swap-chip,
 .macro-swap-select,
-.myra-stage-pill,
+.gto-stage-pill,
 .device-toggle-btn,
 .btn-spec-guide,
 .btn-search-flights,
@@ -5578,7 +5578,7 @@ button:active,
 button:focus-visible,
 select:focus-visible,
 input:focus-visible {
-  outline: 2px solid var(--mmt-blue) !important;
+  outline: 2px solid var(--gto-blue) !important;
   outline-offset: 2px !important;
 }
 
@@ -5614,7 +5614,7 @@ input:focus-visible {
 #btn-download-itinerary-pdf,
 #btn-download-itinerary-pdf-locker,
 #btn-advance-to-cuisines-oneclick,
-#btn-admin-approve-grantex-pool,
+#btn-admin-approve-wallet-pool,
 #btn-approve-macro-itin,
 #btn-admin-approve-dates {
   min-height: var(--touch-target-large, 48px);
@@ -5647,7 +5647,7 @@ input:focus-visible {
   gap: 12px !important;
 }
 
-.grantex-members-grid {
+.wallet-members-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)) !important;
   gap: 12px !important;

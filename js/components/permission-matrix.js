@@ -112,3 +112,4 @@ export function renderPermissionMatrix(container) {
     </div>
   `;
 }
+

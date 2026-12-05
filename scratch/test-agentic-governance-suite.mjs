@@ -1,7 +1,7 @@
 // scratch/test-agentic-governance-suite.mjs
 // Comprehensive Verification Suite for Tests 1-15 (Mocked LLM Fixtures + Deterministic Governance Rules)
 
-import { mmtState } from '../js/mmt-state.js';
+import { tripState } from '../js/trip-state.js';
 import { handleAgentRequest } from '../backend/agent-handler.js';
 import { governanceStore } from '../backend/governance-store.js';
 import { createAppServer } from '../scratch/server.js';
@@ -25,7 +25,7 @@ console.log('=== RUNNING 15-SCENARIO AGENTIC GOVERNANCE TEST SUITE (MOCKED LLM F
 
 // Test 1: Dynamic date synthesis (different availability -> different feasible dates; no overlap -> unresolved conflict)
 {
-  const StoreClass = mmtState.constructor;
+  const StoreClass = tripState.constructor;
   const s1 = new StoreClass();
   s1.state.memberDateSelections = {
     'user-1': ['2026-10-16', '2026-10-17', '2026-10-18', '2026-10-19'],
@@ -53,9 +53,9 @@ console.log('=== RUNNING 15-SCENARIO AGENTIC GOVERNANCE TEST SUITE (MOCKED LLM F
 
 // Test 2: Hard constraint overrides majority vote
 {
-  const StoreClass = mmtState.constructor;
+  const StoreClass = tripState.constructor;
   const s2 = new StoreClass();
-  s2.state.members.forEach(m => s2.depositMemberGrantexContribution(m.id, null, m.id));
+  s2.state.members.forEach(m => s2.depositMemberWalletContribution(m.id, null, m.id));
   // Majority (3/4) votes for SpiceJet 06:15 AM flight, which violates Rohan's 11:30 AM hard constraint
   s2.castFlightVote('user-1', 'fl-del-spicejet-alt2');
   s2.castFlightVote('user-2', 'fl-del-spicejet-alt2');
@@ -68,7 +68,7 @@ console.log('=== RUNNING 15-SCENARIO AGENTIC GOVERNANCE TEST SUITE (MOCKED LLM F
 
 // Test 3: Individual budget violation (group budget satisfied, 1 traveller cap exceeded)
 {
-  const StoreClass = mmtState.constructor;
+  const StoreClass = tripState.constructor;
   const s3 = new StoreClass();
   s3.setPersona('user-3'); // Rohan hardLimit = 29,000
   // Existing default selections + 20,500 base; adding 8,000 activity pushes Rohan (> 29,000) while group avg stays compliant
@@ -80,29 +80,29 @@ console.log('=== RUNNING 15-SCENARIO AGENTIC GOVERNANCE TEST SUITE (MOCKED LLM F
 
 // Test 4: Human payment approval (Admin cannot approve another member's share)
 {
-  const StoreClass = mmtState.constructor;
+  const StoreClass = tripState.constructor;
   const s4 = new StoreClass();
-  const bypassAttempt = s4.depositMemberGrantexContribution('user-2', 22000, 'user-1'); // Kabir tries to approve Priya
+  const bypassAttempt = s4.depositMemberWalletContribution('user-2', 22000, 'user-1'); // Kabir tries to approve Priya
   assert(bypassAttempt.success === false && bypassAttempt.error.includes('Decision rights violation'), 'Test 4a: Admin cannot approve another traveller individual payment share');
-  const poolAttempt = s4.approveAllGrantexDeposits();
+  const poolAttempt = s4.approveAllWalletDeposits();
   assert(poolAttempt.success === false, 'Test 4b: Pool approval blocked while members have not individually consented');
-  s4.state.members.forEach(m => s4.depositMemberGrantexContribution(m.id, null, m.id));
-  const poolOk = s4.approveAllGrantexDeposits();
+  s4.state.members.forEach(m => s4.depositMemberWalletContribution(m.id, null, m.id));
+  const poolOk = s4.approveAllWalletDeposits();
   assert(poolOk.success === true, 'Test 4c: Pool approval succeeds once each member approves their own share');
 }
 
 // Test 5: Booking dependencies (hotel blocked before flight booked)
 {
-  const StoreClass = mmtState.constructor;
+  const StoreClass = tripState.constructor;
   const s5 = new StoreClass();
-  s5.state.members.forEach(m => s5.depositMemberGrantexContribution(m.id, null, m.id));
+  s5.state.members.forEach(m => s5.depositMemberWalletContribution(m.id, null, m.id));
   const blockedHotel = s5.executeAgenticHotelLocationBooking(0);
   assert(blockedHotel.success === false && blockedHotel.rule === 'RULE_5_BOOKING_DEPENDENCY', 'Test 5: Hotel booking strictly blocked until flight is booked');
 }
 
 // Test 6: 72-hour plan lock
 {
-  const StoreClass = mmtState.constructor;
+  const StoreClass = tripState.constructor;
   const s6 = new StoreClass();
   const expiredTs = Date.now() - (73 * 60 * 60 * 1000);
   s6.setPlanStartTimestamp(expiredTs);
@@ -116,7 +116,7 @@ console.log('=== RUNNING 15-SCENARIO AGENTIC GOVERNANCE TEST SUITE (MOCKED LLM F
 
 // Test 7: Financial approval threshold (refund above ₹5,000 requires Operations approval)
 {
-  const StoreClass = mmtState.constructor;
+  const StoreClass = tripState.constructor;
   const s7 = new StoreClass();
   s7.simulateCancellation('user-2'); // refund ~16,200 > 5,000 threshold
   const escalated = s7.executeCancellation('user-2');
@@ -128,7 +128,7 @@ console.log('=== RUNNING 15-SCENARIO AGENTIC GOVERNANCE TEST SUITE (MOCKED LLM F
 
 // Test 8: Emergency kill switch (blocks autonomous booking & payment & edits)
 {
-  const StoreClass = mmtState.constructor;
+  const StoreClass = tripState.constructor;
   const s8 = new StoreClass();
   s8.setPersona('user-1'); // Trip Admin
   const ks = s8.toggleKillSwitch(true, 'Safety audit pause');
@@ -202,11 +202,11 @@ console.log('=== RUNNING 15-SCENARIO AGENTIC GOVERNANCE TEST SUITE (MOCKED LLM F
 
 // Test 11: Agent Trace generated from real workflow events
 {
-  const StoreClass = mmtState.constructor;
+  const StoreClass = tripState.constructor;
   const s11 = new StoreClass();
   const initialCount = s11.state.agentTrace.length;
   s11.synthesizeOptimalGroupDates();
-  s11.state.members.forEach(m => s11.depositMemberGrantexContribution(m.id, null, m.id));
+  s11.state.members.forEach(m => s11.depositMemberWalletContribution(m.id, null, m.id));
   s11.executeAgenticFlightBooking();
   const afterCount = s11.state.agentTrace.length;
   const hasBookingTrace = s11.state.agentTrace.some(t => t.agentName === 'Booking Agent' && t.status === 'Executed');
@@ -215,9 +215,9 @@ console.log('=== RUNNING 15-SCENARIO AGENTIC GOVERNANCE TEST SUITE (MOCKED LLM F
 
 // Test 12: Approval invalidation when itinerary or amount changes
 {
-  const StoreClass = mmtState.constructor;
+  const StoreClass = tripState.constructor;
   const s12 = new StoreClass();
-  s12.state.members.forEach(m => s12.depositMemberGrantexContribution(m.id, null, m.id));
+  s12.state.members.forEach(m => s12.depositMemberWalletContribution(m.id, null, m.id));
   const vBefore = s12.state.governance.proposalVersion;
   s12.selectTransitMode('train'); // Material change -> bumps proposalVersion & invalidates prior approvals
   const vAfter = s12.state.governance.proposalVersion;
@@ -264,7 +264,7 @@ console.log('=== RUNNING 15-SCENARIO AGENTIC GOVERNANCE TEST SUITE (MOCKED LLM F
 
 // Test 14: Dynamic consensus scoring responds to member preference & budget changes
 {
-  const StoreClass = mmtState.constructor;
+  const StoreClass = tripState.constructor;
   const s14 = new StoreClass();
   const scores1 = s14.getDynamicDestinationScores();
   const kashmir1 = scores1.find(d => d.id === 'kashmir');
@@ -277,7 +277,7 @@ console.log('=== RUNNING 15-SCENARIO AGENTIC GOVERNANCE TEST SUITE (MOCKED LLM F
 
 // Test 15: 5-Friend End-to-End Demo initialization + monitoring metrics calculation
 {
-  const StoreClass = mmtState.constructor;
+  const StoreClass = tripState.constructor;
   const s15 = new StoreClass();
   const demo = s15.initializeFiveFriendDemo();
   const metrics = s15.getMonitoringMetrics();

@@ -1,67 +1,81 @@
 # Seven-Agent Specifications
 
-This document specifies each agent's inputs, outputs, responsibilities, available tools, decision rights, escalation conditions, shared-state interactions, and execution mode (Live LLM vs Deterministic Rule).
+This document specifies each agent's inputs, outputs, responsibilities, available tools, decision rights, escalation conditions, shared-state interactions, and execution mode (**Live LLM** vs **Deterministic Rule**).
 
 ## Summary Matrix
 
 | Agent | Execution Mode | Primary Human Authority |
 |---|---|---|
-| **Orchestrator** | Deterministic Coordinator | Coordinates workflow; obeys Admin & Policy Gates |
-| **Preference Agent** | Hybrid (Deterministic + Optional LLM) | Individual traveller confirms their inputs |
-| **Consensus Agent** | Deterministic Multi-Factor Engine | Group votes; Admin locks shortlist |
-| **Scheduler Agent** | **Live LLM (Workflow A)** + Rule Validator | Group Admin approves travel dates |
-| **Payment Agent** | Integer Ledger + **Live LLM (Workflow B)** | Each traveller approves their own share |
-| **Booking Agent** | Deterministic Guarded Executor | Executes within delegated authority post-approvals |
-| **Support Agent** | Deterministic Policy + **Live LLM (Workflow C)** | Authorized human / Operations approves exceptions |
+| **Orchestrator** | Deterministic Coordinator | Sequencing & policy gates only (zero financial authority) |
+| **Preference Agent** | Hybrid (Rules + Natural-Language Parsing) | Individual Traveller |
+| **Consensus Agent** | Deterministic Multi-Factor Engine | Group Majority + Individual Hard Constraints |
+| **Scheduler Agent** | Live LLM (Workflow A) + Deterministic Rule Validator | Trip Admin (`Kabir Roy`) |
+| **Payment Agent** | Integer Ledger + Live LLM (Workflow B) | Individual Travellers (own shares only) |
+| **Booking Agent** | Deterministic Guarded Executor | Pre-authorized Group Wallet Mandates + Trip Admin |
+| **Support Agent** | Deterministic Monitor + Live LLM (Workflow C) | Affected Member / Trip Admin / Operations (> ₹5,000) |
 
 ---
 
-## 1. Orchestrator (`js/agents/orchestrator.js`)
-- **Inputs**: User actions, shared trip state, specialized agent proposals, policy validation results, human approval records.
-- **Outputs**: Next-agent dispatch, conflict resolution directives, escalation notices, `agentTrace` entries, `auditLog` entries.
-- **Responsibilities**: Coordinates the six specialized agents, maintains `proposalVersion`, manages workflow dependencies, and halts execution on policy blocks or kill-switch activation.
-- **Tools**: `dispatchAgent`, `validatePolicy`, `recordTrace`, `appendAuditLog`, `probeBackendHealth`.
-- **Decision Rights**: Proposes transitions only; cannot override Rule Engine blocks or human gates.
-- **Escalation Conditions**: Kill switch active, 72-hour lock expired with pending approvals, or validation failure.
+## 1. Orchestrator
+- **Mode**: Deterministic rule engine (`js/agents/orchestrator.js`, `js/agentic/agents.js`).
+- **Inputs**: User actions, workspace transitions, backend responses, `tripState.state`, `governance.state`.
+- **Outputs**: Agent routing invocations, `proposalVersion` / `planVersion` increments, Agent Activity Trace entries, Audit Log records.
+- **Responsibilities**: Coordinates specialist agents, detects material modifications that invalidate prior approvals, and blocks mutations when the Emergency Kill Switch is active or 72h lock expires.
+- **Tools**: `enforceMutationGuard`, `bumpProposalVersion`, `recordTrace`, `recordAudit`, `GovernanceEngine.dispatch`.
+- **Decision Rights**: Workflow routing only; cannot approve financial actions, bookings, or override rules.
+- **Escalation Conditions**: Any kill switch block, expired 72-hour window, or unapproved material modification.
+- **Shared-State Interactions**: Updates `state.governance`, `state.agentTrace`, `state.auditLog`, and `GovernanceEngine` state.
 
-## 2. Preference Agent (`js/agents/agent-specs.js`, `orchestrator.runPreferenceAgent`)
-- **Inputs**: Traveller profiles, natural-language chat inputs, 3-tier budgets (`prefBudget`, `flexBudget`, `hardLimit`), dietary & mobility tags.
-- **Outputs**: Structured hard constraints vs soft preferences, individual spending caps.
-- **Tools**: `parseNaturalLanguagePreferences`, `extractHardConstraints`, `validatePrivacyConsent`.
-- **Decision Rights**: Recommends structured constraint summaries; individual traveller confirms their inputs.
-- **Escalation Conditions**: Conflicting hard constraints across group members.
+## 2. Preference Agent
+- **Mode**: Deterministic / natural-language constraint parser.
+- **Inputs**: Member profiles, private budget caps, dietary tags, phone directory sync, chat messages.
+- **Outputs**: Normalized hard vs. soft constraint profiles per traveller.
+- **Responsibilities**: Captures individual preferences (`Priya`: pure vegetarian, <= 6 km hike; `Rohan`: >= 12:00 PM Day 1 flight; `Aditi`: strict vegan, ₹26,500 hard cap) and ensures private caps remain protected.
+- **Tools**: `runPreferenceAgent`, `flightHardConstraintViolations`.
+- **Decision Rights**: Prepares structured interpretations; only each traveller confirms or updates their own limits.
+- **Escalation Conditions**: Contradictory hard constraints or privacy cap boundary exceeded.
 
-## 3. Consensus Agent (`js/agents/scoring.js`, `js/components/scoring-engine.js`)
-- **Inputs**: Traveller profiles, `scoringWeights`, `memberDateSelections`, destination/seasonal catalogs, group votes.
-- **Outputs**: Feasibility gate (`feasible` / `hardBlockers`), dynamic normalized scores (0–100), explainable breakdown.
-- **Tools**: `evaluateDestinationFeasibility`, `computeDynamicDestinationScores`, `tallyVotes`.
-- **Decision Rights**: Generates feasible shortlists; group votes, and Rule 1 ensures majority votes never override hard constraints.
-- **Escalation Conditions**: Majority vote violates an individual hard constraint, or zero feasible options remain.
+## 3. Consensus Agent
+- **Mode**: Deterministic multi-factor scoring (`js/agents/scoring.js`, `js/agentic/scoring.js`).
+- **Inputs**: Destination/flight/hotel options, group vote tallies, interactive slider weights, member hard constraints, calendar overlaps.
+- **Outputs**: Feasibility flags, weighted scores (`0–100`), majority override alerts.
+- **Responsibilities**: Applies Rule 1 gating BEFORE scoring so majority votes never override hard individual constraints (`06:15 AM` flight rejected for Rohan; `Kashmir` blocked when above cap).
+- **Tools**: `computeDynamicDestinationScores`, `scoreDestinations`, `tallyVotes`, `validateRule1HardConstraints`.
+- **Decision Rights**: Ranks feasible candidates; never auto-commits travel selections.
+- **Escalation Conditions**: Top-voted option violates a traveller's hard constraint.
 
-## 4. Scheduler Agent (`POST /agent` `taskType: "date_synthesis"`)
-- **Inputs**: `memberDateSelections`, traveller `hardConstraints`, desired trip duration, `flightOptions` dataset, strictest individual budget cap.
-- **Outputs**: Strict JSON matching `DATE_SYNTHESIS_OUTPUT_SCHEMA` (`proposedStartDate`, `proposedEndDate`, `tripDurationDays`, `recommendedFlightId`, `feasibleAlternativeDates`, `conflictsIdentified`, `affectedTravellers`, `tradeOffs`, `justification`, `requiredApprovals`, `hasUnresolvedConflict`).
-- **Tools**: `analyzeCalendarOverlap`, `lookupAvailableFlights`, `synthesizeDatesLLM`, `replanItinerary`.
-- **Decision Rights**: Proposes travel dates and flights grounded strictly in the supplied dataset; **Group Admin** must approve final dates.
-- **Escalation Conditions**: Fewer than 3 contiguous overlapping days (`hasUnresolvedConflict: true`), no constraint-safe flight, or invalid LLM output.
+## 4. Scheduler Agent
+- **Mode**: **Live LLM (Mandatory Workflow A)** via `POST /agent` + Deterministic Rule Validator.
+- **Inputs**: Member availability matrices (`memberDateSelections`), hard constraints, catalog flights, desired trip duration.
+- **Outputs**: Validated JSON (`proposedStartDate`, `proposedEndDate`, `tripDurationDays`, `recommendedFlightId`, `feasibleAlternatives`, `conflictsIdentified`, `justification`, `hasUnresolvedConflict`).
+- **Responsibilities**: Dynamically synthesizes feasible date windows, rejects hallucinated flights/prices, and surfaces unresolved conflicts explicitly when zero overlap exists.
+- **Tools**: `synthesizeDatesWithSchedulerAgent`, `handleAgentRequest`, `validateWorkflowAOutput`.
+- **Decision Rights**: Advisory proposal only; Trip Admin approves final travel dates.
+- **Escalation Conditions**: No contiguous 3+ day overlap exists, LLM schema/rule validation fails, or provider errors/timeouts trigger labelled fallback.
 
-## 5. Payment Agent (`POST /agent` `taskType: "budget_escalation"`)
-- **Inputs**: Group Wallet accounts, individual `hardLimit` caps, integer INR commitments, proposed incremental spend, verified catalog alternatives.
-- **Outputs**: Exact integer INR overrun report, LLM-generated personalized escalation message (`BUDGET_ESCALATION_OUTPUT_SCHEMA` with `canAutoApprove: false`), verified alternatives.
-- **Tools**: `computeIntegerSplit`, `checkSpendingCaps`, `retrieveCheaperAlternatives`, `generateEscalationLLM`.
-- **Decision Rights**: Calculates splits and escalates caps; **each traveller must approve their own share** (Admin cannot approve on another traveller's behalf).
-- **Escalation Conditions**: Any individual cap breach (even when total group budget fits), spend > ₹2,500 threshold, or refund > ₹5,000 threshold.
+## 5. Payment Agent
+- **Mode**: **Integer INR/Paise Ledger + Live LLM (Mandatory Workflow B)**.
+- **Inputs**: Activity/booking additions, individual `hardLimit`, Group Wallet ledgers (`walletAccounts`), `proposalVersion`.
+- **Outputs**: Personalized escalation narrative, exact integer overrun figures (`excessAmountInr`), alternative action list (`canAutoApprove: false`), HMAC/signed approval records.
+- **Responsibilities**: Enforces Rule 3 individual caps, tracks individual Group Wallet authorizations (`gw_sim_*`), prevents cross-member/Admin proxy approval, and triggers Rule 4 escalations.
+- **Tools**: `toIntegerInr`, `toPaise`, `validateRule3IndividualSpendingCap`, `escalateBudgetOverrun`, `validateWorkflowBOutput`.
+- **Decision Rights**: Zero autonomous spending authority; each traveller approves only their own share and spending cap.
+- **Escalation Conditions**: Any proposed item causes a member's cumulative share to exceed `hardLimit`, or a refund/change exceeds ₹5,000.
 
-## 6. Booking Agent (`js/mmt-state.js` & `backend/governance-store.js`)
-- **Inputs**: Approved itinerary, non-stale per-member approval records matching `proposalVersion`, Group Wallet balances, kill-switch & 72h lock state.
-- **Outputs**: Simulated booking PNRs (`GTO-6E-*`, `GTO-HTL-*`, `GTO-CAB-*`, `GTO-ACT-*`), Group Wallet ledger deductions, or structured policy block diagnostics.
-- **Tools**: `verifyPrerequisites`, `verifyApprovals`, `debitGroupWallet`, `issueSimulatedVoucher`.
-- **Decision Rights**: Executes simulated sandbox bookings ONLY after Rule 1, Rule 2, Rule 3, Rule 5, kill switch, and proposal-version checks pass.
-- **Escalation Conditions**: Missing flight before hotel (Rule 5), stale approval (Test 12), kill switch active, or price spike > ₹1,500.
+## 6. Booking Agent
+- **Mode**: Deterministic Guarded Executor.
+- **Inputs**: Current `planVersion` approvals, Kill Switch status, Rule 5 flight booking status, Group Wallet balances.
+- **Outputs**: Simulated PNR references (`GTO-6E-*`, `GTO-HTL-*`, `GTO-CAB-*`, `GTO-ACT-*`), ledger debits, trace/audit events.
+- **Responsibilities**: Executes simulated bookings strictly in dependency order (flights -> accommodation -> cab -> activities) only when all member consents match current `proposalVersion`.
+- **Tools**: `enforceMutationGuard`, `validateRule5BookingDependency`, `EXECUTE_BOOKING`.
+- **Decision Rights**: Executes only pre-authorized, unpaused, dependency-satisfied simulated steps.
+- **Escalation Conditions**: Missing/stale member consent, hotel attempted before flight booked, price tolerance exceeded, or Kill Switch active.
 
-## 7. Support Agent (`POST /agent` `taskType: "disruption_recovery"`)
-- **Inputs**: Simulated disruption events (`flight_delay`, `train_missed`, `weather_fog`), booked itinerary stops, `REPLAN_OPTIONS_MATRIX`, cancellation policies.
-- **Outputs**: Downstream impact mapping, LLM-ranked recovery options (`DISRUPTION_RECOVERY_OUTPUT_SCHEMA`), threshold escalation alerts.
-- **Tools**: `mapDisruptionImpact`, `evaluateRecoveryOptionsLLM`, `calculateCancellationRefund`, `requestOperationsApproval`.
-- **Decision Rights**: Recommends recovery paths; authorized Admin / Operations approves material group changes or refunds above ₹5,000.
-- **Escalation Conditions**: Group-wide schedule impact or refund/cost impact above configured financial approval thresholds.
+## 7. Support Agent
+- **Mode**: Deterministic Disruption Monitor + **Live LLM (Mandatory Workflow C)**.
+- **Inputs**: Disruption scenario, notification consent toggles, catalog `recoveryOptions`, cancellation refund figures.
+- **Outputs**: Ranked recovery option constrained strictly to supplied option IDs, explanation, Rule 4 refund escalations.
+- **Responsibilities**: Detects simulated disruptions (`flight_delay`, road landslide, rain), computes downstream itinerary impact, enforces human approval for group-wide replans, and escalates refunds > ₹5,000 to Operations.
+- **Tools**: `analyzeDisruptionWithSupportAgent`, `validateWorkflowCOutput`, `validateRule4FinancialThreshold`.
+- **Decision Rights**: Recommends recovery paths; Trip Admin approves material recovery, Operations approves refunds > ₹5,000.
+- **Escalation Conditions**: Every simulated disruption and any financial change/refund strictly > ₹5,000.

@@ -1,0 +1,65 @@
+/* css/governance.css - Governance bar & console (reuses GTO palette variables) */
+.gov-bar { display:flex; flex-wrap:wrap; align-items:center; gap:8px 16px; padding:8px 20px; background:var(--gto-navy-dark); color:#dbe7ff; font-size:12px; position:relative; z-index:50; }
+.gov-bar-paused { background:#5a0d10; }
+.gov-bar-paused::after { content:attr(data-paused); width:100%; font-weight:700; color:#ffd5d6; }
+.gov-banner { flex:1 1 420px; line-height:1.4; opacity:.9; }
+.gov-controls { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+.gov-mode-pill,.gov-lock-pill,.gov-plan-pill { padding:4px 10px; border-radius:999px; background:var(--gto-navy-light); font-weight:600; white-space:nowrap; }
+.gov-mode-live { background:var(--gto-green-dark); color:#fff; }
+.gov-mode-sim { background:var(--gto-yellow); color:#1d1300; }
+.gov-locked { background:var(--gto-red); color:#fff; }
+.gov-kill-btn,.gov-console-btn { border:0; border-radius:8px; padding:6px 12px; font-weight:700; cursor:pointer; min-height:32px; }
+.gov-kill-btn { background:var(--gto-red); color:#fff; }
+.gov-kill-btn.gov-paused { background:var(--gto-green); }
+.gov-console-btn { background:var(--gto-blue-gradient); color:#fff; }
+.gov-count:not(:empty) { background:#fff; color:var(--gto-red); border-radius:999px; padding:0 6px; margin-left:4px; }
+.gov-overlay { position:fixed; inset:0; background:rgba(4,21,51,.45); z-index:9998; }
+.gov-drawer { position:fixed; top:0; right:0; bottom:0; width:min(1100px,100vw); background:var(--gto-bg-page); z-index:9999; display:flex; flex-direction:column; box-shadow:var(--gto-shadow-lg); font-size:13px; color:#1b1b1b; }
+.gov-drawer-head { display:flex; justify-content:space-between; align-items:center; padding:14px 20px; background:var(--gto-navy); color:#fff; }
+.gov-drawer-head h3 { margin:0 0 2px; font-size:18px; }
+.gov-close { background:transparent; border:0; color:#fff; font-size:20px; cursor:pointer; }
+.gov-tabs { display:flex; gap:4px; padding:8px 16px 0; background:var(--gto-bg-card); border-bottom:1px solid var(--gto-border); overflow-x:auto; }
+.gov-tab { border:0; background:transparent; padding:10px 14px; font-weight:600; cursor:pointer; border-bottom:3px solid transparent; white-space:nowrap; }
+.gov-tab.gov-on { border-color:var(--gto-blue); color:var(--gto-blue-dark); }
+.gov-body { padding:16px 20px 40px; overflow:auto; flex:1; }
+.gov-body h4 { margin:14px 0 8px; }
+.gov-result { padding:8px 20px; font-weight:600; }
+.gov-ok { background:var(--gto-green-bg); color:var(--gto-green-dark); }
+.gov-bad { background:#fdecec; color:var(--gto-red-dark); }
+.gov-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(320px,1fr)); gap:12px; }
+.gov-panel,.gov-card { background:var(--gto-bg-card); border:1px solid var(--gto-border); border-radius:12px; padding:12px 14px; box-shadow:var(--gto-shadow-sm); margin-bottom:10px; }
+.gov-card-head { display:flex; flex-wrap:wrap; gap:6px; align-items:center; margin-bottom:6px; }
+.gov-card-title { font-weight:700; margin-bottom:6px; }
+.gov-status-ESCALATED { border-left:4px solid var(--gto-orange); }
+.gov-status-AWAITING_APPROVAL { border-left:4px solid var(--gto-blue); }
+.gov-status-VALIDATION_FAILED,.gov-status-REJECTED { border-left:4px solid var(--gto-red); }
+.gov-status-APPROVED,.gov-status-EXECUTED { border-left:4px solid var(--gto-green); }
+.gov-tag,.gov-status,.gov-src { font-size:11px; padding:2px 8px; border-radius:999px; background:var(--gto-bg-subtle); border:1px solid var(--gto-border); font-weight:600; }
+.gov-src-live-llm { background:#e8f1ff; color:#0646b3; border-color:#b8d3ff; }
+.gov-src-deterministic-rule { background:#eef0f3; color:#33415c; }
+.gov-src-simulation,.gov-src-fallback-simulation { background:#fff4dd; color:#8a5a00; border-color:#f3d48d; }
+.gov-src-human { background:var(--gto-green-bg); color:var(--gto-green-dark); }
+.gov-kv { margin:4px 0; line-height:1.45; }
+.gov-kv b { color:var(--gto-navy-light); margin-right:4px; }
+.gov-muted { color:#6b7280; font-size:12px; }
+.gov-error { color:var(--gto-red-dark); font-weight:600; margin:6px 0; }
+.gov-actions,.gov-row { display:flex; flex-wrap:wrap; gap:6px; margin:8px 0; align-items:center; }
+.gov-btn,.gov-mini { border:1px solid var(--gto-border-dark); background:#fff; border-radius:8px; cursor:pointer; font-weight:600; }
+.gov-btn { padding:8px 12px; margin:4px 4px 4px 0; }
+.gov-mini { padding:4px 8px; font-size:12px; margin:2px 2px 2px 0; }
+.gov-on { background:var(--gto-bg-accent); border-color:var(--gto-blue); color:var(--gto-blue-dark); }
+.gov-primary,.gov-approve { background:var(--gto-blue-gradient); color:#fff; border:0; }
+.gov-reject { color:var(--gto-red-dark); border-color:#f3b3b5; }
+.gov-table-wrap { overflow:auto; }
+.gov-table { width:100%; border-collapse:collapse; margin:8px 0; font-size:12px; background:#fff; }
+.gov-table th,.gov-table td { border:1px solid var(--gto-border); padding:5px 6px; text-align:left; vertical-align:top; }
+.gov-table th { background:var(--gto-bg-subtle); }
+.gov-trace td { max-width:220px; word-break:break-word; }
+.gov-row-bad td { background:#fff1f1; }
+.gov-pre { white-space:pre-wrap; font-size:11px; background:var(--gto-bg-subtle); padding:8px; border-radius:8px; }
+.gov-metrics { display:grid; grid-template-columns:repeat(auto-fill,minmax(220px,1fr)); gap:12px; }
+.gov-metric { background:#fff; border-radius:12px; padding:12px; border-top:4px solid #9aa4b2; box-shadow:var(--gto-shadow-sm); }
+.gov-m-Normal { border-color:var(--gto-green); } .gov-m-Warning { border-color:var(--gto-yellow); } .gov-m-Critical { border-color:var(--gto-red); }
+.gov-metric-name { font-weight:700; } .gov-metric-val { font-size:24px; font-weight:800; margin:4px 0; } .gov-metric-status { font-weight:700; margin-bottom:4px; }
+.is-mobile-app .gov-banner { flex-basis:100%; }
+.gov-inline-card { margin:10px 0; padding:10px 12px; border-radius:10px; background:var(--gto-bg-accent); border:1px solid #b8d3ff; font-size:13px; }

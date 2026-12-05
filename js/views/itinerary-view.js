@@ -1,13 +1,13 @@
 // js/views/itinerary-view.js - Group Trip Orchestrator Holiday Package Day-Wise Itinerary & Route Optimization (Stages 12-15)
 
-import { mmtState } from '../mmt-state.js';
+import { tripState } from '../trip-state.js';
 
 export function renderItineraryView(container) {
-  const itinerary = mmtState.state.itinerary;
-  const isOptimized = mmtState.state.isRouteOptimized;
+  const itinerary = tripState.state.itinerary;
+  const isOptimized = tripState.state.isRouteOptimized;
 
   container.innerHTML = `
-    <div class="mmt-page-main">
+    <div class="gto-page-main">
       <!-- Breadcrumb & Top Controls -->
       <div style="background: #ffffff; border: 1px solid #e7e7e7; border-radius: 8px; padding: 16px 20px; margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px;">
         <div>
@@ -32,7 +32,7 @@ export function renderItineraryView(container) {
               ${isOptimized ? 'Saves 42 km & 3.5 hrs mountain driving' : 'High transit road fatigue'}
             </div>
           </div>
-          <button class="btn-book-mmt" id="btn-toggle-route" style="font-size: 11px; padding: 6px 14px;">
+          <button class="btn-book-gto" id="btn-toggle-route" style="font-size: 11px; padding: 6px 14px;">
             ${isOptimized ? '✓ Optimized' : 'Apply AI Route'}
           </button>
         </div>
@@ -80,12 +80,12 @@ export function renderItineraryView(container) {
       </div>
 
       <!-- Action Footer -->
-      <div style="background: #ffffff; border: 1px solid #e7e7e7; border-radius: 8px; padding: 18px 24px; display: flex; justify-content: space-between; align-items: center; box-shadow: var(--mmt-shadow-sm);">
+      <div style="background: #ffffff; border: 1px solid #e7e7e7; border-radius: 8px; padding: 18px 24px; display: flex; justify-content: space-between; align-items: center; box-shadow: var(--gto-shadow-sm);">
         <div>
           <span style="font-size: 12px; color: #7e7e7e;">Stage 16: Feasibility Check Complete</span>
           <div style="font-size: 16px; font-weight: 800; color: #0a223d;">Group Consensus Reached & Plan Locked</div>
         </div>
-        <button class="mmt-giant-search-btn" id="btn-proceed-to-review" style="font-size: 15px; padding: 10px 32px;">
+        <button class="gto-giant-search-btn" id="btn-proceed-to-review" style="font-size: 15px; padding: 10px 32px;">
           Proceed to Review Booking ➔
         </button>
       </div>
@@ -94,10 +94,11 @@ export function renderItineraryView(container) {
 
   // Attach handlers
   container.querySelector('#btn-toggle-route')?.addEventListener('click', () => {
-    mmtState.toggleRouteOptimization();
+    tripState.toggleRouteOptimization();
   });
 
   container.querySelector('#btn-proceed-to-review')?.addEventListener('click', () => {
-    mmtState.setStep('review');
+    tripState.setStep('review');
   });
 }
+

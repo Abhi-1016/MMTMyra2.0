@@ -1,19 +1,21 @@
-// js/mmt-state.js - Reactive State Store with Split-Screen Seasonal Voting & Rearrangeable Itinerary Logic
+// js/trip-state.js - Reactive State Store with Split-Screen Seasonal Voting & Rearrangeable Itinerary Logic
 
+import { buildCatalog, seedTravellers } from './agentic/catalog.js';
+import { flightHardConstraintViolations } from './agentic/rule-engine.js';
 import { 
-  MMT_TRIP, 
-  MMT_MEMBERS, 
-  MMT_PHONE_DIRECTORY, 
+  GTO_TRIP, 
+  GTO_MEMBERS, 
+  GTO_PHONE_DIRECTORY, 
   SEASONAL_WINDOWS, 
-  MMT_ITINERARY_DETAILED, 
-  MMT_FLIGHT_ANCHORS, 
-  MMT_MACRO_DAYS, 
+  GTO_ITINERARY_DETAILED, 
+  GTO_FLIGHT_ANCHORS, 
+  GTO_MACRO_DAYS, 
   CANDIDATE_ACTIVITIES, 
   LOCAL_CUISINE_AND_MARKETS,
   DESTINATION_PACKAGES,
   GROUP_FLIGHT_BUNDLES,
   GROUP_HOTEL_PACKAGES,
-  GRANTEX_CONFIG,
+  WALLET_CONFIG,
   AIRPORT_OPTIONS,
   GROUP_FLIGHT_BUNDLES_BY_AIRPORT,
   INTERCITY_TRANSIT_MODES,
@@ -23,11 +25,11 @@ import {
   CANCELLATION_POLICIES,
   DISRUPTION_SCENARIOS,
   REPLAN_OPTIONS_MATRIX,
-  SENTINEL_ALERTS_INITIAL,
+  SUPPORT_ALERTS_INITIAL,
   CALENDAR_SLOTS_DATA,
   DESTINATION_SCORING_OPTIONS,
   FIFTH_FRIEND_DEMO_MEMBER
-} from './mmt-data.js';
+} from './trip-data.js';
 import { TripOrchestrator } from './agents/orchestrator.js';
 import { computeDynamicDestinationScores } from './agents/scoring.js';
 import { POLICY_CONFIG } from './governance/policy-config.js';
@@ -43,7 +45,7 @@ import {
   validateProposalApproval
 } from './governance/policy-engine.js';
 
-class MMTStore {
+class TripStore {
   constructor() {
     this.state = {
       isFullChatOpen: false,
@@ -55,11 +57,11 @@ class MMTStore {
       splitPaneWidth: 390, // width in pixels for chat pane
       mobileActiveTab: "preview", // "chat" | "preview"
 
-      trip: { ...MMT_TRIP },
-      members: JSON.parse(JSON.stringify(MMT_MEMBERS)),
-      phoneDirectory: { ...MMT_PHONE_DIRECTORY },
+      trip: { ...GTO_TRIP },
+      members: JSON.parse(JSON.stringify(GTO_MEMBERS)),
+      phoneDirectory: { ...GTO_PHONE_DIRECTORY },
       seasonalWindows: JSON.parse(JSON.stringify(SEASONAL_WINDOWS.meghalaya || SEASONAL_WINDOWS)),
-      macroDays: JSON.parse(JSON.stringify(MMT_MACRO_DAYS)),
+      macroDays: JSON.parse(JSON.stringify(GTO_MACRO_DAYS)),
       candidateActivities: JSON.parse(JSON.stringify(CANDIDATE_ACTIVITIES)),
       dayActivitySelections: {
         1: ["act-101", "act-102"],
@@ -67,19 +69,19 @@ class MMTStore {
         3: ["act-301", "act-302"],
         4: ["act-401", "act-402"]
       },
-      itinerary: JSON.parse(JSON.stringify(MMT_ITINERARY_DETAILED)),
+      itinerary: JSON.parse(JSON.stringify(GTO_ITINERARY_DETAILED)),
 
       // Itinerary Builder Sub-Steps:
-      // 1: macro_overview -> 2: activities_selection -> 3: itinerary_schedule -> 4: cuisines_markets -> 5: grantex_accounts -> 6: flight_booking -> 7: hotel_booking
+      // 1: macro_overview -> 2: activities_selection -> 3: itinerary_schedule -> 4: cuisines_markets -> 5: wallet_accounts -> 6: flight_booking -> 7: hotel_booking
       itinerarySubStep: "macro_overview",
       activeConfiguringDayNum: 2, // Default to Day 2 (Cherrapunji) for interactive activity selection
 
       // Sequential Step Locking (User cannot move to next part before completing preceding job)
       maxUnlockedSubStep: 1,
 
-      // Group Wallet (Simulated Payment Gateway) Autonomous Agent Vault State
-      grantexConfig: { ...GRANTEX_CONFIG },
-      grantexAccounts: [
+      // Group Wallet Autonomous Agent Vault State
+      walletConfig: { ...WALLET_CONFIG },
+      walletAccounts: [
         {
           memberId: "user-1",
           memberName: "Kabir Roy",
@@ -89,7 +91,7 @@ class MMTStore {
           spent: 0,
           balance: 22000,
           grantStatus: "pending", // "pending" | "authorized"
-          grantexToken: "gw_sim_kabir_8892af",
+          walletToken: "gw_sim_kabir_8892af",
           scope: ["travel:flights:book", "travel:hotels:book"],
           deductions: []
         },
@@ -102,7 +104,7 @@ class MMTStore {
           spent: 0,
           balance: 18000,
           grantStatus: "pending",
-          grantexToken: "gw_sim_priya_4419bc",
+          walletToken: "gw_sim_priya_4419bc",
           scope: ["travel:flights:book", "travel:hotels:book"],
           deductions: []
         },
@@ -115,7 +117,7 @@ class MMTStore {
           spent: 0,
           balance: 18000,
           grantStatus: "pending",
-          grantexToken: "gw_sim_rohan_1290de",
+          walletToken: "gw_sim_rohan_1290de",
           scope: ["travel:flights:book", "travel:hotels:book"],
           deductions: []
         },
@@ -128,7 +130,7 @@ class MMTStore {
           spent: 0,
           balance: 20000,
           grantStatus: "pending",
-          grantexToken: "gw_sim_tanya_7731ca",
+          walletToken: "gw_sim_tanya_7731ca",
           scope: ["travel:flights:book", "travel:hotels:book"],
           deductions: []
         }
@@ -228,8 +230,8 @@ class MMTStore {
         appliedOption: null,
         adminApproved: false
       },
-      sentinelMonitoring: {
-        alerts: JSON.parse(JSON.stringify(SENTINEL_ALERTS_INITIAL)),
+      supportMonitoring: {
+        alerts: JSON.parse(JSON.stringify(SUPPORT_ALERTS_INITIAL)),
         lastChecked: "Just now (Live)",
         consentSettings: {
           whatsapp: true,
@@ -296,7 +298,7 @@ class MMTStore {
       },
 
       // Macro Day-Wise Itinerary Baseline & Active Day (Requirement 4)
-      originalRecommendedMacroDays: JSON.parse(JSON.stringify(MMT_MACRO_DAYS)),
+      originalRecommendedMacroDays: JSON.parse(JSON.stringify(GTO_MACRO_DAYS)),
       activeMacroDayIdx: 0,
       lastSwappedDays: null,
       lastSwappedTimestamp: 0,
@@ -622,7 +624,7 @@ class MMTStore {
       return { success: false, message: `${existing.name} is already part of this group trip.` };
     }
 
-    const matched = MMT_PHONE_DIRECTORY[cleanPhone];
+    const matched = GTO_PHONE_DIRECTORY[cleanPhone];
     let newMember;
     if (matched) {
       newMember = {
@@ -856,6 +858,9 @@ class MMTStore {
       arr.push(dateKey);
     }
     this.synthesizeOptimalGroupDates();
+    if (this.governance && memberId === this.state.activePersonaId) {
+      this.governance.command('SET_AVAILABILITY', { dates: [...arr].sort() });
+    }
     this.notify("MEMBER_DATE_TOGGLED", { memberId, dateKey });
   }
 
@@ -882,6 +887,10 @@ class MMTStore {
         : `🎯 DATES SYNTHESIZED: Evaluated ${this.state.members.length} traveller calendars! Feasible window: ${synth.dates} (${synth.duration}). ${synth.constraintCheck} Trip Admin (${this.state.members[0].name}), please approve to proceed.`,
       time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
     };
+    if (this.governance) {
+      synthMsg.text = `📅 Calendars recorded. Deterministic overlap preview: ${synth.dates} (${synth.duration}). The Scheduler Agent is now reasoning over availability, hard constraints and flight inventory; its proposal will be rule-validated and sent to the Trip Admin for approval.`;
+      this.requestSchedulerProposal();
+    }
     this.state.chatMessages.push(synthMsg);
     this.state.revealedMessageCount = this.state.chatMessages.length;
     this.notify("ALL_MEMBER_DATES_RECORDED", {});
@@ -896,7 +905,6 @@ class MMTStore {
     const activeMemberIds = this.state.members.map(m => m.id);
     const memberIds = activeMemberIds.filter(id => Array.isArray(this.state.memberDateSelections[id]));
     if (memberIds.length === 0) return this.state.synthesizedDateResult;
-
     let common = [...(this.state.memberDateSelections[memberIds[0]] || [])];
     for (let i = 1; i < memberIds.length; i++) {
       const currentSet = new Set(this.state.memberDateSelections[memberIds[i]] || []);
@@ -949,6 +957,7 @@ class MMTStore {
         constraintCheck: `Validated ${memberIds.length}/${this.state.members.length} calendars and ${this.state.members.filter(m => (m.hardConstraints || []).length > 0).length} hard constraint profile(s).`,
         fareAdvantage: `Dataset fare ₹${toIntegerInr(chosenFlight.farePerPerson).toLocaleString()}/head (${chosenFlight.outboundFlight?.split('•')[0]?.trim() || chosenFlight.id})`,
         hasUnresolvedConflict: false,
+        source: 'deterministic-rule',
         executionSource: 'deterministic_rule',
         sourceLabel: 'Deterministic Rule',
         isSynthesized: true
@@ -969,6 +978,7 @@ class MMTStore {
         constraintCheck: reason,
         fareAdvantage: 'Unresolved conflict — members must adjust availability or constraints',
         hasUnresolvedConflict: true,
+        source: 'deterministic-rule',
         executionSource: 'deterministic_rule',
         sourceLabel: 'Deterministic Rule',
         isSynthesized: false
@@ -1007,9 +1017,13 @@ class MMTStore {
   }
 
   approveFinalTravelDates() {
+    if (this.governance) return this._governedApproveDates();
+    return this._applyApprovedDates();
+  }
+
+  _applyApprovedDates() {
     const guard = this.enforceMutationGuard('itinerary_modification', 'modify_itinerary');
     if (!guard.valid) return { success: false, error: guard.reason };
-
     const admin = this.state.members.find(m => m.role === "Trip Admin") || this.getActivePersona();
     const synth = this.state.synthesizedDateResult;
     if (synth?.hasUnresolvedConflict) {
@@ -1216,7 +1230,7 @@ class MMTStore {
       'macro_overview',       // 2
       'activities_selection', // 3
       'cuisines_markets',     // 4
-      'grantex_accounts',     // 5
+      'wallet_accounts',     // 5
       'transit_booking',      // 6
       'hotels_booking',       // 7
       'cab_booking',          // 8
@@ -1270,7 +1284,7 @@ class MMTStore {
     if (stageKey === 'macro_overview') return this.state.maxUnlockedSubStep >= 2;
     if (stageKey === 'activities_selection') return this.state.maxUnlockedSubStep >= 3;
     if (stageKey === 'cuisines_markets') return this.state.maxUnlockedSubStep >= 5;
-    if (stageKey === 'grantex_accounts') return this.state.maxUnlockedSubStep >= 6;
+    if (stageKey === 'wallet_accounts') return this.state.maxUnlockedSubStep >= 6;
     if (stageKey === 'transit_booking') return this.state.maxUnlockedSubStep >= 7;
     if (stageKey === 'hotels_booking') return this.state.maxUnlockedSubStep >= 8;
     if (stageKey === 'cab_booking') return this.state.maxUnlockedSubStep >= 9;
@@ -1281,7 +1295,7 @@ class MMTStore {
   getMaxUnlockedStageIndex() {
     const STAGES = [
       'seasons', 'calendar_dates', 'macro_overview', 'activities_selection',
-      'cuisines_markets', 'grantex_accounts', 'transit_booking', 'hotels_booking',
+      'cuisines_markets', 'wallet_accounts', 'transit_booking', 'hotels_booking',
       'cab_booking', 'activities_prebook', 'live_radar', 'cancellation_engine'
     ];
     for (let i = STAGES.length - 1; i >= 0; i--) {
@@ -1297,7 +1311,7 @@ class MMTStore {
       activities_selection: 2,
       itinerary_schedule: 3,
       cuisines_markets: 4,
-      grantex_accounts: 5,
+      wallet_accounts: 5,
       transit_booking: 6,
       flight_booking: 6,
       flight_hotel_selection: 6,
@@ -1334,9 +1348,9 @@ class MMTStore {
 
   // Mandatory Workflow B: Activity Selection with Deterministic Cap Check + LLM Budget Escalation
   toggleActivityChoice(dayNum, activityId, options = {}) {
+    if (this.governance) return this._governedToggleActivity(dayNum, activityId);
     const guard = this.enforceMutationGuard('itinerary_modification', 'modify_itinerary');
     if (!guard.valid) return { success: false, error: guard.reason };
-
     const persona = this.getActivePersona();
     const curSelections = this.state.dayActivitySelections[dayNum] || [];
     const pool = this.state.candidateActivities[dayNum] || [];
@@ -1366,7 +1380,7 @@ class MMTStore {
 
       const capCheck = validateRule3IndividualSpendingCap({
         members: [persona],
-        walletAccounts: this.state.grantexAccounts,
+        walletAccounts: this.state.walletAccounts,
         existingCommittedByMember: { [persona.id]: baseTripPkg + totalActivityCost },
         proposedIncrementalByMember: { [persona.id]: toIntegerInr(targetAct.cost) }
       });
@@ -1483,11 +1497,17 @@ class MMTStore {
   }
 
   dismissBudgetAlert() {
+    const pid = this.state.budgetAlert?.proposalId;
+    if (this.governance && pid) {
+      const p = this.governance.state.proposals[pid];
+      this.governance.command('REJECT', { proposalId: pid, version: p?.version, comment: 'Declined by traveller' }).then(r => { if (!r.ok) this._govMsg(`⛔ ${r.error}`); });
+    }
     this.state.budgetAlert = null;
     this.notify("BUDGET_ALERT_DISMISSED", {});
   }
 
   increaseMemberBudget(memberId, newBudgetAmount, actorId = null) {
+    if (this.governance && this.state.budgetAlert?.proposalId) return this._governedDecide(this.state.budgetAlert.proposalId, true);
     const actingId = actorId || memberId;
     if (actingId !== memberId) {
       const actor = this.state.members.find(m => m.id === actingId);
@@ -1933,9 +1953,9 @@ class MMTStore {
   approveItineraryAndProceedToBooking() {
     const admin = this.state.members.find(m => m.role === "Trip Admin") || this.getActivePersona();
 
-    // Unlock Step 5 (Group Wallet (Simulated Payment Gateway) Autonomous Accounts)
+    // Unlock Step 5 (Group Wallet Autonomous Accounts)
     this.state.maxUnlockedSubStep = Math.max(this.state.maxUnlockedSubStep, 5);
-    this.state.itinerarySubStep = "grantex_accounts";
+    this.state.itinerarySubStep = "wallet_accounts";
 
     // Chat announcements
     this.state.chatMessages.push({
@@ -1943,7 +1963,7 @@ class MMTStore {
       sender: admin.name,
       role: "Trip Admin",
       isAI: false,
-      text: "🏆 Group itinerary is officially finalized and approved! Day-wise schedule and culinary stops are locked. Moving to Accounts to deposit initial budgets via Group Wallet (Simulated Payment Gateway) delegated vault.",
+      text: "🏆 Group itinerary is officially finalized and approved! Day-wise schedule and culinary stops are locked. Moving to Accounts to deposit initial budgets via Group Wallet delegated vault.",
       time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
     });
 
@@ -1956,26 +1976,27 @@ class MMTStore {
       time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
     });
 
-    this.notify("ITINERARY_SUBSTEP_CHANGED", { step: "grantex_accounts" });
+    this.notify("ITINERARY_SUBSTEP_CHANGED", { step: "wallet_accounts" });
   }
 
   // Group Wallet Autonomous Agent Vault Methods (Simulated Payment Gateway Protocol)
-  authorizeGrantexDeposit(memberId, customAmount = null, actorId = null) {
-    return this.depositMemberGrantexContribution(memberId, customAmount, actorId);
+  authorizeWalletDeposit(memberId, customAmount = null, actorId = null) {
+    return this.depositMemberWalletContribution(memberId, customAmount, actorId);
   }
 
-  isAllGrantexDeposited() {
+  isAllWalletDeposited() {
     const version = this.state.governance.proposalVersion;
-    return (this.state.grantexAccounts || []).length > 0 &&
-      (this.state.grantexAccounts || []).every(a => {
-        if (a.grantStatus !== "authorized") return false;
+    return (this.state.walletAccounts || []).length > 0 &&
+      (this.state.walletAccounts || []).every(a => {
+        if (a.grantStatus !== 'authorized') return false;
         const app = this.state.governance.approvals.payments[a.memberId];
         return !app || app.proposalVersion === version;
       });
   }
 
   // Decision Rights: Each traveller must approve their OWN payment share
-  depositMemberGrantexContribution(memberId, customAmount = null, actorId = null) {
+  depositMemberWalletContribution(memberId, customAmount = null, actorId = null) {
+    if (this.governance && !this._governedPass) return this._governedPaymentApproval(memberId);
     const actingId = actorId || memberId;
     if (actingId !== memberId) {
       const actor = this.state.members.find(m => m.id === actingId);
@@ -2002,11 +2023,11 @@ class MMTStore {
         approverIdentity: actor?.name || actingId,
         status: 'Rejected'
       });
-      this.notify("POLICY_BLOCKED", this.state.lastPolicyBlock);
+      this.notify('POLICY_BLOCKED', this.state.lastPolicyBlock);
       return { success: false, error: err };
     }
 
-    const acct = this.state.grantexAccounts.find(a => a.memberId === memberId);
+    const acct = this.state.walletAccounts.find(a => a.memberId === memberId);
     if (!acct) return { success: false, error: 'Account not found' };
     if (customAmount !== null && customAmount !== undefined) {
       acct.initialDeposit = toIntegerInr(customAmount);
@@ -2034,7 +2055,7 @@ class MMTStore {
       agentName: 'Payment Agent',
       taskPerformed: 'Recorded individual Group Wallet authorization',
       inputSummary: `${acct.memberName} deposit ₹${toIntegerInr(acct.initialDeposit).toLocaleString()} (v${this.state.governance.proposalVersion})`,
-      outputSummary: `Authorized token ${acct.grantexToken.substring(0, 14)}...`,
+      outputSummary: `Authorized token ${acct.walletToken.substring(0, 14)}...`,
       decision: 'Individual share approved by owner',
       executionSource: 'Labelled Simulation',
       policyValidationResult: 'PASS',
@@ -2052,23 +2073,23 @@ class MMTStore {
 
     this.state.chatMessages.push({
       id: `msg-${Date.now()}`,
-      sender: "Group Wallet (Simulated Payment Gateway)",
-      role: "Deposit Verified",
+      sender: 'Group Wallet',
+      role: 'Deposit Verified',
       isAI: true,
-      text: `💳 DEPOSIT CONFIRMED: ${acct.memberName} approved and deposited ₹${toIntegerInr(acct.initialDeposit).toLocaleString()} into Group Wallet (Simulated Payment Gateway) (${acct.grantexToken.substring(0, 14)}...).`,
+      text: `💳 DEPOSIT CONFIRMED: ${acct.memberName} approved and deposited ₹${toIntegerInr(acct.initialDeposit).toLocaleString()} into Group Wallet (${acct.walletToken.substring(0, 14)}...).`,
       time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
     });
     this.state.revealedMessageCount = this.state.chatMessages.length;
-    this.notify("GRANTEX_ACCOUNT_UPDATED", { memberId, account: acct });
+    this.notify('WALLET_ACCOUNT_UPDATED', { memberId, account: acct });
     return { success: true, account: acct };
   }
 
-  nudgePendingGrantexMembers() {
-    const pending = this.state.grantexAccounts.filter(a => a.grantStatus !== "authorized");
+  nudgePendingWalletMembers() {
+    const pending = this.state.walletAccounts.filter(a => a.grantStatus !== 'authorized');
     if (pending.length === 0) {
       this.state.chatMessages.push({
         id: `msg-${Date.now()}`,
-        sender: "Payment Agent",
+        sender: 'Payment Agent',
         role: "Group Wallet Copilot",
         isAI: true,
         text: "✅ All travellers have already approved and deposited their Group Wallet contribution! Ready for Admin pool confirmation.",
@@ -2086,16 +2107,24 @@ class MMTStore {
       });
     }
     this.state.revealedMessageCount = this.state.chatMessages.length;
-    this.notify("GRANTEX_MEMBERS_NUDGED", { pendingCount: pending.length });
+    this.notify("WALLET_MEMBERS_NUDGED", { pendingCount: pending.length });
   }
 
-  approveAllGrantexDeposits() {
+  approveAllWalletDeposits() {
+    if (this.governance) {
+      const pay = this.governance.state?.derived?.paymentStatus || {};
+      const missing = Object.entries(pay).filter(([, v]) => !v.approved).map(([id]) => this.governance.person(id)?.name || id);
+      if (missing.length) {
+        this._govMsg(`⛔ Rule 5 — individual financial consent: the Trip Admin cannot approve other travellers' shares. Awaiting signed consent from ${missing.join(', ')}.`);
+        return { success: false, error: 'Individual consent required' };
+      }
+    }
     const guard = this.enforceMutationGuard('payment_commitment', 'modify_budget');
     if (!guard.valid) return { success: false, error: guard.reason };
 
     const version = this.state.governance.proposalVersion;
-    const unapproved = (this.state.grantexAccounts || []).filter(acct => {
-      if (acct.grantStatus !== "authorized") return true;
+    const unapproved = (this.state.walletAccounts || []).filter(acct => {
+      if (acct.grantStatus !== 'authorized') return true;
       const app = this.state.governance.approvals.payments[acct.memberId];
       return app && app.proposalVersion !== version;
     });
@@ -2114,17 +2143,17 @@ class MMTStore {
       });
       this.state.chatMessages.push({
         id: `msg-${Date.now()}`,
-        sender: "Payment Agent",
-        role: "Governance Gatekeeper",
+        sender: 'Payment Agent',
+        role: 'Governance Gatekeeper',
         isAI: true,
         text: `⛔ POOL GATE BLOCKED: ${err}`,
         time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
       });
-      this.notify("POLICY_BLOCKED", this.state.lastPolicyBlock);
+      this.notify('POLICY_BLOCKED', this.state.lastPolicyBlock);
       return { success: false, error: err };
     }
 
-    const totalPool = this.state.grantexAccounts.reduce((sum, a) => sum + toIntegerInr(a.initialDeposit), 0);
+    const totalPool = this.state.walletAccounts.reduce((sum, a) => sum + toIntegerInr(a.initialDeposit), 0);
     const admin = this.state.members.find(m => m.role === "Trip Admin") || this.getActivePersona();
     this.state.chatMessages.push({
       id: `msg-${Date.now()}`,
@@ -2179,12 +2208,12 @@ class MMTStore {
     this.skipFlightBooking();
   }
 
-  authorizeAllGrantexAccounts() {
-    return this.approveAllGrantexDeposits();
+  authorizeAllWalletAccounts() {
+    return this.approveAllWalletDeposits();
   }
 
-  advanceFromGrantexToFlights() {
-    return this.approveAllGrantexDeposits();
+  advanceFromWalletToFlights() {
+    return this.approveAllWalletDeposits();
   }
 
   selectTransitMode(mode) {
@@ -2262,6 +2291,7 @@ class MMTStore {
   }
 
   executeAgenticFlightBooking() {
+    if (this.governance && !this._governedPass) return this._governedBooking('flight', () => this.executeAgenticFlightBooking());
     const guard = this.enforceMutationGuard('booking', 'execute_booking');
     if (!guard.valid) return { success: false, error: guard.reason };
 
@@ -2307,7 +2337,7 @@ class MMTStore {
     this.state.members.forEach(m => { proposedByMember[m.id] = fare; });
     const capCheck = validateRule3IndividualSpendingCap({
       members: this.state.members,
-      walletAccounts: this.state.grantexAccounts,
+      walletAccounts: this.state.walletAccounts,
       proposedIncrementalByMember: proposedByMember
     });
     if (!capCheck.valid) {
@@ -2327,7 +2357,7 @@ class MMTStore {
     // Approval & proposal version check
     this.state.governance.monitoringCounters.paymentAttempts += 1;
     const version = this.state.governance.proposalVersion;
-    for (const acct of this.state.grantexAccounts) {
+    for (const acct of this.state.walletAccounts) {
       if (acct.grantStatus !== 'authorized') {
         this.state.governance.monitoringCounters.paymentFailures += 1;
         const err = `Payment authorization missing for ${acct.memberName}`;
@@ -2361,7 +2391,7 @@ class MMTStore {
     this.state.isFlightSkipped = false;
     this.state.isTransitSkipped = false;
 
-    this.state.grantexAccounts.forEach(acct => {
+    this.state.walletAccounts.forEach(acct => {
       acct.spent = toIntegerInr(acct.spent) + fare;
       acct.balance = Math.max(0, toIntegerInr(acct.initialDeposit) - acct.spent);
       acct.deductions.push({
@@ -2490,6 +2520,7 @@ class MMTStore {
   }
 
   executeAgenticHotelLocationBooking(locIdx) {
+    if (this.governance && !this._governedPass) return this._governedBooking('hotel', () => this.executeAgenticHotelLocationBooking(locIdx));
     const guard = this.enforceMutationGuard('booking', 'execute_booking');
     if (!guard.valid) return { success: false, error: guard.reason };
 
@@ -2543,7 +2574,7 @@ class MMTStore {
     this.state.members.forEach(m => { proposedByMember[m.id] = totalCostPerHead; });
     const capCheck = validateRule3IndividualSpendingCap({
       members: this.state.members,
-      walletAccounts: this.state.grantexAccounts,
+      walletAccounts: this.state.walletAccounts,
       proposedIncrementalByMember: proposedByMember
     });
     if (!capCheck.valid) {
@@ -2571,7 +2602,7 @@ class MMTStore {
       roomCombination: hotel.roomCombination
     };
 
-    this.state.grantexAccounts.forEach(acct => {
+    this.state.walletAccounts.forEach(acct => {
       acct.spent = toIntegerInr(acct.spent) + totalCostPerHead;
       acct.balance = Math.max(0, toIntegerInr(acct.initialDeposit) - acct.spent);
       acct.deductions.push({
@@ -2684,6 +2715,7 @@ class MMTStore {
   }
 
   executeAgenticCabBooking() {
+    if (this.governance && !this._governedPass) return this._governedBooking('cab', () => this.executeAgenticCabBooking());
     const guard = this.enforceMutationGuard('booking', 'execute_booking');
     if (!guard.valid) return { success: false, error: guard.reason };
 
@@ -2695,7 +2727,7 @@ class MMTStore {
     this.state.cabBookingPnr = cabPnr;
     this.state.isCabSkipped = false;
 
-    this.state.grantexAccounts.forEach(acct => {
+    this.state.walletAccounts.forEach(acct => {
       acct.spent = toIntegerInr(acct.spent) + costPerPerson;
       acct.balance = Math.max(0, toIntegerInr(acct.initialDeposit) - acct.spent);
       acct.deductions.push({
@@ -2785,6 +2817,7 @@ class MMTStore {
   }
 
   executeAgenticActivityPrebooking() {
+    if (this.governance && !this._governedPass) return this._governedBooking('activities', () => this.executeAgenticActivityPrebooking());
     const guard = this.enforceMutationGuard('booking', 'execute_booking');
     if (!guard.valid) return { success: false, error: guard.reason };
 
@@ -2797,7 +2830,7 @@ class MMTStore {
     this.state.isActivitiesSkipped = false;
 
     if (totalActsCostPerHead > 0) {
-      this.state.grantexAccounts.forEach(acct => {
+      this.state.walletAccounts.forEach(acct => {
         acct.spent = toIntegerInr(acct.spent) + totalActsCostPerHead;
         acct.balance = Math.max(0, toIntegerInr(acct.initialDeposit) - acct.spent);
         acct.deductions.push({
@@ -2911,6 +2944,7 @@ class MMTStore {
   }
 
   toggleHotelSelection(hotelId) {
+    if (!Array.isArray(this.state.selectedHotelIds)) this.state.selectedHotelIds = [];
     const exists = this.state.selectedHotelIds.includes(hotelId);
     if (exists) {
       this.state.selectedHotelIds = this.state.selectedHotelIds.filter(id => id !== hotelId);
@@ -3134,10 +3168,10 @@ class MMTStore {
     // Check for swap / reorder / switch keywords
     const swapKeywords = ['swap', 'switch', 'interchange', 'exchange', 'flip', 'move', 'replace', 'reorder', 'shuffle', 'reshuffle'];
     const hasSwapWord = swapKeywords.some(kw => lower.includes(kw));
-    const mentionsOrchestrator = (lower.includes('@orchestrator') || lower.includes('@myra')) || (lower.includes('orchestrator') || lower.includes('myra'));
+    const mentionsOrchestrator = lower.includes('@orchestrator') || lower.includes('gto');
 
     if (!hasSwapWord && !mentionsOrchestrator) return null;
-    // If mentions myra and words like "change days" or "rearrange days"
+    // If mentions gto and words like "change days" or "rearrange days"
     const hasRearrangeWord = lower.includes('rearrange') || lower.includes('re-order') || lower.includes('trade');
     if (!hasSwapWord && !hasRearrangeWord) return null;
 
@@ -3238,7 +3272,7 @@ class MMTStore {
 
     const actionKeywords = ['add', 'choose', 'select', 'pick', 'include', 'remove', 'delete', 'drop', 'do', 'book'];
     const hasAction = actionKeywords.some(kw => new RegExp(`\\b${kw}\\b`, 'i').test(lower));
-    const mentionsOrchestrator = (lower.includes('@orchestrator') || lower.includes('@myra')) || (lower.includes('orchestrator') || lower.includes('myra'));
+    const mentionsOrchestrator = lower.includes('@orchestrator') || lower.includes('gto');
 
     if (!hasAction && !mentionsOrchestrator) return null;
 
@@ -3304,7 +3338,7 @@ class MMTStore {
     const actionKeywords = ['add', 'choose', 'select', 'pick', 'include', 'try', 'eat', 'taste', 'visit', 'book', 'schedule', 'remove', 'delete'];
     const hasAction = actionKeywords.some(kw => new RegExp(`\\b${kw}\\b`, 'i').test(lower));
     const mentionsFoodOrMarket = lower.includes('cuisine') || lower.includes('food') || lower.includes('market') || lower.includes('bazaar') || lower.includes('thali') || lower.includes('restaurant') || lower.includes('cafe') || lower.includes('meal') || lower.includes('lunch') || lower.includes('dinner');
-    const mentionsOrchestrator = (lower.includes('@orchestrator') || lower.includes('@myra')) || (lower.includes('orchestrator') || lower.includes('myra'));
+    const mentionsOrchestrator = lower.includes('@orchestrator') || lower.includes('gto');
 
     if (!hasAction && !mentionsFoodOrMarket && !mentionsOrchestrator) return null;
 
@@ -3356,7 +3390,7 @@ class MMTStore {
     const lower = text.toLowerCase();
     const swapIntent = this.parseDaySwapIntent(text);
 
-    // 1. Natural Language Day Swapping via Myra
+    // 1. Natural Language Day Swapping via Orchestrator
     if (swapIntent && swapIntent.isSwapIntent) {
       setTimeout(() => {
         const maxDays = this.state.macroDays.length;
@@ -3526,7 +3560,7 @@ class MMTStore {
     }
 
     // 2. Requirement 5 & 2: Passive AI responds dynamically when tagged @Orchestrator or on vote/conflict questions
-    if ((text.toLowerCase().includes('@orchestrator') || text.toLowerCase().includes('@myra')) || text.toLowerCase().includes("budget") || text.toLowerCase().includes("vote") || text.toLowerCase().includes("conflict") || text.toLowerCase().includes("logic") || text.toLowerCase().includes("lock") || text.toLowerCase().includes("summary")) {
+    if (text.toLowerCase().includes("@orchestrator") || text.toLowerCase().includes("budget") || text.toLowerCase().includes("vote") || text.toLowerCase().includes("conflict") || text.toLowerCase().includes("logic") || text.toLowerCase().includes("lock") || text.toLowerCase().includes("summary")) {
       setTimeout(() => {
         let aiReply = "I'm monitoring in passive mode (Level 0: Observe). I'll alert the group if any schedule change impacts Priya's pure veg meals or Rohan's 11:30 AM demo.";
         
@@ -3567,7 +3601,7 @@ class MMTStore {
   // ===========================================================================
 
   // Requirement 2: Centralized Group Repository for all Booking Info & Tickets
-  calculateTotalGrantexSpent() {
+  calculateTotalWalletSpent() {
     let total = 0;
     if (this.state.isFlightBooked) total += 35600;
     const bookedLocs = Object.values(this.state.bookedHotelsByLocation || {});
@@ -3577,9 +3611,9 @@ class MMTStore {
     return total > 0 ? total : 74500;
   }
 
-  getRemainingGrantexBalance() {
-    const totalDeposited = (this.state.grantexAccounts || []).reduce((sum, a) => sum + (a.initialDeposit || 0), 0) || 100000;
-    const totalSpent = (this.state.grantexAccounts || []).reduce((sum, a) => sum + (a.spent || 0), 0);
+  getRemainingWalletBalance() {
+    const totalDeposited = (this.state.walletAccounts || []).reduce((sum, a) => sum + (a.initialDeposit || 0), 0) || 100000;
+    const totalSpent = (this.state.walletAccounts || []).reduce((sum, a) => sum + (a.spent || 0), 0);
     return Math.max(0, totalDeposited - totalSpent);
   }
 
@@ -3750,10 +3784,10 @@ class MMTStore {
     };
   }
 
-  // Requirement 3: Cancellation Simulator & Group Wallet (Simulated Payment Gateway) Autonomous Refund
+  // Requirement 3: Cancellation Simulator & Group Wallet Autonomous Refund
   simulateCancellation(memberId) {
     const member = this.state.members.find(m => m.id === memberId) || this.state.members[2]; // Rohan by default
-    const acct = this.state.grantexAccounts.find(a => a.memberId === member.id);
+    const acct = this.state.walletAccounts.find(a => a.memberId === member.id);
     const totalPaid = acct ? acct.spent : 19850;
 
     // Policies:
@@ -3861,7 +3895,7 @@ class MMTStore {
       this.state.cancelledMemberIds.push(member.id);
     }
 
-    const acct = this.state.grantexAccounts.find(a => a.memberId === member.id);
+    const acct = this.state.walletAccounts.find(a => a.memberId === member.id);
     if (acct) {
       acct.spent = Math.max(0, toIntegerInr(acct.spent) - toIntegerInr(sim.refundAmount));
       acct.balance = Math.min(toIntegerInr(acct.initialDeposit), toIntegerInr(acct.balance) + toIntegerInr(sim.refundAmount));
@@ -3943,6 +3977,12 @@ class MMTStore {
   }
 
   triggerDisruptionScenario(scenarioId) {
+    if (this.governance && !this._governedPass) {
+      return this.governance.command('TRIGGER_DISRUPTION', { scenarioId }).then(r => {
+        if (!r.ok) return this._govMsg(`⛔ ${r.error}`);
+        this._withPass(() => this.triggerDisruptionScenario(scenarioId));
+      });
+    }
     const scenario = DISRUPTION_SCENARIOS.find(s => s.id === scenarioId) || DISRUPTION_SCENARIOS[0];
     this.state.disruptionState.activeScenarioId = scenario.id;
     this.state.disruptionState.affectedMemberId = scenario.affectedMemberId;
@@ -4005,6 +4045,11 @@ class MMTStore {
   }
 
   approveGroupDisruptionReplan() {
+    if (this.governance) {
+      const p = this.governance.openProposals('recovery')[0];
+      if (!p) return this._govMsg('⏳ The Support Agent has not yet produced a validated recovery proposal.');
+      return this._governedDecide(p.id, true);
+    }
     const actor = this.getActivePersona();
     this.state.disruptionState.adminApproved = true;
     this.state.governance.approvals.disruption = {
@@ -4035,10 +4080,16 @@ class MMTStore {
     const scope = this.state.disruptionState.scope;
     const admin = this.state.members.find(m => m.role === "Trip Admin") || this.getActivePersona();
 
-    if (scope === "group" && !this.state.disruptionState.adminApproved) {
+    if (this.governance) {
+      const approved = this.governance.latestProposal('recovery');
+      if (!approved || approved.status !== 'APPROVED') {
+        this._govMsg('⛔ Material disruption recovery requires approval by the Trip Admin (and Operations above ₹5,000) before it can be applied.');
+        return { success: false, error: 'Human approval required' };
+      }
+    } else if (scope === 'group' && !this.state.disruptionState.adminApproved) {
       const err = 'Group-wide disruption replanning requires explicit Trip Admin approval first.';
       this.state.lastPolicyBlock = { rule: 'HUMAN_APPROVAL_GATE', reason: err };
-      this.notify("POLICY_BLOCKED", this.state.lastPolicyBlock);
+      this.notify('POLICY_BLOCKED', this.state.lastPolicyBlock);
       return { success: false, error: err };
     }
 
@@ -4124,10 +4175,11 @@ class MMTStore {
     this.notify("DISRUPTION_REPLAN_RESET", {});
   }
 
-  updateSentinelConsent(key, value) {
-    if (this.state.sentinelMonitoring.consentSettings[key] !== undefined) {
-      this.state.sentinelMonitoring.consentSettings[key] = value;
-      this.notify("SENTINEL_CONSENT_UPDATED", { key, value });
+  // Requirement 6: Support Agent Monitoring & Consent Settings
+  updateSupportConsent(key, value) {
+    if (this.state.supportMonitoring.consentSettings[key] !== undefined) {
+      this.state.supportMonitoring.consentSettings[key] = value;
+      this.notify("SUPPORT_CONSENT_UPDATED", { key, value });
     }
   }
 
@@ -4155,7 +4207,7 @@ class MMTStore {
 
     const pending = [];
     if (!this.state.isDecisionLocked) pending.push('Travel Dates (Admin)');
-    if (!this.isAllGrantexDeposited()) pending.push('Individual Wallet Approvals');
+    if (!this.isAllWalletDeposited()) pending.push('Individual Wallet Approvals');
 
     const lockCheck = validateRule2PlanLock({
       planStartTimestamp: this.state.governance.planStartTimestamp,
@@ -4238,7 +4290,7 @@ class MMTStore {
   getPlanLockStatus(now = Date.now()) {
     const pending = [];
     if (!this.state.isDecisionLocked) pending.push('Travel Dates (Admin)');
-    if (!this.isAllGrantexDeposited()) pending.push('Individual Wallet Approvals');
+    if (!this.isAllWalletDeposited()) pending.push('Individual Wallet Approvals');
     return evaluatePlanLockStatus({
       planStartTimestamp: this.state.governance.planStartTimestamp,
       now,
@@ -4258,7 +4310,7 @@ class MMTStore {
   bumpProposalVersion(reason = 'Material itinerary or cost change') {
     this.state.governance.proposalVersion += 1;
     // Mark prior payment approvals as stale (retain version mismatch for audit & UI)
-    (this.state.grantexAccounts || []).forEach(acct => {
+    (this.state.walletAccounts || []).forEach(acct => {
       if (acct.grantStatus === 'authorized') {
         acct.grantStatus = 'pending';
       }
@@ -4329,7 +4381,7 @@ class MMTStore {
   initializeFiveFriendDemo() {
     if (!this.state.members.some(m => m.id === FIFTH_FRIEND_DEMO_MEMBER.id)) {
       this.state.members.push(JSON.parse(JSON.stringify(FIFTH_FRIEND_DEMO_MEMBER)));
-      this.state.grantexAccounts.push({
+      this.state.walletAccounts.push({
         memberId: FIFTH_FRIEND_DEMO_MEMBER.id,
         memberName: FIFTH_FRIEND_DEMO_MEMBER.name,
         role: FIFTH_FRIEND_DEMO_MEMBER.role,
@@ -4338,7 +4390,7 @@ class MMTStore {
         spent: 0,
         balance: 20000,
         grantStatus: "pending",
-        grantexToken: "gw_sim_aditi_9921ef",
+        walletToken: "gw_sim_aditi_9921ef",
         scope: ["travel:flights:book", "travel:hotels:book"],
         deductions: []
       });
@@ -4396,6 +4448,142 @@ class MMTStore {
     this.state.isSpecModalOpen = !this.state.isSpecModalOpen;
     this.notify("SPEC_MODAL_TOGGLED", { isOpen: this.state.isSpecModalOpen });
   }
+
+  // ===================== Governance integration (authoritative engine: backend in live mode) =====================
+  attachGovernance(governance) {
+    this.governance = governance;
+    this._seenGov = new Set();
+    governance.subscribe((gs) => this._onGovernanceState(gs));
+  }
+
+  _withPass(fn) { this._governedPass = true; try { return fn(); } finally { this._governedPass = false; } }
+
+  _govMsg(text, role = 'Governance Guardrail', sender = 'Group Trip Orchestrator') {
+    this.state.chatMessages.push({ id: `msg-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`, sender, role, isAI: true, text, time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) });
+    this.state.revealedMessageCount = this.state.chatMessages.length;
+    this.notify('GOVERNANCE_MESSAGE', { text });
+  }
+
+  _sourceLabel(src) {
+    return { 'live-llm': 'Live LLM', 'fallback-simulation': 'Fallback simulation (LLM unavailable)', 'deterministic-rule': 'Rule engine', simulation: 'Simulation', human: 'Human' }[src] || src;
+  }
+
+  async requestSchedulerProposal() {
+    const r = await this.governance.command('SYNTHESIZE_DATES', {});
+    if (!r.ok) this._govMsg(`⛔ Scheduler Agent: ${r.error}`);
+    return r;
+  }
+
+  async _governedApproveDates() {
+    let p = this.governance.openProposals('travel_dates').find(x => x.status === 'AWAITING_APPROVAL');
+    if (!p) {
+      this._govMsg('⏳ No validated date proposal yet — asking the Scheduler Agent to synthesise one first.');
+      await this.requestSchedulerProposal();
+      p = this.governance.openProposals('travel_dates').find(x => x.status === 'AWAITING_APPROVAL');
+      if (!p) return;
+    }
+    return this._governedDecide(p.id, true);
+  }
+
+  async _governedDecide(proposalId, approve) {
+    const p = this.governance.state.proposals[proposalId];
+    const r = await this.governance.command(approve ? 'APPROVE' : 'REJECT', { proposalId, version: p?.version });
+    if (!r.ok) this._govMsg(`⛔ Decision rights: ${r.error}`);
+    return r;
+  }
+
+  async _governedToggleActivity(dayNum, activityId) {
+    const actor = this.state.activePersonaId;
+    const r = await this.governance.command('TOGGLE_ACTIVITY', { activityId });
+    if (!r.ok) return this._govMsg(`⛔ ${r.error}`);
+    if (r.escalated) return;
+    const sel = (this.governance.state.plan.activitySelections[actor] || []).includes(activityId);
+    const cur = this.state.dayActivitySelections[dayNum] || [];
+    this.state.dayActivitySelections[dayNum] = sel ? [...new Set([...cur, activityId])] : cur.filter(id => id !== activityId);
+    this.notify('ACTIVITY_SELECTION_UPDATED', { dayNum, activityId, selected: sel });
+  }
+
+  async _governedPaymentApproval(memberId) {
+    const actor = this.state.activePersonaId;
+    const gs = this.governance.state;
+    if (memberId !== actor) {
+      return this._govMsg(`⛔ Rule 5 — only ${this.governance.person(memberId)?.name || memberId} can authorise their own share. Switch persona to approve it.`);
+    }
+    const share = gs.derived.shares[actor];
+    if (!share) return this._govMsg('⛔ No payable share for this persona.');
+    const r = await this.governance.command('APPROVE_PAYMENT_SHARE', { planVersion: gs.planVersion, amountInr: share.totalPaise / 100 });
+    if (!r.ok) return this._govMsg(`⛔ ${r.error}`);
+    this._withPass(() => this.depositMemberWalletContribution(memberId, Math.round(share.totalPaise / 100)));
+  }
+
+  async _governedBooking(type, legacy) {
+    const gs = this.governance.state;
+    if (gs?.bookings?.[type]?.status !== 'booked') {
+      const r = await this.governance.command('EXECUTE_BOOKING', { type });
+      if (!r.ok) return this._govMsg(`⛔ Booking Agent blocked (${type}): ${r.error}`, 'Booking Guardrail');
+      this._govMsg(`✅ Booking Agent executed ${type} after authorisation checks — ref ${r.booking?.ref || ''} (simulated inventory; no real payment).`, 'Booking Agent');
+    }
+    this._withPass(legacy);
+  }
+
+  _onGovernanceState(gs) {
+    if (!gs?.proposals) return;
+    let changed = false;
+    const once = (key, fn) => { if (this._seenGov.has(key)) return; this._seenGov.add(key); fn(); changed = true; };
+    const inr = (paise) => '₹' + Math.round(paise / 100).toLocaleString('en-IN');
+    for (const p of Object.values(gs.proposals)) {
+      const d = p.payload || {};
+      if (p.type === 'travel_dates') {
+        if (p.status === 'AWAITING_APPROVAL') once(`${p.id}:await`, () => {
+          const flight = buildCatalog().flights.find(f => f.id === d.recommendedFlightId);
+          const fmt = (iso) => new Date(iso + 'T00:00:00Z').toLocaleString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
+          this.state.synthesizedDateResult = {
+            ...this.state.synthesizedDateResult,
+            dates: `${fmt(d.proposedStartDate)} - ${fmt(d.proposedEndDate)} ${d.proposedStartDate.slice(0, 4)}`,
+            startDate: d.proposedStartDate, endDate: d.proposedEndDate,
+            duration: `${d.tripDurationDays} Days / ${d.tripDurationDays - 1} Nights (${this._sourceLabel(p.source)})`,
+            feasibleFlight: flight ? `${flight.airline} ${flight.flightNo} (${flight.outboundTimes.split('➔')[0].trim()})` : d.recommendedFlightId,
+            constraintCheck: (d.conflicts || []).map(c => c.description).join(' ') || 'No conflicts reported.',
+            fareAdvantage: (d.tradeOffs || [])[0] || '',
+            justification: d.justification, source: p.source, proposalId: p.id, isSynthesized: true
+          };
+          this._govMsg(`🗓️ SCHEDULER AGENT [${this._sourceLabel(p.source)} • rule-validated]: proposes ${d.proposedStartDate} → ${d.proposedEndDate} (${d.tripDurationDays} days) on ${this.state.synthesizedDateResult.feasibleFlight}. ${d.justification} Awaiting Trip Admin approval.`, 'Scheduler Agent');
+        });
+        if (p.status === 'VALIDATION_FAILED') once(`${p.id}:fail`, () => this._govMsg(`⛔ Scheduler output rejected by the rule engine: ${p.validation.errors.join('; ')}`));
+        if (p.status === 'APPROVED') once(`${p.id}:approved`, () => { this._applyApprovedDates(); });
+      }
+      if (p.type === 'budget_escalation') {
+        const alert = {
+          proposalId: p.id, memberId: d.travellerId, memberName: d.travellerName, member: { id: d.travellerId, name: d.travellerName },
+          activityId: d.activityId, activityTitle: d.activityTitle, activity: { id: d.activityId, title: d.activityTitle }, dayNum: d.activityDay,
+          cost: d.activityCostPaise / 100, currentBudget: d.capPaise / 100, budgetCap: d.capPaise / 100, projectedTotal: d.projectedPaise / 100,
+          excessAmount: d.incrementPaise / 100, newSuggestedBudget: d.newCapPaise / 100, suggestedBudget: d.newCapPaise / 100,
+          alternatives: d.alternatives, message: d.message, messageSource: d.messageSource
+        };
+        if (p.status === 'ESCALATED') {
+          if (!this.state.budgetAlert || this.state.budgetAlert.proposalId === p.id) { this.state.budgetAlert = alert; changed = true; }
+          once(`${p.id}:detected`, () => this._govMsg(`⚠️ RULE ENGINE — individual cap breach: ${d.travellerName} adding "${d.activityTitle}" → projected ${inr(d.projectedPaise)} vs cap ${inr(d.capPaise)} (excess ${inr(d.incrementPaise)}). Activity held; only ${d.travellerName} can decide.`, 'Payment Agent'));
+          if (d.message) once(`${p.id}:msg`, () => this._govMsg(`💬 PAYMENT AGENT [${this._sourceLabel(d.messageSource)}] to ${d.travellerName}: ${d.message}`, 'Payment Agent'));
+        }
+        if (p.status === 'APPROVED') once(`${p.id}:approved`, () => {
+          const cur = this.state.dayActivitySelections[d.activityDay] || [];
+          if (!cur.includes(d.activityId)) this.state.dayActivitySelections[d.activityDay] = [...cur, d.activityId];
+          const m = this.state.members.find(x => x.id === d.travellerId);
+          if (m) { m.hardLimit = d.newCapPaise / 100; m.flexBudget = d.newCapPaise / 100; }
+          if (this.state.budgetAlert?.proposalId === p.id) this.state.budgetAlert = null;
+          this._govMsg(`✅ ${d.travellerName} personally approved raising their own cap to ${inr(d.newCapPaise)} for "${d.activityTitle}". Plan version advanced; earlier payment consents are now stale.`, 'Payment Agent');
+        });
+        if (['REJECTED', 'CANCELLED'].includes(p.status)) once(`${p.id}:closed`, () => { if (this.state.budgetAlert?.proposalId === p.id) this.state.budgetAlert = null; });
+      }
+      if (p.type === 'recovery') {
+        if (p.status === 'AWAITING_APPROVAL') once(`${p.id}:await`, () => this._govMsg(`🛟 SUPPORT AGENT [${this._sourceLabel(p.source)}]: recommends "${d.title}" (${inr(d.amountPaise)} total). ${d.explanation || ''} Requires: ${p.requiredApprovers.map(r => r.label).join(' + ')}.`, 'Support Agent'));
+        if (p.status === 'APPROVED') once(`${p.id}:approved`, () => { this.state.disruptionState.adminApproved = true; this.state.disruptionState.selectedOptionId = d.optionId; });
+      }
+    }
+    if (changed) this.notify('GOVERNANCE_SYNC', {});
+  }
+
 }
 
-export const mmtState = new MMTStore();
+export const tripState = new TripStore();
+

@@ -24,12 +24,12 @@ export function renderLiveTripDashboard(container) {
       </div>
 
       <!-- Live Monitoring Support Agent & Disruption Trigger Box -->
-      <div class="monitoring-sentinel-card ${isDisrupted ? 'alert-active' : ''}">
-        <div class="sentinel-left">
-          <div class="sentinel-radar-icon">${isDisrupted ? '⚠️' : '📡'}</div>
+      <div class="monitoring-support-card ${isDisrupted ? 'alert-active' : ''}">
+        <div class="support-left">
+          <div class="support-radar-icon">${isDisrupted ? '⚠️' : '📡'}</div>
           <div>
             <h4>${isDisrupted ? 'Real-Time Disruption Alert Detected' : 'Group Trip Orchestrator Real-Time Support Agent Active (Level 0: Observe)'}</h4>
-            <p class="sentinel-text">
+            <p class="support-text">
               ${isDisrupted 
                 ? disruption.trigger 
                 : 'Monitoring 1 flight route, 2 hotel check-in cutoffs, and Shillong weather radar. All systems operational.'
@@ -38,7 +38,7 @@ export function renderLiveTripDashboard(container) {
           </div>
         </div>
 
-        <div class="sentinel-right">
+        <div class="support-right">
           ${!isDisrupted && !isResolved ? `
             <button class="btn btn-warning" id="btn-trigger-disruption">
               ⚡ Simulate 90-Min Flight Delay
@@ -209,3 +209,4 @@ export function renderLiveTripDashboard(container) {
     appState.notify("DISRUPTION_RESET", {});
   });
 }
+

@@ -1,5 +1,5 @@
 // scratch/test-mobile-responsiveness.js - Automated Test Suite for Mobile Responsiveness & Bottom Navigation
-import { mmtState } from '../js/mmt-state.js';
+import { tripState } from '../js/trip-state.js';
 import { renderFullscreenChat } from '../js/views/fullscreen-chat.js';
 
 let passed = 0;
@@ -56,7 +56,7 @@ console.log('🚀 Starting Mobile Responsiveness & Bottom Navigation Test Suite.
 
 // 1. Test Bottom Navigation Bar presence and placement
 console.log('--- TEST 1: Bottom Navigation Bar Structure & Location ---');
-mmtState.setDeviceMode('mobile');
+tripState.setDeviceMode('mobile');
 let container = createMockContainer();
 renderFullscreenChat(container);
 
@@ -73,10 +73,10 @@ const splitBodyIndex = container.innerHTML.indexOf('id="split-workspace-body"');
 const bottomNavIndex = container.innerHTML.indexOf('id="mobile-bottom-nav"');
 assert(bottomNavIndex > splitBodyIndex, 'Bottom Navigation Bar is positioned AFTER split-workspace-body in DOM tree');
 
-// 3. Test Tab Switching via mmtState
+// 3. Test Tab Switching via tripState
 console.log('\n--- TEST 2: Bottom Navigation Tab Switching ---');
-mmtState.setMobileActiveTab('chat');
-assert(mmtState.state.mobileActiveTab === 'chat', 'State mobileActiveTab switches to "chat"');
+tripState.setMobileActiveTab('chat');
+assert(tripState.state.mobileActiveTab === 'chat', 'State mobileActiveTab switches to "chat"');
 
 container = createMockContainer();
 renderFullscreenChat(container);
@@ -84,8 +84,8 @@ assert(container.innerHTML.includes('btn-m-bottom-tab btn-m-segment active" id="
 assert(container.innerHTML.includes('split-preview-column mobile-pane-hidden'), 'Review canvas column has .mobile-pane-hidden when chat tab active');
 assert(!container.innerHTML.includes('split-chat-column mobile-pane-hidden'), 'Chat column is visible when chat tab active');
 
-mmtState.setMobileActiveTab('preview');
-assert(mmtState.state.mobileActiveTab === 'preview', 'State mobileActiveTab switches to "preview"');
+tripState.setMobileActiveTab('preview');
+assert(tripState.state.mobileActiveTab === 'preview', 'State mobileActiveTab switches to "preview"');
 
 container = createMockContainer();
 renderFullscreenChat(container);
@@ -101,7 +101,7 @@ const stages = [
   'macro_overview',
   'activities_selection',
   'cuisines_markets',
-  'grantex_accounts',
+  'wallet_accounts',
   'transit_booking',
   'hotels_booking',
   'cab_booking',
@@ -110,7 +110,7 @@ const stages = [
 ];
 
 stages.forEach(stage => {
-  mmtState.setActiveChatInterventionStage(stage);
+  tripState.setActiveChatInterventionStage(stage);
   const c = createMockContainer();
   try {
     renderFullscreenChat(c);
@@ -122,8 +122,8 @@ stages.forEach(stage => {
 });
 
 // 5. Reset to Desktop Mode
-mmtState.setDeviceMode('desktop');
-assert(mmtState.state.deviceMode === 'desktop', 'Device mode successfully toggles back to desktop');
+tripState.setDeviceMode('desktop');
+assert(tripState.state.deviceMode === 'desktop', 'Device mode successfully toggles back to desktop');
 
 console.log(`\n========================================`);
 console.log(`Mobile Test Results: ${passed} Passed, ${failed} Failed`);

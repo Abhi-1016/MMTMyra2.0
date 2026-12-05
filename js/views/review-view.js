@@ -1,12 +1,12 @@
 // js/views/review-view.js - Authentic Group Trip Orchestrator Review Booking & Scoped Permission Contract (Stages 16-18 & Section 8)
 
-import { mmtState } from '../mmt-state.js';
+import { tripState } from '../trip-state.js';
 
 export function renderReviewView(container) {
-  const members = mmtState.state.members;
-  const flight = mmtState.state.selectedFlight;
-  const hotels = mmtState.state.selectedHotels;
-  const isSpikeOpen = mmtState.state.isPriceSpikeModalOpen;
+  const members = tripState.state.members;
+  const flight = tripState.state.selectedFlight;
+  const hotels = tripState.state.selectedHotels;
+  const isSpikeOpen = tripState.state.isPriceSpikeModalOpen;
 
   const flightTotal = flight.price * 4;
   const hotelTotal = (hotels[0].pricePerNight + hotels[1].pricePerNight) * 2; // 2 nights each
@@ -18,7 +18,7 @@ export function renderReviewView(container) {
   const perPerson = Math.round(netTotal / 4);
 
   container.innerHTML = `
-    <div class="mmt-page-main">
+    <div class="gto-page-main">
       <div style="margin-bottom: 20px;">
         <span style="font-size: 11px; font-weight: 700; color: #7e7e7e; text-transform: uppercase;">
           Stage 18 • Scoped Booking Permission & Review
@@ -41,7 +41,7 @@ export function renderReviewView(container) {
             <strong>Exception Detected:</strong> IndiGo 6E-542 last 2 seats experienced a fare surge from ₹6,200 to ₹7,850 (+₹1,650/seat). This exceeds your agreed <strong>₹1,500 tolerance cap</strong>. Group Trip Orchestrator has paused automated booking and escalated for human confirmation.
           </p>
           <div style="display: flex; gap: 10px; flex-wrap: wrap;">
-            <button class="btn-book-mmt" id="btn-accept-surge" style="font-size: 12px; background: #eb2026;">
+            <button class="btn-book-gto" id="btn-accept-surge" style="font-size: 12px; background: #eb2026;">
               Accept ₹1,650 Surge & Continue
             </button>
             <button class="btn-open-prefs" id="btn-switch-flight" style="font-size: 12px;">
@@ -185,22 +185,23 @@ export function renderReviewView(container) {
 
   // Attach handlers
   container.querySelector('#btn-proceed-to-payment')?.addEventListener('click', () => {
-    mmtState.setStep('payment');
+    tripState.setStep('payment');
   });
 
   container.querySelector('#btn-test-spike-demo')?.addEventListener('click', () => {
-    mmtState.triggerPriceSpikeModal();
+    tripState.triggerPriceSpikeModal();
   });
 
   container.querySelector('#btn-accept-surge')?.addEventListener('click', () => {
-    mmtState.resolvePriceSpike();
+    tripState.resolvePriceSpike();
   });
 
   container.querySelector('#btn-switch-flight')?.addEventListener('click', () => {
-    mmtState.resolvePriceSpike();
+    tripState.resolvePriceSpike();
   });
 
   container.querySelector('#btn-dismiss-surge')?.addEventListener('click', () => {
-    mmtState.resolvePriceSpike();
+    tripState.resolvePriceSpike();
   });
 }
+

@@ -1,18 +1,18 @@
 // js/views/live-view.js - Authentic Group Trip Orchestrator "My Trips" Live Command Center & Disruption Recovery (Stages 21-26 & Section 10)
 
-import { mmtState } from '../mmt-state.js';
+import { tripState } from '../trip-state.js';
 
 export function renderLiveView(container) {
-  const isDisrupted = mmtState.state.isDisruptionActive;
-  const isResolved = mmtState.state.isDisruptionResolved;
+  const isDisrupted = tripState.state.isDisruptionActive;
+  const isResolved = tripState.state.isDisruptionResolved;
 
   container.innerHTML = `
-    <div class="mmt-page-main">
+    <div class="gto-page-main">
       <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; flex-wrap: wrap; gap: 12px;">
         <div>
           <div style="display: inline-flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 800; color: #008542; background: #e6f7ec; padding: 3px 10px; border-radius: 12px;">
             <span style="width: 8px; height: 8px; border-radius: 50%; background: #1ab64f; display: inline-block;"></span>
-            LIVE TRIP DASHBOARD (TRIP #MMT-GRP-8942)
+            LIVE TRIP DASHBOARD (TRIP #GTO-GRP-8942)
           </div>
           <h2 style="font-size: 22px; font-weight: 800; color: #0a223d; margin-top: 4px;">
             Meghalaya Clouds & Waterfalls Escape
@@ -25,7 +25,7 @@ export function renderLiveView(container) {
       </div>
 
       <!-- Real-Time Monitoring Support Agent Card (Stage 22) -->
-      <div class="live-sentinel-banner ${isDisrupted ? 'alert-active' : ''}">
+      <div class="live-support-banner ${isDisrupted ? 'alert-active' : ''}">
         <div style="display: flex; align-items: center; gap: 14px;">
           <span style="font-size: 28px;">${isDisrupted ? '⚠️' : '📡'}</span>
           <div>
@@ -43,7 +43,7 @@ export function renderLiveView(container) {
 
         <div>
           ${!isDisrupted && !isResolved ? `
-            <button class="btn-book-mmt" id="btn-live-simulate-delay" style="background: #f5a623; color: #000; font-size: 12px;">
+            <button class="btn-book-gto" id="btn-live-simulate-delay" style="background: #f5a623; color: #000; font-size: 12px;">
               ⚡ Simulate 90-Min Flight Delay
             </button>
           ` : isResolved ? `
@@ -92,7 +92,7 @@ export function renderLiveView(container) {
               <div style="font-size: 11px; background: #e6f7ec; padding: 6px; border-radius: 4px; margin-bottom: 10px;">
                 Time impact: <strong>0 min wasted</strong> • Extra Cost: <strong style="color: #008542;">₹0</strong>
               </div>
-              <button class="btn-book-mmt btn-choose-opt" data-opt="opt-a" style="width: 100%; font-size: 11px; padding: 6px;">
+              <button class="btn-book-gto btn-choose-opt" data-opt="opt-a" style="width: 100%; font-size: 11px; padding: 6px;">
                 Approve Option A (Admin)
               </button>
             </div>
@@ -150,7 +150,7 @@ export function renderLiveView(container) {
       <!-- Authentic Group Trip Orchestrator Tickets, Passes & Vouchers Cards -->
       <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px;">
         <!-- Boarding Pass Card -->
-        <div style="background: #ffffff; border: 1px solid #e7e7e7; border-radius: 8px; padding: 18px; box-shadow: var(--mmt-shadow-sm);">
+        <div style="background: #ffffff; border: 1px solid #e7e7e7; border-radius: 8px; padding: 18px; box-shadow: var(--gto-shadow-sm);">
           <div style="display: flex; justify-content: space-between; font-size: 12px; font-weight: 800; border-bottom: 1px solid #eee; padding-bottom: 8px; margin-bottom: 12px;">
             <span>✈️ IndiGo 6E-542</span>
             <span style="color: #008542;">Web Check-in Done</span>
@@ -174,7 +174,7 @@ export function renderLiveView(container) {
         </div>
 
         <!-- Chauffeur Card -->
-        <div style="background: #ffffff; border: 1px solid #e7e7e7; border-radius: 8px; padding: 18px; box-shadow: var(--mmt-shadow-sm);">
+        <div style="background: #ffffff; border: 1px solid #e7e7e7; border-radius: 8px; padding: 18px; box-shadow: var(--gto-shadow-sm);">
           <div style="display: flex; justify-content: space-between; font-size: 12px; font-weight: 800; border-bottom: 1px solid #eee; padding-bottom: 8px; margin-bottom: 12px;">
             <span>🚖 Group Trip Orchestrator Dedicated Chauffeur</span>
             <span style="color: #008542;">Assigned</span>
@@ -188,7 +188,7 @@ export function renderLiveView(container) {
         </div>
 
         <!-- Hotel Voucher -->
-        <div style="background: #ffffff; border: 1px solid #e7e7e7; border-radius: 8px; padding: 18px; box-shadow: var(--mmt-shadow-sm);">
+        <div style="background: #ffffff; border: 1px solid #e7e7e7; border-radius: 8px; padding: 18px; box-shadow: var(--gto-shadow-sm);">
           <div style="display: flex; justify-content: space-between; font-size: 12px; font-weight: 800; border-bottom: 1px solid #eee; padding-bottom: 8px; margin-bottom: 12px;">
             <span>🏨 Resort Voucher</span>
             <span style="color: #008542;">Confirmed</span>
@@ -208,17 +208,18 @@ export function renderLiveView(container) {
 
   // Attach handlers
   container.querySelector('#btn-live-simulate-delay')?.addEventListener('click', () => {
-    mmtState.triggerDisruption();
+    tripState.triggerDisruption();
   });
 
   container.querySelectorAll('.btn-choose-opt').forEach(btn => {
     btn.addEventListener('click', () => {
       const opt = btn.getAttribute('data-opt');
-      mmtState.resolveDisruption(opt);
+      tripState.resolveDisruption(opt);
     });
   });
 
   container.querySelector('#btn-reset-disruption')?.addEventListener('click', () => {
-    mmtState.resetDisruption();
+    tripState.resetDisruption();
   });
 }
+

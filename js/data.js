@@ -318,7 +318,7 @@ export const JOURNEY_STAGES = [
     name: "Real-Time Monitoring",
     shortDesc: "Group Trip Orchestrator monitors airline schedule, road landslides, and weather radar in background.",
     actor: "Price & Disruption Watcher",
-    loopholeFix: "Silent sentinel alerting group only when actionable intervention is required.",
+    loopholeFix: "Silent support alerting group only when actionable intervention is required.",
     permissionLevel: "L0/L1: Observe & Alert",
     details: "Group Trip Orchestrator detects 2-hour delay on return flight 6E-689 due to fog at Kolkata transit."
   },
@@ -553,3 +553,4 @@ export const DISRUPTION_SCENARIO = {
     }
   ]
 };
+

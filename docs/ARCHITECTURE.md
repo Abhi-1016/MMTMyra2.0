@@ -4,62 +4,63 @@
 
 > **LLM proposes. Rules verify. Humans approve. System executes.**
 
-Group Trip Orchestrator separates probabilistic natural-language reasoning from deterministic policy enforcement, human decision rights, and simulated execution. No LLM response can mutate trip budgets, override hard member constraints, or commit simulated transactions without passing Ajv schema validation, deterministic policy checks, and explicit human approval gates.
+Group Trip Orchestrator separates probabilistic natural-language reasoning from deterministic policy enforcement, human decision rights, and simulated execution. No LLM response can mutate trip budgets, override hard member constraints, or commit simulated transactions without passing JSON schema validation (`Ajv` and strict structural checks), deterministic policy verification, and explicit human approval gates.
 
-## 2. Architecture Diagram
+## 2. Unified Architecture Diagram
 
 ```mermaid
 flowchart TD
-    UI["Browser UI (index.html, fullscreen-chat.js, governance-panels.js)"]
+    UI["Browser UI (index.html, fullscreen-chat.js, governance-panels.js, governance-console.js)"]
     Home["Home Search & 5-Friend Demo Launcher (home-view.js)"]
-    State["Shared Client State Store (js/mmt-state.js)"]
-    Orch["Orchestrator Coordinator (js/agents/orchestrator.js)"]
+    Store["Unified Client State Store (js/trip-state.js)"]
+    ClientBridge["Authoritative Governance Client (js/agentic/client.js)"]
+    Orch["Client Orchestrator (js/agents/orchestrator.js)"]
 
-    subgraph Agents["Six Specialized Agents"]
-        Pref["Preference Agent\n(Hybrid: Rules + Optional LLM)"]
-        Cons["Consensus Agent\n(Deterministic Dynamic Scoring)"]
-        Sched["Scheduler Agent\n(Live LLM Date Synthesis)"]
-        Pay["Payment Agent\n(Integer Ledger + Live LLM Escalation)"]
-        Book["Booking Agent\n(Guarded Simulated Executor)"]
-        Supp["Support Agent\n(Disruptions + Live LLM Recovery)"]
+    subgraph Agents["Seven-Agent System"]
+        Coordinator["Orchestrator (Deterministic Routing & Dependency Gates)"]
+        Pref["Preference Agent (Deterministic Constraint Extraction)"]
+        Cons["Consensus Agent (Dynamic Multi-Factor Scoring)"]
+        Sched["Scheduler Agent (Live LLM Workflow A + Rule Validator)"]
+        Pay["Payment Agent (Integer INR/Paise Ledger + Live LLM Workflow B)"]
+        Book["Booking Agent (Guarded Simulated Executor)"]
+        Supp["Support Agent (Disruptions + Live LLM Workflow C)"]
     end
 
-    subgraph Governance["Deterministic Governance Layer (js/governance/)"]
-        Ajv["Ajv JSON Schema Validator (schemas.js / validator.js)"]
-        Rules["Policy Rule Engine (policy-engine.js)\nR1: Hard Constraints > Majority\nR2: 72-Hour Plan Lock\nR3: Individual Spending Cap\nR4: Financial Threshold\nR5: Flight-First Dependency\nR6: Structured Output Validation"]
-        KS["Emergency Kill Switch & 72h Lock Store"]
-    end
+    Server["Unified Node HTTP Server (scratch/server.js)"]
+    AppAPI["Authoritative Engine API (server/app.js + HMAC Signing + 403/409)"]
+    BackendAPI["Ajv Agent Handler (backend/agent-handler.js + governance-store.js)"]
+    Rules["Deterministic Policy Engines (js/governance/policy-engine.js & js/agentic/rule-engine.js)"]
+    LLM["Multi-Provider Adapter (server/llm-provider.js & backend/llm-provider.js: Gemini / OpenAI / Anthropic)"]
+    Logs["Redacted Append-Only Logs (logs/agent-interactions.jsonl, logs/audit.jsonl, logs/audit-log.jsonl)"]
 
-    subgraph Backend["Node.js Backend (scratch/server.js & backend/)"]
-        API["POST /agent | /api/governance/* | /api/health"]
-        LLM["Multi-Provider LLM Adapter (Gemini / OpenAI / Anthropic)"]
-        Logs["Redacted Append-Only JSONL Logs\n(logs/agent-interactions.jsonl & audit-log.jsonl)"]
-    end
-
-    Human["Human Decision Authority\n(Travellers, Group Admin, Operations)"]
-    SimExec["Simulated Execution Layer\n(Group Wallet & Simulated Payment Gateway)"]
-
-    Home --> State
-    UI <--> State
-    State <--> Orch
-    Orch --> Pref & Cons & Sched & Pay & Book & Supp
-    Sched & Pay & Supp <--> API
-    API --> Ajv --> LLM
-    LLM --> Ajv --> Rules
-    Orch --> Rules
-    Rules --> KS
-    Rules --> Human
-    Human -->|Explicit Approval w/ Actor & Version| SimExec
-    API --> Logs
-    SimExec --> State
+    Home --> Store
+    UI --> Store
+    Store <--> ClientBridge
+    Store <--> Orch
+    Orch --> Agents
+    UI --> Rules
+    ClientBridge -- "Live Mode (/api/state, /api/command, POST /agent)" --> Server
+    Orch -- "Live Mode (POST /agent)" --> Server
+    ClientBridge -. "Static Host Fallback (No Backend)" .-> Rules
+    Server --> AppAPI
+    Server --> BackendAPI
+    AppAPI --> Rules
+    BackendAPI --> Rules
+    AppAPI --> LLM
+    BackendAPI --> LLM
+    AppAPI --> Logs
+    BackendAPI --> Logs
 ```
 
-## 3. Component Breakdown
+## 3. Core Architectural Layers
 
-| Layer | Files | Implementation Status |
-|---|---|---|
-| **Frontend Workspace** | `index.html`, `js/app.js`, `js/views/*`, `js/components/*` | Implemented; connects to `/api/health` and `/agent` when served by Node, or runs in clearly labelled Simulation Mode on static GitHub Pages. |
-| **Shared Governance Engine** | `js/governance/policy-config.js`, `js/governance/schemas.js`, `js/governance/policy-engine.js` | Implemented deterministically in pure ES modules shared across browser and Node. |
-| **Multi-Agent Layer** | `js/agents/agent-specs.js`, `js/agents/scoring.js`, `js/agents/orchestrator.js` | Implemented 7-agent coordinator with dynamic scoring and real trace/audit generation. |
-| **Backend API & Security** | `scratch/server.js`, `backend/env.js`, `backend/llm-provider.js`, `backend/validator.js`, `backend/agent-handler.js`, `backend/governance-store.js`, `backend/logger.js` | Implemented server-side API key isolation, Ajv validation, rate limiting, 1 MB payload cap, redacted JSONL logging, and authoritative execution gates. |
-| **Simulated Travel Inventory** | `js/mmt-data.js`, `js/data.js` | Explicitly synthetic travel catalog, simulated Group Wallet balances, and simulated PNRs/vouchers. |
+1. **Presentation & Transparency Layer (`index.html`, `css/gto-theme.css`, `css/governance.css`, `js/views/*`)**
+   - Preserves the split-screen collaborative workspace alongside BOTH the sticky top transparency/governance control bar (`#gto-governance-bar`, **Governance Console** drawer) and the embedded `#tab-preview-governance` tab & interactive consensus scoring sliders (`#tab-preview-intel`).
+   - Displays persistent synthetic-data disclosures and authoritative `Live LLM Mode (<provider> / <model>)` vs `Simulation Mode — Live LLM inference unavailable` vs `SYSTEM PAUSED` indicators.
+
+2. **Client State & Agent Engine (`js/trip-state.js`, `js/agents/*`, `js/agentic/*`, `js/governance/*`)**
+   - Unifies reactive workspace state with `GovernanceEngine` (`js/agentic/governance-engine.js`), integer-paise/INR math (`money.js`, `toIntegerInr`), `POLICY_CONFIG` / `POLICY`, and Rules 1–6 (`policy-engine.js`, `rule-engine.js`).
+
+3. **Unified Node Backend (`scratch/server.js`, `server/*`, `backend/*`)**
+   - Supports dual `POST /agent` contracts (`{ agentName, taskType, ... }` via `backend/agent-handler.js` with `Ajv` schemas, and `{ agent, task, expectedPlanVersion }` via `server/app.js` with `X-Actor-Id` authentication, `409` stale-state rejection, `403` RBAC enforcement, `429` rate limiting, and `HMAC-SHA256` approval tokens).
+   - Supports `gemini`, `openai`, and `anthropic` via environment variables (`LLM_PROVIDER`, `LLM_API_KEY`, `LLM_MODEL`), keeps secrets strictly server-side, redacts PII/tokens in JSONL logs, and blocks HTTP static access to `.env`, `.git/`, `logs/`, `data/runtime/`, `server/`, and `backend/`.

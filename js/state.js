@@ -174,7 +174,7 @@ class StateStore {
 
     // AI automated intervention logic:
     // If tagged @Orchestrator or mentions budget / conflict / lock
-    if (text.toLowerCase().includes("@myra") || text.toLowerCase().includes("budget") || text.toLowerCase().includes("conflict") || text.toLowerCase().includes("recommend")) {
+    if (text.toLowerCase().includes("@orchestrator") || text.toLowerCase().includes("budget") || text.toLowerCase().includes("conflict") || text.toLowerCase().includes("recommend")) {
       setTimeout(() => {
         let aiResponseText = "";
         let card = null;
@@ -243,3 +243,4 @@ class StateStore {
 }
 
 export const appState = new StateStore();
+

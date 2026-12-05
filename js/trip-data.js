@@ -1,4 +1,4 @@
-// js/mmt-data.js - Group Trip Orchestrator authentic data models & Group Trip Orchestrator parameters
+// js/trip-data.js - Group Trip Orchestrator data models & parameters
 
 export const SEASONAL_WINDOWS = {
   "meghalaya": [
@@ -91,7 +91,7 @@ export const SEASONAL_WINDOWS = {
   ]
 };
 
-export const MMT_TRIP = {
+export const GTO_TRIP = {
   id: "GTO-GRP-8942",
   title: "Meghalaya Clouds, Waterfalls & Living Root Bridges",
   destination: "Shillong & Cherrapunji, Meghalaya",
@@ -106,7 +106,7 @@ export const MMT_TRIP = {
   lockedDate: null
 };
 
-export const MMT_MEMBERS = [
+export const GTO_MEMBERS = [
   {
     id: "user-1",
     name: "Kabir Roy",
@@ -183,7 +183,7 @@ export const MMT_MEMBERS = [
   }
 ];
 
-export const MMT_PHONE_DIRECTORY = {
+export const GTO_PHONE_DIRECTORY = {
   "9876543210": {
     name: "Aditi Rao",
     avatar: "https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=120&h=120&q=80",
@@ -197,7 +197,7 @@ export const MMT_PHONE_DIRECTORY = {
 };
 
 // Non-negotiable Fixed Flight Logistics Anchors (Requirement 1: Not flexible activities)
-export const MMT_FLIGHT_ANCHORS = {
+export const GTO_FLIGHT_ANCHORS = {
   outbound: {
     flightNo: "IndiGo 6E-542",
     route: "Bengaluru (BLR) ➔ Guwahati (GAU)",
@@ -219,7 +219,7 @@ export const MMT_FLIGHT_ANCHORS = {
 };
 
 // Requirement 2: Broad Overview of Days (Destination Hubs) that guests can rearrange
-export const MMT_MACRO_DAYS = [
+export const GTO_MACRO_DAYS = [
   {
     dayNum: 1,
     hubKey: "shillong_arrival",
@@ -558,9 +558,9 @@ export const LOCAL_CUISINE_AND_MARKETS = [
   }
 ];
 
-// Group Wallet (Simulated Payment Gateway) Autonomous Agent Vault Data Models
-export const GRANTEX_CONFIG = {
-  protocol: "Group Wallet (Simulated Payment Gateway) Autonomous Authorization v1.2",
+// Group Wallet Autonomous Agent Vault Data Models
+export const WALLET_CONFIG = {
+  protocol: "Group Wallet Autonomous Authorization v1.2",
   provider: "Simulated Payment Gateway",
   providerUrl: "https://localhost/simulated-gateway",
   tagline: "OAuth 2.0 for the AI Era",
@@ -905,7 +905,7 @@ export const LOCATION_HOTEL_OPTIONS = [
         id: "htl-shl-rikynjai",
         name: "Ri Kynjai — Serenity by the Lake",
         rating: "4.8★",
-        starsLabel: "Group Trip Orchestrator Luxury Boutique Resort",
+        starsLabel: "Orchestrator Luxury Boutique Resort",
         photo: "https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=600&q=80",
         pricePerNight: 8500,
         nights: 2,
@@ -1185,8 +1185,8 @@ export const PREBOOKABLE_ACTIVITIES = [
 // Fallback compatibility alias
 export const GROUP_HOTEL_PACKAGES = LOCATION_HOTEL_OPTIONS[0].hotels;
 
-// Day-wise Curated Itinerary (Ground Activities only; Flights separated into Group Trip Orchestrator_FLIGHT_ANCHORS)
-export const MMT_ITINERARY_DETAILED = [
+// Day-wise Curated Itinerary (Ground Activities only; Flights separated into GTO_FLIGHT_ANCHORS)
+export const GTO_ITINERARY_DETAILED = [
   {
     day: 1,
     title: "Arrival & The Pine City of Shillong",
@@ -1305,9 +1305,9 @@ export const DESTINATION_PACKAGES = {
       ]
     },
     seasonalWindows: SEASONAL_WINDOWS["meghalaya"],
-    macroDays: MMT_MACRO_DAYS,
+    macroDays: GTO_MACRO_DAYS,
     candidateActivities: CANDIDATE_ACTIVITIES,
-    itinerary: MMT_ITINERARY_DETAILED,
+    itinerary: GTO_ITINERARY_DETAILED,
     cuisinesAndMarkets: LOCAL_CUISINE_AND_MARKETS
   },
   "goa": {
@@ -1785,13 +1785,13 @@ export const DESTINATION_PACKAGES = {
 export const CANCELLATION_POLICIES = {
   flight: {
     airlineFee: 3000,
-    mmtFee: 500,
-    ruleText: "Airline fee of ₹3,000 + ₹500 platform fee per passenger. Remainder credited instantly to Group Wallet (Simulated Payment Gateway) vault.",
+    platformFee: 500,
+    ruleText: "Airline fee of ₹3,000 + ₹500 platform fee per passenger. Remainder credited instantly to Group Wallet vault.",
     freeCancelDeadline: "Up to 4 hrs prior to scheduled departure"
   },
   train: {
     railwayFee: 240,
-    mmtFee: 100,
+    platformFee: 100,
     ruleText: "Clerkage fee of ₹240 + ₹100 platform fee per berth. Instant Group Wallet vault refund.",
     freeCancelDeadline: "Up to 48 hrs before chart preparation"
   },
@@ -1911,7 +1911,7 @@ export const REPLAN_OPTIONS_MATRIX = {
   }
 };
 
-export const SENTINEL_ALERTS_INITIAL = [
+export const SUPPORT_ALERTS_INITIAL = [
   {
     id: "al-1",
     category: "transit",
@@ -2055,3 +2055,4 @@ export const FIFTH_FRIEND_DEMO_MEMBER = {
   hardConstraints: ["Strict vegan meals required", "Hard spending cap ₹26,500"],
   pastRecords: "Loyalty Tier: Gold • 7 Trips (Strict Vegan • Budget Cap ₹26,500)"
 };
+

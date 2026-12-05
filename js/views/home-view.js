@@ -1,17 +1,17 @@
 // js/views/home-view.js - Group Trip Orchestrator Search with Editable Destination, Budget Range & 5-Friend Demo Launcher
 
-import { mmtState } from '../mmt-state.js';
+import { tripState } from '../trip-state.js';
 
 export function renderHomeView(container) {
-  const trip = mmtState.state.trip;
-  const members = mmtState.state.members;
-  const isTravellerOpen = mmtState.state.isTravellerLookupOpen;
-  const isDateFilterOpen = mmtState.state.isDateFilterOpen;
-  const isBudgetEditorOpen = mmtState.state.isBudgetEditorOpen;
+  const trip = tripState.state.trip;
+  const members = tripState.state.members;
+  const isTravellerOpen = tripState.state.isTravellerLookupOpen;
+  const isDateFilterOpen = tripState.state.isDateFilterOpen;
+  const isBudgetEditorOpen = tripState.state.isBudgetEditorOpen;
 
   container.innerHTML = `
     <!-- Hero Navy Section Behind Search Widget -->
-    <div class="mmt-hero-banner">
+    <div class="gto-hero-banner">
       <h2 class="hero-headline">Plan Group Travel with Group Trip Orchestrator</h2>
       <p class="hero-subheadline">
         Governed 7-agent collaborative planning, editable multi-tier budgets, deterministic policy guardrails, and human-in-the-loop approvals.
@@ -19,7 +19,7 @@ export function renderHomeView(container) {
     </div>
 
     <!-- Redesigned Group Trip Orchestrator Search Widget -->
-    <div class="mmt-search-floating-card">
+    <div class="gto-search-floating-card">
       
       <!-- 3-Column Search Grid: Editable Destination | Editable Budget Range | Travellers by Phone -->
       <div class="search-inputs-grid" style="grid-template-columns: 1.5fr 1.2fr 1.3fr;">
@@ -103,7 +103,7 @@ export function renderHomeView(container) {
               </div>
 
               <div style="display: flex; justify-content: flex-end; gap: 8px;">
-                <button class="btn-book-mmt" id="btn-save-budget-range" style="font-size: 11px; padding: 6px 14px;">
+                <button class="btn-book-gto" id="btn-save-budget-range" style="font-size: 11px; padding: 6px 14px;">
                   Apply Budget Range
                 </button>
               </div>
@@ -111,7 +111,7 @@ export function renderHomeView(container) {
           ` : ''}
         </div>
 
-        <!-- 3. Travellers Dropdown with MMT Phone Lookup -->
+        <!-- 3. Travellers Dropdown with GTO Phone Lookup -->
         <div class="search-input-cell" id="btn-open-traveller-dropdown" style="position: relative;">
           <span class="input-top-label">Travellers (${members.length} Members)</span>
           <div class="input-main-val" style="display: flex; align-items: center; justify-content: space-between;">
@@ -139,7 +139,7 @@ export function renderHomeView(container) {
                   style="flex: 1; padding: 7px 10px; border: 1px solid #ccc; border-radius: 4px; font-size: 12px;"
                   maxlength="10"
                 />
-                <button class="btn-book-mmt" id="btn-fetch-phone-user" style="font-size: 11px; padding: 7px 12px;">
+                <button class="btn-book-gto" id="btn-fetch-phone-user" style="font-size: 11px; padding: 7px 12px;">
                   Fetch & Add
                 </button>
               </div>
@@ -203,14 +203,14 @@ export function renderHomeView(container) {
 
       <!-- Giant CTA Button: "Build Group Itinerary" -->
       <div class="search-btn-wrapper">
-        <button class="mmt-giant-search-btn" id="btn-build-group-itinerary">
+        <button class="gto-giant-search-btn" id="btn-build-group-itinerary">
           Build Group Itinerary ➔
         </button>
       </div>
     </div>
 
     <!-- Group Trip Orchestrator Promotional Banner & Demo Launcher -->
-    <div class="mmt-page-main">
+    <div class="gto-page-main">
       <div style="background: #ffffff; border: 1px solid #e7e7e7; border-radius: 8px; padding: 18px 24px; margin-bottom: 24px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px;">
         <div style="display: flex; align-items: center; gap: 14px;">
           <span style="font-size: 32px;">🤖</span>
@@ -227,7 +227,7 @@ export function renderHomeView(container) {
           <button class="btn-workspace-pill" id="btn-init-5friend-demo" style="background: #0a223d; color: #fff; border: none; padding: 10px 16px; border-radius: 6px; font-size: 12px; font-weight: 800; cursor: pointer;">
             👥 Initialize 5-Friend Demo
           </button>
-          <button class="btn-book-mmt" id="btn-banner-build-itinerary">
+          <button class="btn-book-gto" id="btn-banner-build-itinerary">
             Launch Workspace ➔
           </button>
         </div>
@@ -237,15 +237,15 @@ export function renderHomeView(container) {
 
   // Attach handlers
   container.querySelector('#btn-build-group-itinerary')?.addEventListener('click', () => {
-    mmtState.openFullChat();
+    tripState.openFullChat();
   });
 
   container.querySelector('#btn-banner-build-itinerary')?.addEventListener('click', () => {
-    mmtState.openFullChat();
+    tripState.openFullChat();
   });
 
   container.querySelector('#btn-init-5friend-demo')?.addEventListener('click', () => {
-    mmtState.initializeFiveFriendDemo();
+    tripState.initializeFiveFriendDemo();
   });
 
   // Destination Input Text Edit
@@ -253,7 +253,7 @@ export function renderHomeView(container) {
   destInput?.addEventListener('change', (e) => {
     const val = e.target.value.trim();
     if (val) {
-      mmtState.setDestination(val);
+      tripState.setDestination(val);
     }
   });
 
@@ -261,7 +261,7 @@ export function renderHomeView(container) {
     if (e.key === 'Enter') {
       const val = e.target.value.trim();
       if (val) {
-        mmtState.setDestination(val);
+        tripState.setDestination(val);
       }
     }
   });
@@ -271,14 +271,14 @@ export function renderHomeView(container) {
     chip.addEventListener('click', (e) => {
       e.stopPropagation();
       const dest = chip.getAttribute('data-dest');
-      mmtState.setDestination(dest);
+      tripState.setDestination(dest);
     });
   });
 
   // Toggle Budget Editor Popover
   container.querySelector('#btn-toggle-budget-cell')?.addEventListener('click', (e) => {
     if (e.target.closest('#budget-popover-box')) return;
-    mmtState.toggleBudgetEditor();
+    tripState.toggleBudgetEditor();
   });
 
   // Budget Presets inside Popover
@@ -301,19 +301,19 @@ export function renderHomeView(container) {
     const maxInput = container.querySelector('#input-budget-max');
     const min = minInput?.value;
     const max = maxInput?.value;
-    mmtState.setBudgetRange(min, max);
-    mmtState.toggleBudgetEditor();
+    tripState.setBudgetRange(min, max);
+    tripState.toggleBudgetEditor();
   });
 
   // Toggle Travellers by Phone Dropdown
   container.querySelector('#btn-open-traveller-dropdown')?.addEventListener('click', (e) => {
     if (e.target.closest('#traveller-menu-box')) return;
-    mmtState.toggleTravellerLookup();
+    tripState.toggleTravellerLookup();
   });
 
   // Toggle Dates Filter Dropdown
   container.querySelector('#btn-toggle-dates-filter')?.addEventListener('click', () => {
-    mmtState.toggleDateFilter();
+    tripState.toggleDateFilter();
   });
 
   // Phone Lookup Add Button
@@ -328,7 +328,7 @@ export function renderHomeView(container) {
       alert("Please enter a valid 10-digit mobile number.");
       return;
     }
-    const res = mmtState.addTravellerByPhone(phone);
+    const res = tripState.addTravellerByPhone(phone);
     if (toast) {
       toast.style.display = 'block';
       toast.style.background = res.success ? '#e6f7ec' : '#fff0f0';

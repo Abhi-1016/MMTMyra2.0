@@ -3,15 +3,15 @@
 import { SCORING_FACTORS } from '../data.js';
 import { POLICY_CONFIG } from '../governance/policy-config.js';
 
-export function renderAgentTraceAndGovernanceTab(mmtState) {
-  const st = mmtState.state;
+export function renderAgentTraceAndGovernanceTab(tripState) {
+  const st = tripState.state;
   const gov = st.governance || {};
-  const lockStatus = mmtState.getPlanLockStatus();
-  const monitoring = mmtState.getMonitoringMetrics();
+  const lockStatus = tripState.getPlanLockStatus();
+  const monitoring = tripState.getMonitoringMetrics();
   const traceFilter = st.traceFilter || 'all';
   const rawTrace = st.agentTrace || [];
   const auditEntries = (st.auditLog || []).slice().reverse();
-  const persona = mmtState.getActivePersona();
+  const persona = tripState.getActivePersona();
 
   const filteredTrace = rawTrace.filter(evt => {
     if (traceFilter === 'all') return true;
@@ -202,9 +202,9 @@ export function renderAgentTraceAndGovernanceTab(mmtState) {
   `;
 }
 
-export function renderDynamicConsensusSection(mmtState) {
-  const weights = mmtState.state.scoringWeights || POLICY_CONFIG.defaultScoringWeights;
-  const ranked = mmtState.getDynamicDestinationScores();
+export function renderDynamicConsensusSection(tripState) {
+  const weights = tripState.state.scoringWeights || POLICY_CONFIG.defaultScoringWeights;
+  const ranked = tripState.getDynamicDestinationScores();
 
   return `
     <div style="background: #ffffff; border: 1.5px solid #e2e8f0; border-radius: 14px; padding: 18px; margin-bottom: 20px; box-shadow: 0 4px 14px rgba(0,0,0,0.03);">

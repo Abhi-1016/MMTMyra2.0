@@ -1,15 +1,22 @@
 {
   "name": "group-trip-orchestrator",
-  "version": "2.0.0",
+  "version": "3.0.0",
+  "private": true,
   "description": "Group Trip Orchestrator — Governed Multi-Agent Travel Planning Proof of Concept (MAAO Track A)",
   "type": "module",
   "main": "scratch/server.js",
   "scripts": {
     "start": "node scratch/server.js",
     "test": "node scripts/run-all-tests.js",
+    "test:all": "node scratch/run-all-tests.mjs",
+    "test:live": "node scratch/test-live-llm-workflows.mjs",
+    "test:live:engine": "node scratch/test-agentic-live-llm.mjs",
     "export-logs": "node scripts/export-logs.js"
   },
   "dependencies": {
     "ajv": "^8.17.1"
+  },
+  "engines": {
+    "node": ">=20"
   }
 }

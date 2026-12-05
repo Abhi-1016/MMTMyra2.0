@@ -1,11 +1,11 @@
 // js/views/chat-drawer.js - Docked WhatsApp-style Group Trip Orchestrator Group Chat & Ambient AI (Stage 10)
 
-import { mmtState } from '../mmt-state.js';
+import { tripState } from '../trip-state.js';
 
 export function renderChatDrawer(container) {
-  const isOpen = mmtState.state.isChatDrawerOpen;
-  const messages = mmtState.state.chatMessages;
-  const persona = mmtState.getActivePersona();
+  const isOpen = tripState.state.isChatDrawerOpen;
+  const messages = tripState.state.chatMessages;
+  const persona = tripState.getActivePersona();
 
   container.innerHTML = `
     <!-- Floating WhatsApp Trigger Pill -->
@@ -15,7 +15,7 @@ export function renderChatDrawer(container) {
     </button>
 
     <!-- Slide-in Drawer -->
-    <div class="mmt-chat-drawer-overlay ${isOpen ? 'is-open' : ''}" id="chat-drawer-root">
+    <div class="gto-chat-drawer-overlay ${isOpen ? 'is-open' : ''}" id="chat-drawer-root">
       <div class="chat-drawer-header">
         <div class="drawer-title-wrap">
           <div style="width: 32px; height: 32px; border-radius: 50%; background: #25d366; display: flex; align-items: center; justify-content: center; font-size: 14px;">
@@ -79,11 +79,11 @@ export function renderChatDrawer(container) {
 
   // Attach handlers
   container.querySelector('#btn-toggle-floating-chat')?.addEventListener('click', () => {
-    mmtState.toggleChatDrawer();
+    tripState.toggleChatDrawer();
   });
 
   container.querySelector('#btn-close-chat-drawer')?.addEventListener('click', () => {
-    mmtState.toggleChatDrawer();
+    tripState.toggleChatDrawer();
   });
 
 
@@ -93,7 +93,7 @@ export function renderChatDrawer(container) {
     const inp = container.querySelector('#drawer-chat-input');
     const val = inp?.value?.trim();
     if (val) {
-      mmtState.sendChatMessage(val);
+      tripState.sendChatMessage(val);
       inp.value = '';
     }
   });

@@ -1,35 +1,39 @@
-# Group Trip Orchestrator — 5-Friend End-to-End MAAO Demonstration Guide
-
-This walkthrough demonstrates all 17 steps of the 5-friend collaborative trip planning scenario.
+# Group Trip Orchestrator — Live 5-Friend Demonstration Guide
 
 ## Prerequisites
 
-1. Configure `.env` (copy `.env.example` to `.env` and set `LLM_PROVIDER`, `LLM_API_KEY`, `LLM_MODEL`).
-2. Start the server:
-   ```bash
-   node scratch/server.js
-   ```
-3. Open `http://localhost:8080/index.html`.
-4. Confirm the top transparency banner displays **`Live LLM Mode (gemini / gemini-3.5-flash-lite)`** (or **`Simulation Mode`** when no API key is configured).
+```powershell
+# In Windows PowerShell (use npm.cmd if ExecutionPolicy blocks npm.ps1)
+cd "C:\Users\Abhirup Sarkar\MMTMyra2.0"
+npm.cmd install
+# Ensure .env contains LLM_PROVIDER=gemini, LLM_API_KEY=<server-key>, LLM_MODEL=gemini-3.5-flash-lite
+$env:PORT=8089; node scratch/server.js   # or default port 8080 if free
+```
+Open `http://localhost:8089/index.html` (or `http://localhost:8080/index.html`).
 
-## Step-by-Step Live Walkthrough (5 Friends: Kabir, Priya, Rohan, Tanya, Aditi)
+---
 
-1. **Initialize 5-Friend Scenario**: On the home page, click **`👥 Initialize 5-Friend Demo`** (or inside the workspace click **`👥 5-Friend Demo`**).
-   - Loads 5 travellers: Kabir Roy (Trip Admin), Priya Menon (Strict Vegetarian), Rohan Varma (11:30 AM client call constraint, private ₹29,000 cap), Tanya Sen (Photography/Cliffside stays), and Aditi Rao (Strict Vegan, ₹26,500 hard cap).
-2. **Preference Agent Identification**: Open **`🛡️ Agent Trace & Governance`** in the right-hand Review Canvas to inspect the initial **Preference Agent** and **Consensus Agent** trace records.
-3. **Dynamic Consensus Scoring & Shortlist**: Open **`🗺️ Destination Intel`** to inspect the dynamic compatibility ranking and adjust weights with the sliders. Observe that **Rule 1** gates destinations exceeding member hard limits.
-4. **Group Seasonal Voting**: In Stage 1 (`Seasons`), switch perspectives using the header persona dropdown (`Kabir`, `Priya`, `Rohan`, `Tanya`, `Aditi`) and cast votes, then have **Kabir (Admin)** confirm the travel window.
-5. **Live LLM Date Synthesis (Mandatory Workflow A)**: In Stage 2 (`Calendar`), mark or record availabilities and click **`✨ Re-Synthesize Dates with Scheduler Agent (Live LLM)`**.
-   - Calls `POST /agent` (`Scheduler Agent` -> `date_synthesis`).
-   - Rule Engine validates that the proposed dates exist in all 5 calendars and that the recommended flight (`departureHour >= 12`) clears Rohan's 11:30 AM demo call.
-6. **Group Admin Approves Dates**: Kabir clicks **`Approve Travel Window & Group Dates`** to unlock the Macro Itinerary.
-7. **Activity Budget Escalation (Mandatory Workflow B)**: Switch persona to **Rohan** (`user-3`) in Stage 4 (`Day Activities`) and add a high-cost activity that exceeds his ₹29,000 individual cap.
-   - **Payment Agent** detects the exact integer INR violation and calls `POST /agent` (`budget_escalation`) to generate a personalized message and verified lower-cost alternatives.
-   - Rohan explicitly chooses either to keep his cap or approve the cap increase (Admin Kabir cannot approve on Rohan's behalf).
-8. **Individual Group Wallet Approvals (Decision Rights)**: In Stage 6 (`Group Wallet`), switch persona to each friend (`Kabir`, `Priya`, `Rohan`, `Tanya`, `Aditi`) and authorize their own share. Attempting to authorize another member's share triggers a `DECISION_RIGHTS` policy block.
-9. **Dependency-Gated Simulated Bookings (Rule 5)**:
-   - Attempting to skip flights and book hotels triggers **Rule 5** (`RULE_5_BOOKING_DEPENDENCY`).
-   - Execute Flight booking (`GTO-6E-*`), then Location 1 & 2 Hotel bookings (`GTO-HTL-*`), Cab Fleet (`GTO-CAB-*`), and Activity Passes (`GTO-ACT-*`).
-10. **Live Agent Trace Panel**: Switch to **`🛡️ Agent Trace & Governance`** and filter by `LLM Actions`, `Rule Engine`, `Human Approvals`, `Exceptions`, and `Executed`. Expand any event to inspect all 12 fields.
-11. **Dynamic Disruption Recovery (Support Agent)**: Switch to **`🛰️ Support Agent & Radar`**, trigger `IndiGo 6E-2089 Delayed by 2.5 Hours`, select Group scope, and have Admin Kabir approve the recovery plan.
-12. **Emergency Kill Switch & Audit Log**: Click **`🛑 Pause Autonomous Execution`** in the top bar. Verify bookings and itinerary edits are blocked while the **Append-Only Audit Trail** and monitoring metrics remain accessible. Resume execution as Admin Kabir.
+## Step-by-Step MAAO Walkthrough
+
+1. **Verify Live Mode & Synthetic Data Disclosure**:
+   - Inspect the sticky governance bar (`#gto-governance-bar`) at the top: it shows **Academic Proof of Concept**, **`Live LLM Mode (gemini / gemini-3.5-flash-lite)`**, the ticking **72h planning window**, **Plan v1**, **Pause Autonomous Execution**, and **Governance Console**.
+2. **Launch the 5-Friend Scenario (`#btn-init-5friend-demo`)**:
+   - Click **`👥 Initialize 5-Friend Demo`** on the landing page (or **`👥 5-Friend Demo`** inside the workspace header).
+   - Loads 5 travellers (`Kabir`, `Priya`, `Rohan`, `Tanya`, `Aditi` — strict vegan with ₹26,500 cap) and logs initial **Preference Agent** & **Consensus Agent** traces.
+3. **Inspect Agent Trace & Governance Controls (`#tab-preview-governance` or `Governance Console`)**:
+   - Open **`🛡️ Agent Trace & Governance`** in the Review Canvas (or click **`🛡️ Governance Console`** in the top bar) to view open decisions, filterable Agent Trace, 4 Monitoring Thresholds (`N/A` before denominator > 0), and the Append-Only Audit Trail.
+4. **Dynamic Consensus Scoring (`#tab-preview-intel`)**:
+   - Adjust the 4 interactive preference weight sliders to watch rankings recalculate live, while **Rule 1** keeps hard-constraint violations (`Kashmir` above budget cap) blocked.
+5. **Intelligent Date Synthesis — Mandatory Workflow A**:
+   - Proceed through Seasonal Consensus (`Seasons`) to the Calendar stage, toggle availability dates, and click **`✨ Re-Synthesize Dates with Scheduler Agent (Live LLM)`**.
+   - Calls `POST /agent` (`gemini-3.5-flash-lite`), validates proposed dates against all 5 calendars and Rohan's 11:30 AM call constraint, and awaits **Trip Admin (`Kabir`)** approval.
+6. **Individual Budget Cap Escalation — Mandatory Workflow B**:
+   - In Step 2 (`Activities`), switch perspective to `Rohan` and try adding an optional activity exceeding `hardLimit` (`₹29,000`).
+   - Deterministic Rule 3 blocks automatic inclusion; **Payment Agent** generates a personalized escalation explanation via `POST /agent` (`canAutoApprove: false`) requiring explicit individual approval.
+7. **Individual Payment Consents, Approval Invalidation & Booking Dependencies**:
+   - In **Group Wallet (`wallet_accounts`)**, verify `Kabir` cannot approve `Priya`'s payment share (`Decision Rights`).
+   - Have each traveller authorize their own share, then switch Transit Mode (`Select Train` / `Flight`) to trigger `bumpProposalVersion` and **Approval Invalidation** requiring re-confirmation.
+   - Verify **Rule 5** blocks Hotel booking if Flights are skipped (`RULE_5_BOOKING_DEPENDENCY`).
+8. **Emergency Kill Switch & Post-Booking Rule 4**:
+   - Click **`🛑 Pause Autonomous Execution`** (`#gov-kill-btn` / `#btn-ws-kill-switch`) and confirm autonomous mutations/bookings are blocked (`HTTP 403`/`409`) while audit logs remain readable.
+   - Resume execution, test the Cancellation Simulator (`Rule 4` Operations approval above ₹5,000 using persona `Operations Desk`), and run the Support Agent disruption simulator (Workflow C).

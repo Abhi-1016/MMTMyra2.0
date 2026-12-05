@@ -124,3 +124,4 @@ export function renderChatView(container) {
     }
   });
 }
+

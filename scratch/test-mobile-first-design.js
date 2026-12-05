@@ -2,12 +2,12 @@
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { mmtState } from '../js/mmt-state.js';
+import { tripState } from '../js/trip-state.js';
 import { renderFullscreenChat } from '../js/views/fullscreen-chat.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
-const cssPath = path.resolve(__dirname, '../css/mmt-theme.css');
+const cssPath = path.resolve(__dirname, '../css/gto-theme.css');
 
 let passed = 0;
 let failed = 0;
@@ -46,7 +46,7 @@ console.log('\n--- TEST 2: Flexible Grid Systems ---');
 assert(css.includes('grid-template-columns: repeat(auto-fit, minmax('), 'Flexible auto-fit grids defined with auto-fit & minmax');
 assert(css.includes('.multimodal-transit-grid'), 'Multimodal transit uses flexible auto-fit grid');
 assert(css.includes('.hotels-location-grid'), 'Hotels location uses flexible auto-fit grid');
-assert(css.includes('.grantex-members-grid'), 'Grantex members uses flexible auto-fit grid');
+assert(css.includes('.wallet-members-grid'), 'Group Wallet members uses flexible auto-fit grid');
 assert(css.includes('.cab-fleet-grid'), 'Cab fleet uses flexible auto-fit grid');
 assert(/\.search-inputs-grid\s*\{[^}]*grid-template-columns:\s*1fr/s.test(css), 'Search inputs grid is mobile-first (1-column baseline)');
 assert(/@media\s*\(min-width:\s*860px\)\s*\{[^}]*\.search-inputs-grid\s*\{[^}]*grid-template-columns:\s*repeat\(4,\s*1fr\)/s.test(css), 'Search inputs grid progressively expands to 4 columns at min-width: 860px');
@@ -72,14 +72,14 @@ function createMockContainer() {
 }
 
 // Render in Mobile Mode
-mmtState.setDeviceMode('mobile');
+tripState.setDeviceMode('mobile');
 let container = createMockContainer();
 renderFullscreenChat(container);
 assert(container.innerHTML.includes('class="mobile-bottom-nav-bar'), 'Renders mobile bottom nav bar cleanly in mobile mode');
 assert(!container.innerHTML.includes('undefined'), 'Zero undefined text in mobile mode');
 
 // Render in Desktop Mode
-mmtState.setDeviceMode('desktop');
+tripState.setDeviceMode('desktop');
 container = createMockContainer();
 renderFullscreenChat(container);
 assert(container.innerHTML.includes('class="split-workspace-body"'), 'Renders split workspace body cleanly in desktop mode');

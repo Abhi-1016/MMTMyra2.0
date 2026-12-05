@@ -1,7 +1,7 @@
 // scratch/test-chat-activities-cuisines.js
 // Automated verification suite for the 6 new user requirements
 
-import { mmtState } from '../js/mmt-state.js';
+import { tripState } from '../js/trip-state.js';
 import { renderFullscreenChat } from '../js/views/fullscreen-chat.js';
 import { renderChatDrawer } from '../js/views/chat-drawer.js';
 import { renderChatView } from '../js/components/chat-view.js';
@@ -53,47 +53,47 @@ async function runTests() {
   }
 
   // 1. Reset state to macro itinerary approved, ready for activity selection
-  mmtState.approveMacroItinerary();
-  assert(mmtState.state.itinerarySubStep === 'activities_selection', 'SubStep advanced to activities_selection after macro approval');
+  tripState.approveMacroItinerary();
+  assert(tripState.state.itinerarySubStep === 'activities_selection', 'SubStep advanced to activities_selection after macro approval');
 
   // Clear selections to test incremental chat selection
-  mmtState.state.dayActivitySelections = { 1: [], 2: [], 3: [], 4: [] };
-  assert(!mmtState.isAllDaysActivitiesSelected(), 'Initially not all days have activities selected');
+  tripState.state.dayActivitySelections = { 1: [], 2: [], 3: [], 4: [] };
+  assert(!tripState.isAllDaysActivitiesSelected(), 'Initially not all days have activities selected');
 
   // Test chat activity selection for Day 1
-  console.log('\n--- 1. Testing Chat Activity Selection (@Myra) ---');
-  mmtState.sendChatMessage("@Myra add Sunset High-Tea for Day 1");
+  console.log('\n--- 1. Testing Chat Activity Selection (@Orchestrator) ---');
+  tripState.sendChatMessage("@Orchestrator add Sunset High-Tea for Day 1");
   await sleep(600);
-  const d1ActAfter = (mmtState.state.dayActivitySelections[1] || []).length;
-  assert(d1ActAfter > 0, 'Chat message "@Myra add Sunset High-Tea for Day 1" added activity to Day 1');
+  const d1ActAfter = (tripState.state.dayActivitySelections[1] || []).length;
+  assert(d1ActAfter > 0, 'Chat message "@Orchestrator add Sunset High-Tea for Day 1" added activity to Day 1');
 
   // Test chat activity selection for Day 2
-  mmtState.sendChatMessage("@Myra choose Nohkalikai trek for Day 2");
+  tripState.sendChatMessage("@Orchestrator choose Nohkalikai trek for Day 2");
   await sleep(600);
-  const d2Act = (mmtState.state.dayActivitySelections[2] || []).length;
-  assert(d2Act > 0, 'Chat message "@Myra choose Nohkalikai trek for Day 2" added activity to Day 2');
+  const d2Act = (tripState.state.dayActivitySelections[2] || []).length;
+  assert(d2Act > 0, 'Chat message "@Orchestrator choose Nohkalikai trek for Day 2" added activity to Day 2');
 
   // Test chat activity selection for Day 3
-  mmtState.sendChatMessage("@Myra choose Living Root Bridges trek for Day 3");
+  tripState.sendChatMessage("@Orchestrator choose Living Root Bridges trek for Day 3");
   await sleep(600);
-  const d3Act = (mmtState.state.dayActivitySelections[3] || []).length;
-  assert(d3Act > 0, 'Chat message "@Myra choose Living Root Bridges trek for Day 3" added activity to Day 3');
+  const d3Act = (tripState.state.dayActivitySelections[3] || []).length;
+  assert(d3Act > 0, 'Chat message "@Orchestrator choose Living Root Bridges trek for Day 3" added activity to Day 3');
 
   // Test chat activity selection for Day 4
-  mmtState.sendChatMessage("@Myra choose Police Bazar evening walk for Day 4");
+  tripState.sendChatMessage("@Orchestrator choose Police Bazar evening walk for Day 4");
   await sleep(600);
-  const d4Act = (mmtState.state.dayActivitySelections[4] || []).length;
-  assert(d4Act > 0, 'Chat message "@Myra choose Police Bazar evening walk for Day 4" added activity to Day 4');
+  const d4Act = (tripState.state.dayActivitySelections[4] || []).length;
+  assert(d4Act > 0, 'Chat message "@Orchestrator choose Police Bazar evening walk for Day 4" added activity to Day 4');
 
   // Verify isAllDaysActivitiesSelected()
-  assert(mmtState.isAllDaysActivitiesSelected() === true, 'mmtState.isAllDaysActivitiesSelected() returns true when all 4 days have chosen activities');
+  assert(tripState.isAllDaysActivitiesSelected() === true, 'tripState.isAllDaysActivitiesSelected() returns true when all 4 days have chosen activities');
 
   // 2. Test Preview Gating BEFORE Cuisines Selection
   console.log('\n--- 2. Testing Preview Gating BEFORE Cuisines Selection ---');
-  mmtState.state.scheduledCuisineIds = [];
-  mmtState.state.isCuisinesConfirmed = false;
-  mmtState.state.maxUnlockedSubStep = 2;
-  mmtState.setPreviewViewMode('itinerary');
+  tripState.state.scheduledCuisineIds = [];
+  tripState.state.isCuisinesConfirmed = false;
+  tripState.state.maxUnlockedSubStep = 2;
+  tripState.setPreviewViewMode('itinerary');
 
   const mockContainer = createMockElement();
   renderFullscreenChat(mockContainer);
@@ -124,23 +124,23 @@ async function runTests() {
   console.log('\n--- 4. Testing One-Click Move to Cuisines ---');
   assert(htmlBeforeCuisines.includes('btn-advance-to-cuisines-oneclick'), 'Fullscreen chat renders #btn-advance-to-cuisines-oneclick when all activities are selected');
 
-  mmtState.advanceToCuisinesMarkets();
-  assert(mmtState.state.itinerarySubStep === 'cuisines_markets', 'advanceToCuisinesMarkets() advances itinerarySubStep to cuisines_markets');
-  assert(mmtState.state.activeChatInterventionStage === 'cuisines_markets', 'advanceToCuisinesMarkets() sets activeChatInterventionStage to cuisines_markets');
+  tripState.advanceToCuisinesMarkets();
+  assert(tripState.state.itinerarySubStep === 'cuisines_markets', 'advanceToCuisinesMarkets() advances itinerarySubStep to cuisines_markets');
+  assert(tripState.state.activeChatInterventionStage === 'cuisines_markets', 'advanceToCuisinesMarkets() sets activeChatInterventionStage to cuisines_markets');
 
   // 5. Test Chat Cuisine Selection (Requirement 4)
-  console.log('\n--- 5. Testing Chat Cuisine Selection (@Myra) ---');
-  const cuisinesBefore = mmtState.state.scheduledCuisineIds.length;
-  mmtState.sendChatMessage("@Myra add Jadoh Rice Stall");
+  console.log('\n--- 5. Testing Chat Cuisine Selection (@Orchestrator) ---');
+  const cuisinesBefore = tripState.state.scheduledCuisineIds.length;
+  tripState.sendChatMessage("@Orchestrator add Jadoh Rice Stall");
   await sleep(600);
-  const cuisinesAfter = mmtState.state.scheduledCuisineIds.length;
-  assert(cuisinesAfter > cuisinesBefore, 'Chat message "@Myra add Jadoh Rice Stall" added cuisine to scheduledCuisineIds');
-  assert(mmtState.state.isCuisinesConfirmed === true, 'isCuisinesConfirmed is set to true after adding cuisine');
+  const cuisinesAfter = tripState.state.scheduledCuisineIds.length;
+  assert(cuisinesAfter > cuisinesBefore, 'Chat message "@Orchestrator add Jadoh Rice Stall" added cuisine to scheduledCuisineIds');
+  assert(tripState.state.isCuisinesConfirmed === true, 'isCuisinesConfirmed is set to true after adding cuisine');
 
   // Add second cuisine via chat
-  mmtState.sendChatMessage("@Myra choose Orange Roots Thali");
+  tripState.sendChatMessage("@Orchestrator choose Orange Roots Thali");
   await sleep(600);
-  assert(mmtState.state.scheduledCuisineIds.length >= 2, 'Chat message "@Myra choose Orange Roots Thali" added second cuisine');
+  assert(tripState.state.scheduledCuisineIds.length >= 2, 'Chat message "@Orchestrator choose Orange Roots Thali" added second cuisine');
 
   // 6. Test Preview Gating AFTER Cuisines Selection (Requirement 6)
   console.log('\n--- 6. Testing Preview Gating AFTER Cuisines Selection ---');

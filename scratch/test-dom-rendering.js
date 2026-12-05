@@ -1,5 +1,5 @@
 // scratch/test-dom-rendering.js
-import { mmtState } from '../js/mmt-state.js';
+import { tripState } from '../js/trip-state.js';
 import { renderFullscreenChat, downloadItineraryAsPdf } from '../js/views/fullscreen-chat.js';
 
 let passed = 0;
@@ -57,7 +57,7 @@ const stages = [
   'macro_overview',
   'activities_selection',
   'cuisines_markets',
-  'grantex_accounts',
+  'wallet_accounts',
   'transit_booking',
   'hotels_booking',
   'cab_booking',
@@ -66,7 +66,7 @@ const stages = [
 ];
 
 stages.forEach(stage => {
-  mmtState.setActiveChatInterventionStage(stage);
+  tripState.setActiveChatInterventionStage(stage);
   const container = createMockContainer();
   try {
     renderFullscreenChat(container);
@@ -78,16 +78,16 @@ stages.forEach(stage => {
 
 console.log('\n--- Testing Preview Canvases ---');
 // 1. Places and Activities Preview (Gated before cuisines)
-mmtState.state.isCuisinesConfirmed = false;
-mmtState.state.scheduledCuisineIds = [];
-mmtState.setPreviewViewMode('master_itinerary');
+tripState.state.isCuisinesConfirmed = false;
+tripState.state.scheduledCuisineIds = [];
+tripState.setPreviewViewMode('master_itinerary');
 let container = createMockContainer();
 renderFullscreenChat(container);
 assert(container.innerHTML.includes('PLACES & ACTIVITIES PREVIEW'), 'Preview renders Places & Activities visual showcase when cuisines unconfirmed');
 assert(!container.innerHTML.includes('undefined'), 'No undefined text in Places & Activities preview');
 
 // 2. Full Master Itinerary (After cuisines)
-mmtState.state.scheduledCuisineIds = ['flavour-1'];
+tripState.state.scheduledCuisineIds = ['flavour-1'];
 container = createMockContainer();
 renderFullscreenChat(container);
 assert(container.innerHTML.includes('COMPLETE MASTER SCHEDULE SYNCHRONIZED'), 'Master schedule revealed after cuisine selection');
@@ -95,11 +95,11 @@ assert(container.innerHTML.includes('id="btn-download-itinerary-pdf"'), 'Downloa
 assert(!container.innerHTML.includes('undefined'), 'No undefined text in Master Schedule preview');
 
 // 3. Central Repository (trip_locker)
-mmtState.setPreviewViewMode('trip_locker');
+tripState.setPreviewViewMode('trip_locker');
 container = createMockContainer();
 renderFullscreenChat(container);
 assert(container.innerHTML.includes('Central Group Travel Repository & Locker'), 'Group Locker rendered');
-assert(container.innerHTML.includes('Group Wallet'), 'Group Wallet Settlement Ledger rendered');
+assert(container.innerHTML.includes('Group Wallet Escrow Settlement Ledger'), 'Group Wallet Settlement Ledger rendered');
 assert(container.innerHTML.includes('id="btn-download-itinerary-pdf-locker"'), 'PDF export button rendered inside Locker');
 assert(!container.innerHTML.includes('undefined'), 'No undefined text in Group Locker canvas');
 
@@ -108,3 +108,4 @@ console.log(`DOM Test Results: ${passed} Passed, ${failed} Failed`);
 console.log(`========================================\n`);
 
 if (failed > 0) process.exit(1);
+

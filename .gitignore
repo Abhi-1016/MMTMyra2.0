@@ -26,3 +26,11 @@ desktop.ini
 *.njsproj
 *.sln
 *.sw?
+
+# Secrets & runtime artefacts (Group Trip Orchestrator backend)
+.env
+.env.*
+!.env.example
+logs/
+data/runtime/
+exports/

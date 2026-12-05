@@ -1,15 +1,15 @@
 // js/components/booking-console.js - Permissioned Booking Console, Kill Switch & Monitoring
 
 import { appState } from '../state.js';
-import { mmtState } from '../mmt-state.js';
+import { tripState } from '../trip-state.js';
 
 export function renderBookingConsole(container) {
   const pipeline = appState.state.bookingPipeline;
   const members = appState.state.members;
   const isPaused = appState.state.isBookingPaused;
   const pauseDetails = appState.state.pauseExceptionDetails;
-  const killSwitchActive = mmtState.state.governance?.killSwitchActive;
-  const monitoring = mmtState.getMonitoringMetrics();
+  const killSwitchActive = tripState.state.governance?.killSwitchActive;
+  const monitoring = tripState.getMonitoringMetrics();
 
   const totalTripCost = pipeline.reduce((sum, item) => sum + item.amount, 0);
   const perPersonCost = Math.round(totalTripCost / members.length);
@@ -191,7 +191,7 @@ export function renderBookingConsole(container) {
   `;
 
   container.querySelector('#btn-console-kill-switch')?.addEventListener('click', () => {
-    mmtState.toggleKillSwitch(!killSwitchActive);
+    tripState.toggleKillSwitch(!killSwitchActive);
     renderBookingConsole(container);
   });
 

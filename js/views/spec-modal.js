@@ -1,12 +1,12 @@
 // js/views/spec-modal.js - 27-Stage Journey Spec, HITL Framework & Loopholes Modal
 
-import { mmtState } from '../mmt-state.js';
+import { tripState } from '../trip-state.js';
 import { JOURNEY_STAGES, PERMISSION_LEVELS } from '../data.js';
 import { AGENT_SPECS } from '../agents/agent-specs.js';
 import { POLICY_CONFIG } from '../governance/policy-config.js';
 
 export function renderSpecModal(container) {
-  const isOpen = mmtState.state.isSpecModalOpen;
+  const isOpen = tripState.state.isSpecModalOpen;
 
   if (!isOpen) {
     container.innerHTML = '';
@@ -102,12 +102,12 @@ export function renderSpecModal(container) {
 
   // Handlers
   container.querySelector('#btn-close-spec-modal')?.addEventListener('click', () => {
-    mmtState.toggleSpecModal();
+    tripState.toggleSpecModal();
   });
 
   container.querySelector('#spec-modal-backdrop')?.addEventListener('click', (e) => {
     if (e.target.id === 'spec-modal-backdrop') {
-      mmtState.toggleSpecModal();
+      tripState.toggleSpecModal();
     }
   });
 }

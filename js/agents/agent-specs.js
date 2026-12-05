@@ -119,7 +119,7 @@ CRITICAL RULES:
     tools: ['computeIntegerSplit', 'checkSpendingCaps', 'retrieveCheaperAlternatives', 'generateEscalationLLM'],
     decisionRights: 'Calculates splits and escalates breaches; EACH traveller must approve their own share (Admin cannot override)',
     escalationConditions: ['Individual cap exceeded even if group budget fits', 'Incremental spend > ₹2,500', 'Refund/change > ₹5,000'],
-    sharedStateInteractions: ['Reads/writes grantexAccounts (Group Wallet), budgetAlert, paymentApprovals'],
+    sharedStateInteractions: ['Reads/writes walletAccounts (Group Wallet), budgetAlert, paymentApprovals'],
     systemPrompt: `You are the Payment Agent inside Group Trip Orchestrator.
 Deterministic code has already computed the exact integer INR budget violation, affected traveller, triggering item, and verified feasible alternatives from the catalog.
 CRITICAL RULES:
@@ -154,7 +154,7 @@ CRITICAL RULES:
     tools: ['verifyPrerequisites', 'verifyApprovals', 'debitGroupWallet', 'issueSimulatedVoucher'],
     decisionRights: 'Executes routine simulated bookings ONLY after all required human approvals & policy checks pass',
     escalationConditions: ['Kill switch active', 'Missing flight booking before hotel', 'Stale or missing approval', 'Price spike > ₹1,500'],
-    sharedStateInteractions: ['Writes isFlightBooked, bookedHotelsByLocation, isCabBooked, isActivitiesPrebooked, grantexAccounts'],
+    sharedStateInteractions: ['Writes isFlightBooked, bookedHotelsByLocation, isCabBooked, isActivitiesPrebooked, walletAccounts'],
     systemPrompt: null
   },
   'Support Agent': {
@@ -174,7 +174,7 @@ CRITICAL RULES:
     tools: ['mapDisruptionImpact', 'evaluateRecoveryOptionsLLM', 'calculateCancellationRefund', 'requestOperationsApproval'],
     decisionRights: 'Recommends recovery paths; authorized human / Operations approves material exceptions & refunds above threshold',
     escalationConditions: ['Group-wide schedule impact', 'Cost/refund exceeds ₹5,000 threshold', 'Kill switch active'],
-    sharedStateInteractions: ['Reads itinerary, booked items; writes disruptionState, cancellationSim, sentinelMonitoring'],
+    sharedStateInteractions: ['Reads itinerary, booked items; writes disruptionState, cancellationSim, supportMonitoring'],
     systemPrompt: `You are the Support Agent inside Group Trip Orchestrator.
 Analyze the simulated travel disruption, affected bookings, downstream schedule dependencies, and the supplied recovery options catalog.
 CRITICAL RULES:

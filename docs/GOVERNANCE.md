@@ -1,45 +1,40 @@
-# Governance, Decision Rights & Deterministic Guardrails
+# Governance, Policy Guardrails & Decision Rights
 
-## 1. Human-in-the-Loop Decision Rights Matrix
+All governance thresholds are centralized in [js/governance/policy-config.js](../js/governance/policy-config.js) and [js/agentic/policy.js](../js/agentic/policy.js), and enforced deterministically in [js/governance/policy-engine.js](../js/governance/policy-engine.js), [js/agentic/rule-engine.js](../js/agentic/rule-engine.js), [server/app.js](../server/app.js), and [backend/governance-store.js](../backend/governance-store.js).
 
-| Decision | Agent Responsibility | Human Decision Authority | Enforcement Mechanism |
+## 1. Decision Rights Matrix
+
+| Decision Area | Preparing / Advising Agent | Binding Human Authority | Disallowed Shortcut |
 |---|---|---|---|
-| Preference interpretation | Preference Agent | Individual traveller confirms inputs | Profile & constraint confirmation |
-| Destination shortlist | Consensus Agent | Group votes | `validateRule1HardConstraints` + dynamic scoring |
-| Travel date selection | Scheduler Agent | Group Admin approves dates | `approveFinalTravelDates()` + `approvals.dates` |
-| Individual payment allocation | Payment Agent | **Each traveller approves their own share** | `depositMemberGrantexContribution` & `/api/governance/approve` reject cross-member approvals (HTTP 403) |
-| Routine simulated booking | Booking Agent | Scoped execution after required approvals | `executeAgentic*Booking()` + `/api/governance/execute` check `proposalVersion` & Rules 1–5 |
-| Disruption recovery | Support Agent | Authorized human approves material exceptions | `approveGroupDisruptionReplan()` gate |
-| Changes & refunds above threshold | Support & Payment Agents | Operations approval | `validateRule4FinancialThreshold` blocks refunds > ₹5,000 without Operations role |
+| Availability & hard constraints | Preference Agent | Individual Traveller | Admin cannot fabricate another traveller's constraints |
+| Destination & flight shortlist | Consensus Agent | Group Vote + Rule 1 Hard Gate | Majority vote cannot override a member's hard constraint |
+| Travel dates lock | Scheduler Agent (LLM) | Trip Admin (`Kabir Roy`) | LLM cannot lock dates or invent non-catalog flights |
+| Individual spending cap increase | Payment Agent (LLM) | Affected Individual Traveller | Group Admin or agent cannot auto-approve or raise caps |
+| Group Wallet share authorization | Payment Agent | Individual Owner (`actorId === memberId`) | Admin/server returns `HTTP 403` on proxy approvals |
+| Additional spend / refund > ₹5,000 | Payment / Support Agent | **Operations** role | Self-approval or Admin-only approval blocked (Rule 4) |
+| Flight/Hotel/Cab/Activity booking | Booking Agent | Validated current-version Group Consents | Hotel blocked before flight (Rule 5); Kill Switch blocks (`HTTP 403`/`409`) |
+| Material disruption recovery | Support Agent (LLM) | Trip Admin (+ Operations above ₹5,000) | Automated silent replanning without approval |
 
-## 2. Centralized Policy Thresholds (`js/governance/policy-config.js`)
+## 2. Deterministic Policy Rules (Rules 1–6)
 
-- **72-Hour Planning Window**: `72 hours` (`259,200,000 ms`) from `planStartTimestamp` (persisted in `localStorage` and server state).
-- **Incremental Spend Approval Threshold**: `₹2,500` (`financialApprovalThresholdInr`).
-- **Refund / Material Change Operations Threshold**: `₹5,000` (`refundApprovalThresholdInr`).
-- **Automated Price Tolerance Cap**: `₹1,500` (`priceToleranceCapInr`).
+1. **Rule 1 — Hard Constraints Override Majority Vote**: Any destination exceeding member budget caps, violating strict dietary needs, or flight departing before a traveller's hard constraint (e.g., Rohan's 11:30 AM demo call -> < 12:00 PM departures blocked) is rejected regardless of majority preference.
+2. **Rule 2 — 72-Hour Plan Lock Countdown**: Group plans must finalize approvals within **72 hours** (`259,200,000 ms`) of start timestamp (`gto_plan_start_ts`). Expiry freezes automated itinerary mutations unless explicitly amended through governed controls.
+3. **Rule 3 — Individual Spending Cap Enforcement**: Cumulative committed spend + incremental activity/hotel cost is verified using integer INR / integer paise arithmetic against each member's `hardLimit`. Overruns block automatic addition and trigger **Workflow B**.
+4. **Rule 4 — Operations Approval Threshold (`₹5,000`)**: Any single additional expenditure, change, or refund strictly above `₹5,000` requires explicit **Operations** approval (`approveRefundAboveThreshold` / `user-ops` persona).
+5. **Rule 5 — Booking Dependency Enforcement (`flight -> hotel -> cab/activities`)**: Accommodation booking is blocked (`RULE_5_BOOKING_DEPENDENCY` / `HTTP 409`) unless inter-city flights have been booked first.
+6. **Rule 6 — JSON Schema & State Validation**: Every LLM JSON output must satisfy strict schema constraints (`Ajv` + semantic state checks: existing dates, catalog IDs, integer currency preservation, `canAutoApprove: false`). Invalid outputs retry once and otherwise trigger a clearly labelled deterministic fallback (`fallback-simulation`).
 
-## 3. Six Mandatory Deterministic Rules (`js/governance/policy-engine.js`)
+## 3. Approval Invalidation & Authoritative Server Controls
 
-1. **Rule 1 — Hard Constraints Override Majority Voting**: `validateRule1HardConstraints` blocks any flight, destination, or option that violates any member's hard budget limit, schedule window (e.g., no flight before 12:00 PM), dietary requirement, or continuous hike limit — regardless of majority vote count.
-2. **Rule 2 — 72-Hour Plan Lock**: `evaluatePlanLockStatus` & `validateRule2PlanLock` compute remaining time from `planStartTimestamp`. Upon expiry with incomplete approvals, status becomes `LOCKED_WITH_UNRESOLVED_APPROVALS` (never auto-approved) and mutating actions are blocked.
-3. **Rule 3 — Individual Spending Cap**: `validateRule3IndividualSpendingCap` uses integer INR (`toIntegerInr`) to verify existing committed spend + proposed incremental spend against every traveller's individual `hardLimit`, even if the group total appears affordable.
-4. **Rule 4 — Financial Approval Threshold**: `validateRule4FinancialThreshold` escalates refunds above `₹5,000` for explicit Operations approval (`approveRefundAboveThreshold`).
-5. **Rule 5 — Booking Dependency**: `validateRule5BookingDependency` strictly blocks accommodation (`hotel`) booking unless `isFlightBooked === true` (and verified server-side in `governanceStore.executeGuardedAction`, returning HTTP 409 on violation).
-6. **Rule 6 — Structured Output Validation**: Every `/agent` LLM response is parsed, schema-validated via **Ajv** (`backend/validator.js`), semantically verified against current state & catalog IDs (rejecting hallucinated flight IDs or altered INR amounts), and replaced with a clearly labelled deterministic fallback if invalid or unavailable.
+- Every material plan modification (`budget update`, `transit mode switch`, `activity change`, `cap change`) increments `proposalVersion` / `planVersion` (`bumpProposalVersion`).
+- Prior individual Group Wallet payment approvals are tied to their signed `proposalVersion` and HMAC token; mismatched versions fail execution (`STALE_APPROVAL_INVALIDATED` / `HTTP 409`) until members re-confirm.
+- The **Emergency Kill Switch** (`#gov-kill-btn`, `#btn-ws-kill-switch`, `#btn-console-kill-switch`) immediately blocks all mutations and simulated bookings server-side and client-side while leaving audit logs and monitoring metrics read-only accessible.
 
-## 4. Approval Invalidation & Emergency Kill Switch
+## 4. Monitoring Thresholds
 
-- **Proposal Version Invalidation**: Any material itinerary or transit change calls `bumpProposalVersion()`, incrementing `proposalVersion` and invalidating outdated payment approvals until each traveller re-approves.
-- **Emergency Kill Switch**: `toggleKillSwitch(true)` (restricted to Trip Admin / Operations) blocks autonomous bookings, payment commitments, itinerary edits, and pending executions across both client store and `/api/governance/execute` (HTTP 423), while keeping monitoring and audit logs accessible.
-
-## 5. Governance & Monitoring Framework (`getMonitoringMetrics`)
-
-| Metric | Alert Threshold | Numerator | Denominator |
-|---|---|---|---|
-| **Audit Error Rate** | Above 1% | Blocked/failed/policy-error audit events | Total audit events |
-| **Approval Rate** | Below 80% | Human approvals granted | Total approvals requested |
-| **Invitation Acceptance Rate** | Below 40% | Travellers joined | Invitations sent |
-| **Payment Failure Rate** | Above 10% | Blocked/failed payment execution attempts | Total payment execution attempts |
-
-When a denominator is zero, the UI explicitly displays `N/A (Insufficient data)` rather than fabricating healthy metrics.
+| Metric | Alarm Condition | Zero-Denominator Handling |
+|---|---|---|
+| Audit Error Rate | Alert if `> 1%` | Displays `N/A (Insufficient data)` |
+| Approval Rate | Alert if `< 80%` | Displays `N/A (Insufficient data)` |
+| Invitation Acceptance Rate | Alert if `< 40%` | Displays `N/A (Insufficient data)` |
+| Payment Failure Rate | Alert if `> 10%` | Displays `N/A (Insufficient data)` |

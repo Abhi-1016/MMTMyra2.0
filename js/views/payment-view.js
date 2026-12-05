@@ -1,12 +1,12 @@
 // js/views/payment-view.js - Group Trip Orchestrator Progressive Mandate Payment Gateway (Stages 19-20 & Section 9)
 
-import { mmtState } from '../mmt-state.js';
+import { tripState } from '../trip-state.js';
 
 export function renderPaymentView(container) {
-  const members = mmtState.state.members;
+  const members = tripState.state.members;
 
   container.innerHTML = `
-    <div class="mmt-page-main">
+    <div class="gto-page-main">
       <div style="margin-bottom: 20px;">
         <span style="font-size: 11px; font-weight: 700; color: #7e7e7e; text-transform: uppercase;">
           Stages 19–20 & Section 9 • Regulated Payment Architecture
@@ -123,6 +123,7 @@ export function renderPaymentView(container) {
 
   // Attach handlers
   container.querySelector('#btn-open-live-trip')?.addEventListener('click', () => {
-    mmtState.setStep('live');
+    tripState.setStep('live');
   });
 }
+
