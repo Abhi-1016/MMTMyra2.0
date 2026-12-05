@@ -2,7 +2,13 @@
 node_modules/
 package-lock.json
 
-# Logs
+# Environment & Secrets
+.env
+.env.*
+!.env.example
+
+# Runtime Logs (excluded from git; see docs/examples for sanitized samples)
+logs/
 *.log
 npm-debug.log*
 yarn-debug.log*
