@@ -1,7 +1,8 @@
-// js/views/fullscreen-chat.js - MakeMyTrip Myra Split-Screen Workspace (50-50 Split: Chat Interventions on Left, Visual Review Canvas on Right)
+// js/views/fullscreen-chat.js - Group Trip Orchestrator Orchestrator Split-Screen Workspace (50-50 Split: Chat Interventions on Left, Visual Review Canvas on Right)
 
 import { mmtState } from '../mmt-state.js';
 import { DESTINATION_PACKAGES } from '../mmt-data.js';
+import { renderAgentTraceAndGovernanceTab, renderDynamicConsensusSection } from './governance-panels.js';
 
 // Helper: 1-Click Printable PDF Generation for Final Master Itinerary
 export function downloadItineraryAsPdf(itinerary, trip, members, bookingRepo) {
@@ -14,7 +15,7 @@ export function downloadItineraryAsPdf(itinerary, trip, members, bookingRepo) {
     <html>
       <head>
         <meta charset="utf-8">
-        <title>MakeMyTrip Final Group Itinerary - ${trip?.title || 'Meghalaya Trip'}</title>
+        <title>Group Trip Orchestrator Final Group Itinerary - ${trip?.title || 'Meghalaya Trip'}</title>
         <style>
           body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color: #1e293b; margin: 36px; line-height: 1.5; background: #fff; }
           .header { border-bottom: 3px solid #eb2026; padding-bottom: 18px; margin-bottom: 24px; }
@@ -48,7 +49,7 @@ export function downloadItineraryAsPdf(itinerary, trip, members, bookingRepo) {
       <body>
         <div class="header">
           <div style="display: flex; justify-content: space-between; align-items: center;" class="no-print">
-            <span class="badge">MakeMyTrip Co-Traveler Master Plan</span>
+            <span class="badge">Group Trip Orchestrator Co-Traveler Master Plan</span>
             <button class="print-btn" onclick="window.print()">🖨️ Print / Save as PDF</button>
           </div>
           <h1>${trip?.title || 'Meghalaya Autumn Odyssey: Cascades & Living Bridges'}</h1>
@@ -62,12 +63,12 @@ export function downloadItineraryAsPdf(itinerary, trip, members, bookingRepo) {
 
         <div class="stats-strip">
           <div class="stat-item">
-            <div class="stat-label">Grantex Escrow Spend</div>
+            <div class="stat-label">Group Wallet Spend</div>
             <div class="stat-val" style="color: #008542;">₹${totalGrantexSpent.toLocaleString()}</div>
           </div>
           <div class="stat-item">
             <div class="stat-label">Flight PNR</div>
-            <div class="stat-val">${bookingRepo?.flightTickets?.[0]?.pnr || 'MMT-6E-8060'}</div>
+            <div class="stat-val">${bookingRepo?.flightTickets?.[0]?.pnr || 'GTO-6E-8060'}</div>
           </div>
           <div class="stat-item">
             <div class="stat-label">Chauffeur</div>
@@ -75,7 +76,7 @@ export function downloadItineraryAsPdf(itinerary, trip, members, bookingRepo) {
           </div>
           <div class="stat-item">
             <div class="stat-label">Escrow Protocol</div>
-            <div class="stat-val">Pine Labs Grantex</div>
+            <div class="stat-val">Group Wallet (Simulated Payment Gateway)</div>
           </div>
         </div>
 
@@ -114,7 +115,7 @@ export function downloadItineraryAsPdf(itinerary, trip, members, bookingRepo) {
         </div>
 
         <div class="footer">
-          Generated via MakeMyTrip Collaborative Travel Planner • Secured by Pine Labs Grantex Escrow • 24x7 Trip Concierge: 1800-MMT-MYRA
+          Generated via Group Trip Orchestrator • Secured by Group Wallet (Simulated Payment Gateway) Escrow • 24x7 Trip Concierge: 1800-GTO-MYRA
         </div>
         <script>
           setTimeout(() => { window.print(); }, 400);
@@ -154,7 +155,7 @@ export function renderFullscreenChat(container) {
   const cuisinesMarkets = mmtState.state.localCuisinesAndMarkets;
   const savedFlavours = mmtState.state.savedFlavours;
 
-  // Mobile & Grantex & Booking State
+  // Mobile & Group Wallet & Booking State
   const mobileActiveTab = mmtState.state.mobileActiveTab || 'preview';
   const grantexAccounts = mmtState.state.grantexAccounts || [];
   const grantexConfig = mmtState.state.grantexConfig || {};
@@ -201,7 +202,7 @@ export function renderFullscreenChat(container) {
   const activeVoteCategory = mmtState.state.activeVoteCategory || 'auto';
   const liveVoteSummary = mmtState.getLiveVoteSummary();
 
-  // Post-Booking Data, Group Locker & Sentinel State
+  // Post-Booking Data, Group Locker & Support Agent State
   const bookingRepo = mmtState.getBookingRepository();
   const cancellationSim = mmtState.state.cancellationSim || {};
   const disruptionState = mmtState.state.disruptionState || {};
@@ -239,6 +240,11 @@ export function renderFullscreenChat(container) {
   const currentPkg = DESTINATION_PACKAGES[destKey] || DESTINATION_PACKAGES['meghalaya'];
   const destIntel = currentPkg.destinationIntelligence || {};
 
+  const govState = mmtState.state.governance || {};
+  const lockStatus = mmtState.getPlanLockStatus ? mmtState.getPlanLockStatus() : { locked: false, remainingHours: 72, lockStatus: 'OPEN', unresolvedApprovals: [] };
+  const lastPolicyBlock = mmtState.state.lastPolicyBlock;
+  const traceCount = (mmtState.state.agentTrace || []).length;
+
   // Active Intervention Stage in Chat
   const activeChatStage = mmtState.state.activeChatInterventionStage || 'auto';
   const resolvedInterventionStage = activeChatStage !== 'auto' 
@@ -256,7 +262,7 @@ export function renderFullscreenChat(container) {
     { key: 'macro_overview', label: `3. Macro Days (${maxUnlockedSubStep >= 2 ? '✓ Approved' : 'Review'})`, shortLabel: '3. Macro Days', emoji: '📋' },
     { key: 'activities_selection', label: `4. Day Activities (${maxUnlockedSubStep >= 3 ? '✓ Done' : 'Select'})`, shortLabel: '4. Day Activities', emoji: '🎯' },
     { key: 'cuisines_markets', label: `5. Cuisines & Markets (${maxUnlockedSubStep >= 5 ? '✓ Done' : ''})`, shortLabel: '5. Cuisines', emoji: '🍽️' },
-    { key: 'grantex_accounts', label: `6. Grantex Vaults (${maxUnlockedSubStep >= 6 ? '✓ Done' : ''})`, shortLabel: '6. Grantex Vaults', emoji: '⚡' },
+    { key: 'grantex_accounts', label: `6. Group Wallets (${maxUnlockedSubStep >= 6 ? '✓ Done' : ''})`, shortLabel: '6. Group Wallets', emoji: '⚡' },
     { key: 'transit_booking', label: `7. Transit & Flights (${maxUnlockedSubStep >= 7 ? '✓ Done' : ''})`, shortLabel: '7. Flights', emoji: '✈️' },
     { key: 'hotels_booking', label: `8. Hotels (${activeHotelLocationIdx === 0 ? 'Shillong' : 'Cherrapunji'})`, shortLabel: '8. Hotels', emoji: '🏨' },
     { key: 'cab_booking', label: `9. Cab Fleet (${maxUnlockedSubStep >= 9 ? '✓ Done' : ''})`, shortLabel: '9. Cabs', emoji: '🚗' },
@@ -268,26 +274,37 @@ export function renderFullscreenChat(container) {
   container.innerHTML = `
     <div class="myra-split-workspace-page">
       
-      <!-- Top Workspace Navigation Header (Fixed 50-50, split options removed) -->
+      <!-- Top Workspace Navigation Header -->
       <header class="split-workspace-header">
         <div class="header-brand-block">
-          <div class="myra-sparkle-avatar">✨</div>
+          <div class="myra-sparkle-avatar">🤖</div>
           <div>
-            <div style="display: flex; align-items: center; gap: 8px;">
+            <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
               <h2 class="workspace-title">${trip.title}</h2>
-              <span class="ai-status-tag">🤖 MakeMyTrip Myra AI • Active Intervention</span>
+              <span class="ai-status-tag">Group Trip Orchestrator • 7-Agent System</span>
+              <span id="gto-72h-countdown-badge" style="font-size: 10.5px; font-weight: 800; padding: 2px 8px; border-radius: 999px; background: ${lockStatus.locked ? '#fef2f2' : '#e0f2fe'}; color: ${lockStatus.locked ? '#b91c1c' : '#0369a1'}; border: 1px solid ${lockStatus.locked ? '#fca5a5' : '#7dd3fc'};">
+                ${lockStatus.locked ? '🔒 Plan Locked (' + lockStatus.lockStatus + ')' : '⏱️ 72h Lock: ' + lockStatus.remainingHours + 'h left'}
+              </span>
             </div>
             <div class="workspace-sub-meta">
-              <span>📍 ${trip.destination}</span> • 
+              <span>📍 ${trip.destination}</span> •
               <span>👥 ${members.length - cancelledMemberIds.length} Members Synced</span> •
-              <span>🔒 50:50 Interactive Split</span>
+              <span>Proposal v${govState.proposalVersion || 1}</span>
             </div>
           </div>
         </div>
 
-        <!-- Persistent Quick Controls -->
-        <div class="header-controls-block">
-          <!-- 1. Per-Person Budget Badge (Click to Edit) -->
+        <div class="header-controls-block" style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+          <button class="btn-workspace-pill" id="btn-ws-kill-switch" style="background: ${govState.killSwitchActive ? '#15803d' : '#dc2626'}; color: #fff; border: none; font-weight: 800;" title="Pause or Resume Autonomous Execution">
+            ${govState.killSwitchActive ? '▶ Resume Execution' : '🛑 Pause Autonomous Execution'}
+          </button>
+
+          ${members.length < 5 ? `
+            <button class="btn-workspace-pill" id="btn-ws-5friend-demo" style="background: #1e293b; color: #fff; border: 1px solid #475569; font-weight: 700;">
+              👥 5-Friend Demo
+            </button>
+          ` : ''}
+
           <div class="budget-badge-dropdown" style="position: relative;">
             <button class="btn-workspace-pill" id="btn-ws-open-budget" title="Click to update per-person budget anytime">
               <span>💰</span> Budget: <strong>₹${trip.budgetMin.toLocaleString()} - ₹${trip.budgetMax.toLocaleString()}</strong> / person ✎
@@ -313,22 +330,21 @@ export function renderFullscreenChat(container) {
             ` : ''}
           </div>
 
-          <!-- 2. Add Travellers by Phone Button -->
           <div class="traveller-add-dropdown" style="position: relative;">
-            <button class="btn-workspace-pill" id="btn-ws-open-traveller" title="Add friends by MMT phone number anytime">
+            <button class="btn-workspace-pill" id="btn-ws-open-traveller" title="Add friends by account-linked phone number anytime">
               <span>➕</span> Add Travellers (${members.length})
             </button>
 
             ${isTravellerOpen ? `
               <div class="ws-popover-box" id="ws-traveller-popover" style="position: absolute; top: 100%; right: 0; width: 320px; background: #fff; border: 1px solid #c2e0ff; box-shadow: 0 8px 24px rgba(0,0,0,0.25); border-radius: 8px; padding: 14px; z-index: 100; margin-top: 6px; color: #333;">
-                <div style="font-size: 12px; font-weight: 800; color: #0a223d; margin-bottom: 6px;">Add Member by MMT Phone Number</div>
-                <p style="font-size: 11px; color: #666; margin-bottom: 8px;">Fetches past travel records, meal preferences, and verified status.</p>
+                <div style="font-size: 12px; font-weight: 800; color: #0a223d; margin-bottom: 6px;">Add Member by Account-Linked Phone</div>
+                <p style="font-size: 11px; color: #666; margin-bottom: 8px;">Syncs simulated travel profiles, meal preferences, and constraints.</p>
                 <div style="display: flex; gap: 6px; margin-bottom: 10px;">
                   <input type="tel" id="input-ws-phone" placeholder="10-digit number (e.g. 9876543210)" maxlength="10" style="flex: 1; padding: 6px 8px; font-size: 12px; border: 1px solid #ccc; border-radius: 4px;" />
                   <button class="btn-book-mmt" id="btn-ws-add-phone" style="font-size: 11px; padding: 6px 10px;">Add</button>
                 </div>
                 <div id="ws-phone-toast" style="display: none; font-size: 11px; padding: 6px; border-radius: 4px; margin-bottom: 8px;"></div>
-                
+
                 <div style="font-size: 10px; font-weight: 700; color: #888; text-transform: uppercase; margin-bottom: 4px;">Active Travellers:</div>
                 <div style="max-height: 120px; overflow-y: auto; display: flex; flex-direction: column; gap: 4px;">
                   ${members.map(m => `
@@ -342,20 +358,29 @@ export function renderFullscreenChat(container) {
             ` : ''}
           </div>
 
-          <!-- Exit Button -->
           <button class="btn-exit-workspace" id="btn-exit-workspace-page" title="Return to Search">
             ✕ Exit
           </button>
         </div>
       </header>
 
+      ${govState.killSwitchActive || lastPolicyBlock ? `
+        <div style="background: #fef2f2; border-bottom: 2px solid #dc2626; color: #991b1b; padding: 8px 18px; font-size: 12px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
+          <div>
+            <strong>${govState.killSwitchActive ? '🛑 SYSTEM PAUSED (Emergency Kill Switch Active):' : '⛔ POLICY GUARDRAIL BLOCKED (' + lastPolicyBlock.rule + '):'}</strong>
+            ${govState.killSwitchActive ? (govState.killSwitchReason || 'Autonomous bookings, payment commitments, and itinerary modifications are blocked.') : lastPolicyBlock.reason}
+          </div>
+          ${lastPolicyBlock && !govState.killSwitchActive ? '<button id="btn-dismiss-policy-block" style="font-size: 11px; padding: 2px 8px; border-radius: 4px; border: 1px solid #fca5a5; background: #fff; cursor: pointer;">Dismiss</button>' : ''}
+        </div>
+      ` : ''}
+
       <!-- SPLIT SCREEN LAYOUT: Fixed 50-50 Split (Left: Chat Interventions | Right: Visual Review Canvas) -->
       <div class="split-workspace-body" id="split-workspace-body">
         
-        <!-- LEFT SIDE: MakeMyTrip Myra AI Chat & Intervention Hub (50%) -->
+        <!-- LEFT SIDE: Group Trip Orchestrator Chat & Intervention Hub (50%) -->
         <section class="split-chat-column ${mobileActiveTab !== 'chat' ? 'mobile-pane-hidden' : ''}" id="split-chat-col">
           
-          <!-- Myra AI Brand Chat Header -->
+          <!-- Group Trip Orchestrator Brand Chat Header -->
           <div class="chat-column-header" style="background: #ffffff; padding: 12px 16px; border-bottom: 1.5px solid #e2e8f0; display: flex; align-items: center; justify-content: space-between;">
             <div style="display: flex; align-items: center; gap: 10px;">
               <div style="position: relative;">
@@ -366,9 +391,9 @@ export function renderFullscreenChat(container) {
               </div>
               <div>
                 <div style="display: flex; align-items: center; gap: 6px;">
-                  <h3 style="font-size: 15px; font-weight: 800; color: #0a223d; margin: 0;">Myra</h3>
+                  <h3 style="font-size: 15px; font-weight: 800; color: #0a223d; margin: 0;">Group Trip Orchestrator</h3>
                   <span style="background: #e0f2fe; color: #0284c7; font-size: 10px; font-weight: 800; padding: 2px 6px; border-radius: 4px; display: inline-flex; align-items: center; gap: 2px;">
-                    ✓ MakeMyTrip AI Expert
+                    ✓ Multi-Agent Coordinator
                   </span>
                 </div>
                 <span style="font-size: 11px; color: #64748b;">Primary Trip Intervention Hub • Real-time Decision Engine</span>
@@ -387,7 +412,7 @@ export function renderFullscreenChat(container) {
             </div>
           </div>
 
-          <!-- Myra Chat Intervention Stage Navigator (Requirement 5: Upcoming Stages Strictly Greyed Out & Disabled) -->
+          <!-- Orchestrator Chat Intervention Stage Navigator (Requirement 5: Upcoming Stages Strictly Greyed Out & Disabled) -->
           <div class="myra-stage-pills-strip" id="chat-intervention-nav">
             <span style="font-size: 11px; font-weight: 800; color: #0a223d; display: flex; align-items: center; gap: 4px; padding-right: 4px;">
               🎯 Stage:
@@ -417,7 +442,7 @@ export function renderFullscreenChat(container) {
               <div class="chat-msg-row ${m.isAI ? 'is-ai' : ''} ${m.sender === persona.name ? 'is-me' : ''}" style="animation-delay: ${Math.min(idx * 70, 900)}ms;">
                 <div class="msg-bubble">
                   <div class="msg-author" style="${m.isAI ? 'color: #eb2026;' : ''}">
-                    ${m.isAI ? '✨ Myra (AI Assistant)' : m.sender} ${m.role ? `<span style="font-size: 9px; color: #888; font-weight: 400;">(${m.role})</span>` : ''}
+                    ${m.isAI ? '✨ Group Trip Orchestrator (Agent)' : m.sender} ${m.role ? `<span style="font-size: 9px; color: #888; font-weight: 400;">(${m.role})</span>` : ''}
                   </div>
                   <div style="font-size: 13.5px; line-height: 1.5;">${m.text}</div>
                   <div class="msg-time">${m.time}</div>
@@ -427,7 +452,7 @@ export function renderFullscreenChat(container) {
 
             ${isStreaming ? `
               <div class="myra-typing-bubble" style="display: flex; align-items: center; gap: 8px; padding: 8px 14px; background: #fff; border-radius: 14px; width: fit-content; margin: 4px 0 10px 0; box-shadow: 0 2px 8px rgba(0,0,0,0.05); border-left: 3px solid #eb2026; animation: myraMessageEnter 0.3s ease-out;">
-                <span style="font-size: 11px; font-weight: 700; color: #eb2026;">✨ Myra & group typing</span>
+                <span style="font-size: 11px; font-weight: 700; color: #eb2026;">✨ Orchestrator & group typing</span>
                 <span class="typing-dot" style="width: 5px; height: 5px; background: #eb2026; border-radius: 50%; display: inline-block;"></span>
                 <span class="typing-dot" style="width: 5px; height: 5px; background: #eb2026; border-radius: 50%; display: inline-block;"></span>
                 <span class="typing-dot" style="width: 5px; height: 5px; background: #eb2026; border-radius: 50%; display: inline-block;"></span>
@@ -446,7 +471,7 @@ export function renderFullscreenChat(container) {
                   </div>
 
                   <p style="font-size: 13px; color: #334155; margin: 0 0 12px 0;">
-                    Review seasonal travel windows and cast your vote below. Visual photos and best seasons guide are displayed on the right canvas. Once all members vote, Myra summarizes the highest parity choice for Trip Admin (Kabir) approval.
+                    Review seasonal travel windows and cast your vote below. Visual photos and best seasons guide are displayed on the right canvas. Once all members vote, Orchestrator summarizes the highest parity choice for Trip Admin (Kabir) approval.
                   </p>
 
                   <div style="display: flex; flex-direction: column; gap: 10px; margin-bottom: 14px;">
@@ -478,11 +503,11 @@ export function renderFullscreenChat(container) {
                     }).join('')}
                   </div>
 
-                  <!-- Requirement 1: Voting Summary Brief by Myra (Highest Parity Window & Admin Approval) -->
+                  <!-- Requirement 1: Voting Summary Brief by Orchestrator (Highest Parity Window & Admin Approval) -->
                   <div style="background: #f0fdf4; border: 1.5px solid #86efac; border-radius: 10px; padding: 12px; margin-bottom: 14px;">
                     <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px;">
                       <div style="display: flex; align-items: center; gap: 6px; font-weight: 800; font-size: 13px; color: #166534;">
-                        <span>📊</span> MYRA VOTING CONSENSUS BRIEF
+                        <span>📊</span> VOTING CONSENSUS BRIEF
                       </div>
                       <span style="font-size: 11px; font-weight: 800; color: #15803d; background: #dcfce7; padding: 2px 8px; border-radius: 4px;">
                         ✓ ${seasonalParity.parityPercent}% Highest Parity
@@ -507,7 +532,7 @@ export function renderFullscreenChat(container) {
                   </div>
 
                   <p style="font-size: 13px; color: #334155; margin: 0 0 10px 0;">
-                    Travel window approved! Open the month dropdown below to mark your available dates on the full 31-day calendar. Myra synthesizes group availability to pick the optimal travel window.
+                    Travel window approved! Open the month dropdown below to mark your available dates on the full 31-day calendar. Orchestrator synthesizes group availability to pick the optimal travel window.
                   </p>
 
                   <!-- Requirement 2: Month Selector Dropdown & Toggle -->
@@ -580,11 +605,18 @@ export function renderFullscreenChat(container) {
                     </div>
                   ` : ''}
 
-                  <!-- Requirement 3: Myra AI Date Overlap & Synthesis Verdict Card -->
-                  <div style="background: #fff7ed; border: 1.5px solid #fed7aa; border-radius: 10px; padding: 12px; margin-bottom: 14px;">
-                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
-                      <span style="font-weight: 800; font-size: 13px; color: #9a3412;">🤖 Myra Date Synthesis Verdict:</span>
-                      <span style="font-size: 11px; font-weight: 800; color: #15803d; background: #dcfce7; padding: 2px 8px; border-radius: 4px;">✓ ${synthesizedDateResult.overlapPercent || 100}% Group Consensus</span>
+                  <!-- Scheduler Agent Live LLM Date Synthesis Verdict Card -->
+                  <div style="background: ${synthesizedDateResult.hasUnresolvedConflict ? '#fef2f2' : '#fff7ed'}; border: 1.5px solid ${synthesizedDateResult.hasUnresolvedConflict ? '#fca5a5' : '#fed7aa'}; border-radius: 10px; padding: 12px; margin-bottom: 14px;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; flex-wrap: wrap; gap: 6px;">
+                      <span style="font-weight: 800; font-size: 13px; color: #9a3412;">🤖 Scheduler Agent Date Synthesis Verdict</span>
+                      <div style="display: flex; gap: 6px; align-items: center;">
+                        <span style="font-size: 10px; font-weight: 800; padding: 2px 7px; border-radius: 4px; background: ${synthesizedDateResult.executionSource === 'live_llm' ? '#ede9fe' : '#e2e8f0'}; color: ${synthesizedDateResult.executionSource === 'live_llm' ? '#5b21b6' : '#334155'};">
+                          ${synthesizedDateResult.sourceLabel || 'Deterministic Rule'}
+                        </span>
+                        <span style="font-size: 11px; font-weight: 800; color: ${synthesizedDateResult.hasUnresolvedConflict ? '#991b1b' : '#15803d'}; background: ${synthesizedDateResult.hasUnresolvedConflict ? '#fee2e2' : '#dcfce7'}; padding: 2px 8px; border-radius: 4px;">
+                          ${synthesizedDateResult.hasUnresolvedConflict ? '⚠️ Unresolved Conflict' : '✓ ' + (synthesizedDateResult.overlapPercent || 100) + '% Overlap'}
+                        </span>
+                      </div>
                     </div>
                     <div style="font-size: 14.5px; font-weight: 900; color: #0a223d; margin-bottom: 4px;">
                       ${synthesizedDateResult.dates} (${synthesizedDateResult.duration})
@@ -592,9 +624,12 @@ export function renderFullscreenChat(container) {
                     <div style="font-size: 11.5px; color: #475569; margin-bottom: 4px;">
                       • ${synthesizedDateResult.feasibleFlight} • ${synthesizedDateResult.constraintCheck}
                     </div>
-                    <div style="font-size: 11px; color: #0369a1; font-weight: 700;">
-                      • ${synthesizedDateResult.fareAdvantage}
+                    <div style="font-size: 11px; color: #0369a1; font-weight: 700; margin-bottom: 8px;">
+                      • ${synthesizedDateResult.justification || synthesizedDateResult.fareAdvantage}
                     </div>
+                    <button id="btn-run-llm-date-synthesis" style="width: 100%; padding: 7px 12px; font-size: 11.5px; font-weight: 800; border-radius: 6px; border: 1px solid #0284c7; background: #e0f2fe; color: #0369a1; cursor: pointer;">
+                      ${mmtState.state.isSynthesizingDates ? '⏳ Running Scheduler Agent LLM Inference...' : '✨ Re-Synthesize Dates with Scheduler Agent (Live LLM)'}
+                    </button>
                   </div>
 
                   <!-- Requirement 3: Admin Approval of Travel Window & Dates -->
@@ -619,12 +654,12 @@ export function renderFullscreenChat(container) {
                     <div style="display: flex; align-items: center; gap: 8px;">
                       <span style="font-size: 18px;">🧭</span>
                       <div>
-                        <div style="font-size: 10.5px; font-weight: 800; color: #38bdf8; text-transform: uppercase; letter-spacing: 0.5px;">Myra Autonomous Route Verification</div>
+                        <div style="font-size: 10.5px; font-weight: 800; color: #38bdf8; text-transform: uppercase; letter-spacing: 0.5px;">Orchestrator Autonomous Route Verification</div>
                         <div style="font-size: 12.5px; font-weight: 700;">Anti-Backtracking Score: <span style="color: #4ade80;">94% Optimal</span> • Mountain Road Feasibility: <span style="color: #67e8f9;">Verified</span></div>
                       </div>
                     </div>
                     <div style="font-size: 11px; background: rgba(255,255,255,0.15); padding: 4px 10px; border-radius: 6px; border: 1px solid rgba(255,255,255,0.25); backdrop-filter: blur(4px);">
-                      💬 Chat with <strong>@Myra</strong>: <em>"swap Day 2 and Day 3"</em>
+                      💬 Chat with <strong>@Orchestrator</strong>: <em>"swap Day 2 and Day 3"</em>
                     </div>
                   </div>
 
@@ -718,7 +753,7 @@ export function renderFullscreenChat(container) {
                   <!-- Reshuffle Actions & Admin Approval (Requirement 4) -->
                   <div style="display: flex; gap: 8px; flex-direction: column;">
                     <button class="btn-workspace-pill" id="btn-reset-macro-recommendation" style="width: 100%; padding: 8px 12px; font-size: 11.5px; font-weight: 700; background: #fff; border: 1px solid #cbd5e1; color: #475569; border-radius: 6px; cursor: pointer;">
-                      ↺ Keep Myra's Suggested Order
+                      ↺ Keep Orchestrator's Suggested Order
                     </button>
                     <button class="btn-book-mmt" id="btn-approve-macro-itin" style="width: 100%; padding: 11px 18px; font-size: 12.5px; background: linear-gradient(90deg, #16a34a, #15803d);">
                       ${maxUnlockedSubStep >= 2 ? '✓ Macro Itinerary Approved by Kabir (Admin)' : '🏆 Kabir (Admin): Approve Macro Day-Wise Itinerary ➔'}
@@ -744,17 +779,25 @@ export function renderFullscreenChat(container) {
                     `).join('')}
                   </div>
 
-                  <!-- Budget Alert Banner if active -->
+                  <!-- Payment Agent Budget Escalation Banner -->
                   ${budgetAlert ? `
-                    <div style="background: #fef2f2; border: 1px solid #fca5a5; border-radius: 8px; padding: 10px; margin-bottom: 12px; font-size: 12px; color: #991b1b;">
-                      <div style="font-weight: 800; margin-bottom: 4px;">⚠️ Budget Alert for ${budgetAlert.member.name}</div>
-                      <div>${budgetAlert.activity.title} (+₹${budgetAlert.cost}) would exceed personal budget ceiling (Cap: ₹${budgetAlert.budgetCap.toLocaleString()}).</div>
-                      <div style="margin-top: 8px; display: flex; gap: 8px;">
-                        <button class="btn-book-mmt" id="btn-accept-budget-increase" data-member="${budgetAlert.member.id}" data-amount="${budgetAlert.suggestedBudget}" style="padding: 4px 10px; font-size: 11px; background: #dc2626;">
-                          Increase Budget to ₹${budgetAlert.suggestedBudget.toLocaleString()}
+                    <div style="background: #fef2f2; border: 1.5px solid #fca5a5; border-radius: 8px; padding: 12px; margin-bottom: 12px; font-size: 12px; color: #991b1b;">
+                      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
+                        <div style="font-weight: 800;">⚠️ Payment Agent Budget Escalation for ${budgetAlert.memberName || budgetAlert.member?.name}</div>
+                        <span style="font-size: 10px; font-weight: 800; padding: 2px 6px; border-radius: 4px; background: #fee2e2; color: #7f1d1d;">${budgetAlert.sourceLabel || 'Deterministic Guardrail'}</span>
+                      </div>
+                      <div style="margin-bottom: 6px;">${budgetAlert.personalizedMessage || ((budgetAlert.activityTitle || budgetAlert.activity?.title) + ' (+₹' + budgetAlert.cost + ') exceeds cap.')}</div>
+                      ${Array.isArray(budgetAlert.proposedAlternatives) && budgetAlert.proposedAlternatives.length > 0 ? `
+                        <ul style="margin: 4px 0 8px 16px; padding: 0; font-size: 11px; color: #7f1d1d;">
+                          ${budgetAlert.proposedAlternatives.map(alt => `<li>${alt.label}</li>`).join('')}
+                        </ul>
+                      ` : ''}
+                      <div style="margin-top: 8px; display: flex; gap: 8px; flex-wrap: wrap;">
+                        <button class="btn-book-mmt" id="btn-accept-budget-increase" data-member="${budgetAlert.memberId || budgetAlert.member?.id}" data-amount="${budgetAlert.suggestedBudget || budgetAlert.newSuggestedBudget}" style="padding: 5px 10px; font-size: 11px; background: #dc2626;">
+                          ✓ ${budgetAlert.memberName || budgetAlert.member?.name}: Approve Cap Increase to ₹${(budgetAlert.suggestedBudget || budgetAlert.newSuggestedBudget || 0).toLocaleString()}
                         </button>
-                        <button class="btn-workspace-pill" id="btn-cancel-budget-increase" style="padding: 4px 8px; font-size: 11px; background: #fff; color: #333; border: 1px solid #ccc;">
-                          Cancel
+                        <button class="btn-workspace-pill" id="btn-cancel-budget-increase" style="padding: 5px 10px; font-size: 11px; background: #fff; color: #333; border: 1px solid #ccc;">
+                          Keep Cap & Cancel Item
                         </button>
                       </div>
                     </div>
@@ -780,7 +823,7 @@ export function renderFullscreenChat(container) {
 
                   <div style="display: flex; gap: 8px;">
                     <button class="btn-workspace-pill" id="btn-synthesize-day-schedule" data-day="${activeDay}" style="flex: 1; padding: 9px; font-size: 11.5px; background: #0a223d; color: #fff; border: none; font-weight: 700;">
-                      🤖 Synthesize Day ${activeDay} with Myra
+                      🤖 Synthesize Day ${activeDay} with Orchestrator
                     </button>
                     <button class="btn-book-mmt" id="btn-advance-to-cuisines" style="flex: 1; padding: 9px; font-size: 11.5px; background: #008542;">
                       Save & Explore Cuisines ➔
@@ -806,7 +849,7 @@ export function renderFullscreenChat(container) {
                     </div>
                   ` : `
                     <div style="margin-top: 10px; padding: 8px 12px; background: #f8fafc; border: 1px dashed #cbd5e1; border-radius: 8px; display: flex; justify-content: space-between; align-items: center; font-size: 11px; color: #64748b;">
-                      <span>📌 Select at least 1 activity for each day (or tell <strong>@Myra</strong> in chat) to unlock cuisines</span>
+                      <span>📌 Select at least 1 activity for each day (or tell <strong>@Orchestrator</strong> in chat) to unlock cuisines</span>
                       <span style="font-weight: 700; color: #0284c7;">
                         ${[1,2,3,4].filter(d => (mmtState.state.dayActivitySelections[d] || []).length > 0).length}/4 Days Selected
                       </span>
@@ -823,7 +866,7 @@ export function renderFullscreenChat(container) {
                     <span style="font-size: 11px; color: #64748b;">Step 5 of 12</span>
                   </div>
                   <p style="font-size: 12.5px; color: #334155; margin: 0 0 12px 0; line-height: 1.45;">
-                    Select authentic regional delicacies and tribal markets. Myra assigns appropriate time slots and synchronizes them into the itinerary based on geographic convenience, distance, and zero mountain backtracking.
+                    Select authentic regional delicacies and tribal markets. Orchestrator assigns appropriate time slots and synchronizes them into the itinerary based on geographic convenience, distance, and zero mountain backtracking.
                   </p>
                   <div style="display: flex; flex-direction: column; gap: 8px; margin-bottom: 14px;">
                     ${cuisinesMarkets.map(c => {
@@ -853,20 +896,20 @@ export function renderFullscreenChat(container) {
                     }).join('')}
                   </div>
                   <button class="btn-book-mmt" id="btn-approve-proceed-booking" style="padding: 10px 18px; font-size: 12.5px; width: 100%; background: #008542; font-weight: 800; cursor: pointer; box-shadow: 0 2px 8px rgba(0,133,66,0.3);">
-                    ✓ Approve Schedule & Proceed to Grantex Accounts ➔
+                    ✓ Approve Schedule & Proceed to Group Wallet Accounts ➔
                   </button>
                 </div>
               ` : ''}
 
-              <!-- 5. Pine Labs Grantex Accounts Intervention Card -->
+              <!-- 5. Group Wallet (Simulated Payment Gateway) Accounts Intervention Card -->
               ${resolvedInterventionStage === 'grantex_accounts' ? `
                 <div class="myra-intervention-card" style="border-top-color: #10b981;">
                   <div class="myra-intervention-header">
-                    <span class="myra-intervention-badge">🎯 INTERVENTION: PINE LABS GRANTEX ESCROW VAULT</span>
+                    <span class="myra-intervention-badge">🎯 INTERVENTION: GROUP WALLET (SIMULATED PAYMENT GATEWAY) ESCROW VAULT</span>
                     <span style="font-size: 11px; color: #64748b;">Step 6 of 12</span>
                   </div>
                   <p style="font-size: 12.5px; color: #334155; margin: 0 0 12px 0; line-height: 1.45;">
-                    Pine Labs Grantex enables users to submit their per-head budget (₹25,000) into a secure escrow account. Funds remain safely held in the vault. Admin (Rahul) approves once all 4 members have deposited. Myra acts as an agentic AI to provide reminders to members who have not submitted their contribution.
+                    Group Wallet (Simulated Payment Gateway) enables users to submit their per-head budget (₹25,000) into a secure escrow account. Funds remain safely held in the vault. Trip Admin approves once all 4 members have deposited. Orchestrator acts as an agentic AI to provide reminders to members who have not submitted their contribution.
                   </p>
 
                   <!-- Member Deposits Grid -->
@@ -889,7 +932,7 @@ export function renderFullscreenChat(container) {
                             💳 Deposit ₹${acct.initialDeposit.toLocaleString()}
                           </button>
                         ` : `
-                          <span style="font-size: 10.5px; color: #15803d; font-weight: 700; margin-top: 4px;">✓ Funds in Grantex Vault</span>
+                          <span style="font-size: 10.5px; color: #15803d; font-weight: 700; margin-top: 4px;">✓ Funds in Group Wallet</span>
                         `}
                       </div>
                     `;
@@ -899,7 +942,7 @@ export function renderFullscreenChat(container) {
                   <!-- Agentic AI Nudge Action -->
                   <div style="background: #fefce8; border: 1px solid #fde047; border-radius: 8px; padding: 10px 12px; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; gap: 8px;">
                     <div style="font-size: 11.5px; color: #713f12;">
-                      🤖 <strong>Myra Agentic Nudge:</strong> Notify members with pending deposits via group chat.
+                      🤖 <strong>Orchestrator Agentic Nudge:</strong> Notify members with pending deposits via group chat.
                     </div>
                     <button class="btn-workspace-pill" id="btn-nudge-grantex-members" style="background: #f59e0b; color: #fff; border: none; font-weight: 700; font-size: 11px; padding: 6px 12px; border-radius: 6px; cursor: pointer; white-space: nowrap;">
                       🔔 Send Chat Nudge
@@ -910,10 +953,10 @@ export function renderFullscreenChat(container) {
                   ${mmtState.isAllGrantexDeposited() ? `
                     <div style="display: flex; flex-direction: column; gap: 8px;">
                       <div style="background: #ecfdf5; border: 1px solid #a7f3d0; border-radius: 6px; padding: 8px 12px; font-size: 11.5px; color: #065f46; font-weight: 600;">
-                        🎉 All 4 members deposited ₹1,00,000 total into Pine Labs Grantex Escrow!
+                        🎉 All 4 members deposited ₹1,00,000 total into Group Wallet (Simulated Payment Gateway) Escrow!
                       </div>
                       <button class="btn-book-mmt" id="btn-admin-approve-grantex-pool" style="padding: 10px 16px; font-size: 12.5px; width: 100%; background: #008542; color: #fff; font-weight: 800; border: none; border-radius: 6px; cursor: pointer; box-shadow: 0 2px 8px rgba(0,133,66,0.3);">
-                        👑 Admin (Rahul): Approve Escrow Pool & Proceed to Mode of Transport ➔
+                        👑 Trip Admin: Approve Escrow Pool & Proceed to Mode of Transport ➔
                       </button>
                     </div>
                   ` : `
@@ -937,7 +980,7 @@ export function renderFullscreenChat(container) {
                     <span style="font-size: 11px; color: #64748b;">Step 7 of 12</span>
                   </div>
                   <p style="font-size: 12.5px; color: #334155; margin: 0 0 10px 0; line-height: 1.45;">
-                    Myra evaluates multimodal transit from your departure city to destination. Travellers can choose individual modes or vote on a common mode. Admin approves and payment is deducted from each user's Grantex vault.
+                    Orchestrator evaluates multimodal transit from your departure city to destination. Travellers can choose individual modes or vote on a common mode. Admin approves and payment is deducted from each user's Group Wallet vault.
                   </p>
 
                   <!-- Departure City Selector Pills -->
@@ -1013,7 +1056,7 @@ export function renderFullscreenChat(container) {
                   <!-- Action Buttons with Ubiquitous Skip -->
                   <div style="display: flex; gap: 8px; flex-wrap: wrap;">
                     <button class="btn-book-mmt" id="btn-execute-flight-booking" style="flex: 2; min-width: 180px; padding: 10px; font-size: 11.5px; background: linear-gradient(90deg, #0284c7, #0369a1); font-weight: 800; border: none; border-radius: 6px; cursor: pointer;">
-                      👑 Admin Approve & Book via Grantex (₹8,900/head)
+                      👑 Admin Approve & Book via Group Wallet (₹8,900/head)
                     </button>
                     <button class="btn-workspace-pill" id="btn-skip-flight-booking" style="flex: 1; min-width: 110px; padding: 10px; font-size: 11.5px; background: #fff; color: #64748b; border: 1px solid #cbd5e1; font-weight: 700; cursor: pointer; border-radius: 6px;">
                       ⏭️ Skip Transit
@@ -1026,11 +1069,11 @@ export function renderFullscreenChat(container) {
               ${resolvedInterventionStage === 'hotels_booking' ? `
                 <div class="myra-intervention-card" style="border-top-color: #8b5cf6;">
                   <div class="myra-intervention-header">
-                    <span class="myra-intervention-badge">🎯 INTERVENTION: MULTI-LOCATION HOTELS (MMT RECOMMENDED)</span>
+                    <span class="myra-intervention-badge">🎯 INTERVENTION: MULTI-LOCATION HOTELS (Group Trip Orchestrator RECOMMENDED)</span>
                     <span style="font-size: 11px; color: #64748b;">Step 8 of 12</span>
                   </div>
                   <p style="font-size: 12.5px; color: #334155; margin: 0 0 10px 0; line-height: 1.45;">
-                    Myra curates the top 3 hotels per location based on MakeMyTrip recommendation intelligence. Group members vote; Admin approves with autonomous Grantex booking.
+                    Orchestrator curates the top 3 hotels per location based on Group Trip Orchestrator recommendation intelligence. Group members vote; Admin approves with autonomous Group Wallet booking.
                   </p>
 
                   <!-- Location Tabs -->
@@ -1055,7 +1098,7 @@ export function renderFullscreenChat(container) {
                           const isVoted = votesObj[persona?.id || 'user-1'] === h.id;
                           const hotelPrice = h.costPerPerson || h.pricePerPerson || 3600;
                           const starRating = h.rating || (h.stars ? h.stars + '★' : '4.5★');
-                          const mmtBadge = h.badge || '🏆 MMT Assured';
+                          const mmtBadge = h.badge || '🏆 Group Trip Orchestrator Assured';
                           return `
                             <div style="background: #f8fafc; border: 1.5px solid ${h.id === selectedHotelId ? '#8b5cf6' : '#e2e8f0'}; border-radius: 8px; padding: 10px; display: flex; justify-content: space-between; align-items: center; gap: 10px;">
                               <div style="flex: 1;">
@@ -1077,7 +1120,7 @@ export function renderFullscreenChat(container) {
 
                       <div style="display: flex; gap: 8px; flex-wrap: wrap;">
                         <button class="btn-book-mmt" id="btn-book-location-hotel" data-loc-idx="${activeHotelLocationIdx}" style="flex: 2; min-width: 180px; padding: 10px; font-size: 11.5px; background: linear-gradient(90deg, #8b5cf6, #7c3aed); font-weight: 800; border: none; border-radius: 6px; cursor: pointer;">
-                          👑 Admin Book ${activeLoc?.locationTitle || 'Stay'} via Grantex
+                          👑 Admin Book ${activeLoc?.locationTitle || 'Stay'} via Group Wallet
                         </button>
                         <button class="btn-workspace-pill" id="btn-skip-location-hotel-btn" data-loc-idx="${activeHotelLocationIdx}" style="flex: 1; min-width: 110px; padding: 10px; font-size: 11.5px; background: #fff; color: #64748b; border: 1px solid #cbd5e1; font-weight: 700; cursor: pointer; border-radius: 6px;">
                           ⏭️ Skip Hotel
@@ -1096,7 +1139,7 @@ export function renderFullscreenChat(container) {
                     <span style="font-size: 11px; color: #64748b;">Step 9 of 12</span>
                   </div>
                   <p style="font-size: 12.5px; color: #334155; margin: 0 0 10px 0; line-height: 1.45;">
-                    Based on your stays across Shillong and Cherrapunji, Myra sizes the group fleet. Booked directly from the remaining Grantex vault balance (₹${mmtState.getRemainingGrantexBalance().toLocaleString()} remaining).
+                    Based on your stays across Shillong and Cherrapunji, Orchestrator sizes the group fleet. Booked directly from the remaining Group Wallet vault balance (₹${mmtState.getRemainingGrantexBalance().toLocaleString()} remaining).
                   </p>
                   <div style="display: flex; flex-direction: column; gap: 8px; margin-bottom: 14px;">
                     ${cabFleetOptions.map(v => {
@@ -1119,7 +1162,7 @@ export function renderFullscreenChat(container) {
                   </div>
                   <div style="display: flex; gap: 8px; flex-wrap: wrap;">
                     <button class="btn-book-mmt" id="btn-execute-cab-booking" style="flex: 2; min-width: 180px; padding: 10px; font-size: 11.5px; background: linear-gradient(90deg, #ea580c, #c2410c); font-weight: 800; border: none; border-radius: 6px; cursor: pointer;">
-                      ⚡ Book Innova Crysta via Grantex (₹2,400/head)
+                      ⚡ Book Innova Crysta via Group Wallet (₹2,400/head)
                     </button>
                     <button class="btn-workspace-pill" id="btn-skip-cab-booking-bottom" style="flex: 1; min-width: 110px; padding: 10px; font-size: 11.5px; background: #fff; color: #64748b; border: 1px solid #cbd5e1; font-weight: 700; cursor: pointer; border-radius: 6px;">
                       ⏭️ Skip Cab
@@ -1136,7 +1179,7 @@ export function renderFullscreenChat(container) {
                     <span style="font-size: 11px; color: #64748b;">Step 10 of 12</span>
                   </div>
                   <p style="font-size: 12.5px; color: #334155; margin: 0 0 10px 0; line-height: 1.45;">
-                    Secure high-demand permits in advance from remaining Grantex balance (₹${mmtState.getRemainingGrantexBalance().toLocaleString()}) to skip queues.
+                    Secure high-demand permits in advance from remaining Group Wallet balance (₹${mmtState.getRemainingGrantexBalance().toLocaleString()}) to skip queues.
                   </p>
                   <div style="display: flex; flex-direction: column; gap: 8px; margin-bottom: 14px;">
                     ${prebookableActivities.map(act => {
@@ -1250,12 +1293,12 @@ export function renderFullscreenChat(container) {
                 </div>
               ` : ''}
 
-              <!-- 11. Smart Cancellation & Grantex Refund Intervention Card -->
+              <!-- 11. Smart Cancellation & Group Wallet Refund Intervention Card -->
               ${resolvedInterventionStage === 'cancellation_engine' ? `
                 <div class="myra-intervention-card" style="border-top-color: #dc2626;">
                   <div class="myra-intervention-header">
                     <span class="myra-intervention-badge" style="background: #fee2e2; color: #dc2626;">🎯 INTERVENTION: SMART CANCELLATION & REFUND</span>
-                    <span style="font-size: 11px; color: #64748b;">Pine Labs Grantex</span>
+                    <span style="font-size: 11px; color: #64748b;">Group Wallet (Simulated Payment Gateway)</span>
                   </div>
 
                   <div style="display: flex; gap: 8px; align-items: center; margin-bottom: 12px;">
@@ -1275,7 +1318,7 @@ export function renderFullscreenChat(container) {
                   <!-- Penalty Breakdown Table -->
                   <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 10px; margin-bottom: 12px; font-size: 11.5px;">
                     <div style="display: flex; justify-content: space-between; margin-bottom: 4px;">
-                      <span>✈️ IndiGo Flight Penalty (₹3,000 + ₹500 MMT fee):</span>
+                      <span>✈️ IndiGo Flight Penalty (₹3,000 + ₹500 Group Trip Orchestrator fee):</span>
                       <strong style="color: #dc2626;">-₹${cancellationSim.flightPenalty || 3500}</strong>
                     </div>
                     <div style="display: flex; justify-content: space-between; margin-bottom: 4px;">
@@ -1291,13 +1334,13 @@ export function renderFullscreenChat(container) {
                       <strong style="color: #dc2626;">-₹${cancellationSim.activityPenalty || 150}</strong>
                     </div>
                     <div style="border-top: 1px solid #e2e8f0; padding-top: 6px; display: flex; justify-content: space-between; font-weight: 800; font-size: 13px;">
-                      <span>Net Refund Credited to Grantex Vault:</span>
+                      <span>Net Refund Credited to Group Wallet:</span>
                       <strong style="color: #008542;">₹${(cancellationSim.refundAmount || 16200).toLocaleString()}</strong>
                     </div>
                   </div>
 
                   <button class="btn-book-mmt" id="btn-confirm-cancel" style="width: 100%; padding: 10px; font-size: 12px; background: linear-gradient(93deg, #dc2626, #b91c1c);">
-                    ⚠️ Confirm Cancellation & Execute Grantex Refund
+                    ⚠️ Confirm Cancellation & Execute Group Wallet Refund
                   </button>
                 </div>
               ` : ''}
@@ -1368,18 +1411,18 @@ export function renderFullscreenChat(container) {
 
                   <div class="vote-feasibility-note">
                     <span class="ai-bot-icon">🤖</span>
-                    <span class="feasibility-text"><strong>Myra AI Feasibility:</strong> ${liveVoteSummary.feasibilityNote}</span>
+                    <span class="feasibility-text"><strong>Group Trip Orchestrator Feasibility:</strong> ${liveVoteSummary.feasibilityNote}</span>
                   </div>
                 </div>
               ` : ''}
             </div>
 
-            <!-- Input Box Styled in MakeMyTrip Myra Design -->
+            <!-- Input Box Styled in Group Trip Orchestrator Orchestrator Design -->
             <form class="chat-send-form" id="split-chat-form">
               <input 
                 type="text" 
                 id="split-chat-input" 
-                placeholder="Message group or tag @Myra (e.g. '@Myra swap Day 2 and Day 3', '@Myra add Nohkalikai trek', '@Myra choose Jadoh Rice')..." 
+                placeholder="Message group or tag @Orchestrator (e.g. '@Orchestrator swap Day 2 and Day 3', '@Orchestrator add Nohkalikai trek', '@Orchestrator choose Jadoh Rice')..." 
                 autocomplete="off" 
               />
               <button type="submit" class="btn-send-chat" aria-label="Send message" style="background: linear-gradient(135deg, #eb2026, #c5161b); color: #fff;">➔</button>
@@ -1409,7 +1452,10 @@ export function renderFullscreenChat(container) {
                 📁 Group Locker & Passes
               </button>
               <button class="btn-preview-tab ${previewMode === 'live_radar' ? 'active current-mode' : ''}" id="tab-preview-radar">
-                🛰️ Sentinel Status & Radar
+                🛰️ Support Agent & Radar
+              </button>
+              <button class="btn-preview-tab ${previewMode === 'governance_trace' ? 'active current-mode' : ''}" id="tab-preview-governance">
+                🛡️ Agent Trace & Governance (${traceCount})
               </button>
             </div>
             <div>
@@ -1422,6 +1468,9 @@ export function renderFullscreenChat(container) {
           <!-- Review Canvas Scrollable Content Container -->
           <div class="preview-content-scroll" id="preview-content-scroll" style="flex: 1; overflow-y: auto;">
 
+            <!-- Dynamic Consensus Scoring inside Destination Intel -->
+            ${previewMode === 'destination_intel' ? renderDynamicConsensusSection(mmtState) : ''}
+
             <!-- 0. Dynamic Destination Intelligence Canvas -->
             ${previewMode === 'destination_intel' ? `
               <div class="destination-intel-wrap" style="padding: 24px;">
@@ -1430,10 +1479,10 @@ export function renderFullscreenChat(container) {
                   <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 10px;">
                     <div>
                       <div style="font-size: 11px; font-weight: 800; letter-spacing: 0.8px; color: #38bdf8; text-transform: uppercase;">
-                        MMT DESTINATION INTELLIGENCE RADAR
+                        DESTINATION INTELLIGENCE & DYNAMIC CONSENSUS
                       </div>
                       <h2 style="font-size: 24px; font-weight: 800; margin: 4px 0 6px 0;">
-                        ${currentPkg.name || trip.title}
+                        ${currentPkg.name || currentPkg.title || trip.title}
                       </h2>
                       <p style="font-size: 13.5px; color: #e0f2fe; margin: 0; font-style: italic;">
                         “${destIntel.tagline || 'Experience extraordinary local beauty with group synchronization.'}”
@@ -1454,7 +1503,7 @@ export function renderFullscreenChat(container) {
                         🌤️ Seasonal Climate & Micro-Climates
                       </h4>
                       <p style="font-size: 11.5px; color: #64748b; margin: 0;">
-                        Dynamic meteorological sensor feed & optimal comfort ratings for ${currentPkg.name}.
+                        Dynamic meteorological sensor feed & optimal comfort ratings for ${currentPkg.name || currentPkg.title || trip.destination}.
                       </p>
                     </div>
                     <span style="font-size: 10.5px; font-weight: 700; color: #0284c7; background: #e0f2fe; padding: 3px 8px; border-radius: 6px;">
@@ -1463,7 +1512,7 @@ export function renderFullscreenChat(container) {
                   </div>
 
                   <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 12px;">
-                    ${(destIntel.climateIntelligence || []).map(c => `
+                    ${(Array.isArray(destIntel.climateIntelligence) ? destIntel.climateIntelligence : Object.values(destIntel.climateIntelligence || {})).map(c => typeof c === 'string' ? `<div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:12px;font-size:12px;">${c}</div>` : `
                       <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 12px; text-align: center;">
                         <div style="font-size: 13px; font-weight: 800; color: #0f172a; margin-bottom: 4px;">${c.month}</div>
                         <div style="font-size: 14px; font-weight: 700; color: #ea580c; margin-bottom: 2px;">${c.temp}</div>
@@ -1512,7 +1561,7 @@ export function renderFullscreenChat(container) {
                         <strong style="color: #ea580c;">High Pass / Remote Zones:</strong> ${destIntel.connectivityRadar?.bsnlOnlyZones || 'Offline spots encountered'}
                       </div>
                       <div style="background: #eff6ff; border: 1px solid #dbeafe; border-radius: 8px; padding: 8px; font-size: 11.5px; color: #1e40af;">
-                        <strong>💡 Sentinel Tip:</strong> ${destIntel.connectivityRadar?.offlineMapNotice || 'Download offline maps before descent'}
+                        <strong>💡 Support Agent Tip:</strong> ${destIntel.connectivityRadar?.offlineMapNotice || 'Download offline maps before descent'}
                       </div>
                     </div>
                   </div>
@@ -1548,7 +1597,7 @@ export function renderFullscreenChat(container) {
                     <span style="font-size: 11px; color: #64748b;">AI-synthesized for ${destIntel.altitude || 'regional conditions'}</span>
                   </div>
                   <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px;">
-                    ${(destIntel.packingChecklist || []).map(item => `
+                    ${(Array.isArray(destIntel.packingChecklist) ? destIntel.packingChecklist : []).map(item => `
                       <div style="display: flex; align-items: center; gap: 8px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 8px 12px; font-size: 12px; color: #334155;">
                         <span style="color: #10b981; font-weight: 800;">✓</span>
                         <span>${item}</span>
@@ -1756,7 +1805,7 @@ export function renderFullscreenChat(container) {
                       <span>•</span>
                       <span>📍 <strong>5 Iconic Regions</strong> (Shillong, Cherrapunji, Dawki, Mawlynnong, Guwahati)</span>
                       <span>•</span>
-                      <span>💬 Choose activities via <strong>@Myra</strong> in chat</span>
+                      <span>💬 Choose activities via <strong>@Orchestrator</strong> in chat</span>
                     </div>
                   </div>
 
@@ -1837,7 +1886,7 @@ export function renderFullscreenChat(container) {
                                 }).join('')}
                               </div>
                               <div style="margin-top: 8px; font-size: 10.5px; color: #94a3b8; font-style: italic;">
-                                💡 Tag <strong>@Myra</strong> in chat (e.g. <em>"@Myra add ${cActivities[0]?.title || 'activity'} for Day ${dayNum}"</em>) to choose activities.
+                                💡 Tag <strong>@Orchestrator</strong> in chat (e.g. <em>"@Orchestrator add ${cActivities[0]?.title || 'activity'} for Day ${dayNum}"</em>) to choose activities.
                               </div>
                             </div>
                           </div>
@@ -1877,12 +1926,12 @@ export function renderFullscreenChat(container) {
                     <!-- Quick Stats Strip -->
                     <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; margin-top: 16px; padding-top: 14px; border-top: 1px solid rgba(255,255,255,0.15);">
                       <div style="background: rgba(255,255,255,0.08); padding: 8px 12px; border-radius: 6px;">
-                        <div style="font-size: 10.5px; opacity: 0.8;">Grantex Vault Spend</div>
+                        <div style="font-size: 10.5px; opacity: 0.8;">Group Wallet Spend</div>
                         <div style="font-size: 16px; font-weight: 800; color: #38bdf8;">₹${mmtState.calculateTotalGrantexSpent().toLocaleString()}</div>
                       </div>
                       <div style="background: rgba(255,255,255,0.08); padding: 8px 12px; border-radius: 6px;">
                         <div style="font-size: 10.5px; opacity: 0.8;">Flight PNR</div>
-                        <div style="font-size: 15px; font-weight: 700; color: #fff;">${bookingRepo.flightTickets?.[0]?.pnr || 'MMT-6E-8060'}</div>
+                        <div style="font-size: 15px; font-weight: 700; color: #fff;">${bookingRepo.flightTickets?.[0]?.pnr || 'GTO-6E-8060'}</div>
                       </div>
                       <div style="background: rgba(255,255,255,0.08); padding: 8px 12px; border-radius: 6px;">
                         <div style="font-size: 10.5px; opacity: 0.8;">Stays</div>
@@ -2010,12 +2059,12 @@ export function renderFullscreenChat(container) {
                   </div>
                 </div>
 
-                <!-- Pine Labs Grantex Escrow Settlement Ledger -->
+                <!-- Group Wallet (Simulated Payment Gateway) Escrow Settlement Ledger -->
                 <div style="background: #f8fafc; border: 1.5px solid #e2e8f0; border-radius: 12px; padding: 16px; margin-bottom: 24px;">
                   <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; flex-wrap: wrap; gap: 8px;">
                     <div>
                       <h4 style="font-size: 15px; font-weight: 800; color: #0a223d; margin: 0;">
-                        💳 Pine Labs Grantex Escrow Settlement Ledger
+                        💳 Group Wallet (Simulated Payment Gateway) Escrow Settlement Ledger
                       </h4>
                       <div style="font-size: 11.5px; color: #64748b; margin-top: 2px;">
                         Funds allocated autonomously for confirmed bookings. Unspent amounts automatically refund to individual accounts.
@@ -2059,7 +2108,7 @@ export function renderFullscreenChat(container) {
                 <!-- 1. Flight Boarding Passes (or Skipped) -->
                 <div style="margin-bottom: 28px;">
                   <h4 style="font-size: 16px; font-weight: 800; color: #1e293b; margin: 0 0 12px 0;">
-                    ✈️ Mode of Transport Boarding Passes (PNR: ${bookingRepo.flightTickets?.[0]?.pnr || 'MMT-6E-8060'})
+                    ✈️ Mode of Transport Boarding Passes (PNR: ${bookingRepo.flightTickets?.[0]?.pnr || 'GTO-6E-8060'})
                   </h4>
                   ${isFlightSkipped ? `
                     <div style="background: #f8fafc; border: 1px dashed #cbd5e1; border-radius: 10px; padding: 16px; color: #64748b; font-size: 12.5px;">
@@ -2199,13 +2248,13 @@ export function renderFullscreenChat(container) {
               </div>
             ` : ''}
 
-            <!-- 4. Sentinel Status & Radar Canvas -->
+            <!-- 4. Support Agent & Radar Canvas -->
             ${previewMode === 'live_radar' ? `
               <div class="live-radar-container" style="padding: 24px;">
                 <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 14px; margin-bottom: 20px;">
                   <div>
                     <h2 style="font-size: 22px; font-weight: 800; color: #0a223d; margin: 0 0 4px 0;">
-                      🛰️ Myra Sentinel Live Monitoring HUD
+                      🛰️ Orchestrator Support Agent Live Monitoring HUD
                     </h2>
                     <p style="font-size: 13px; color: #64748b; margin: 0;">
                       Autonomous radar tracking transit delays, mountain fog, and late check-in protections.
@@ -2242,7 +2291,7 @@ export function renderFullscreenChat(container) {
                   </div>
                 </div>
 
-                <!-- Sentinel Consent Toggles -->
+                <!-- Support Agent Consent Toggles -->
                 <div style="background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 14px; margin-bottom: 20px;">
                   <h4 style="font-size: 14px; font-weight: 800; color: #0f172a; margin: 0 0 10px 0;">
                     ⚙️ Notification & Proactive Alert Consent Preferences
@@ -2265,6 +2314,9 @@ export function renderFullscreenChat(container) {
               </div>
             ` : ''}
 
+            <!-- 5. Live Agent Trace, Governance, Audit Log & Kill Switch -->
+            ${previewMode === 'governance_trace' ? renderAgentTraceAndGovernanceTab(mmtState) : ''}
+
           </div>
         </section>
 
@@ -2272,14 +2324,14 @@ export function renderFullscreenChat(container) {
 
       <!-- Mobile Bottom Navigation Bar (Fixed at the bottom of the screen) -->
       <nav class="mobile-bottom-nav-bar ${deviceMode === 'mobile' ? 'is-force-mobile' : ''}" id="mobile-bottom-nav" aria-label="Mobile Navigation">
-        <button class="btn-m-bottom-tab btn-m-segment ${mobileActiveTab === 'chat' ? 'active' : ''}" id="btn-m-segment-chat" title="Myra Planning & Interventions">
+        <button class="btn-m-bottom-tab btn-m-segment ${mobileActiveTab === 'chat' ? 'active' : ''}" id="btn-m-segment-chat" title="Orchestrator Planning & Interventions">
           <div class="m-tab-icon-wrap">
             <span class="m-tab-icon">💬</span>
             <span class="m-tab-active-dot"></span>
           </div>
           <div class="m-tab-text-group">
             <span class="m-tab-title">Planning & Chat</span>
-            <span class="m-tab-sub">Myra Interventions</span>
+            <span class="m-tab-sub">Orchestrator Interventions</span>
           </div>
           <span class="m-tab-badge">${messages.length}</span>
         </button>
@@ -2421,7 +2473,7 @@ export function renderFullscreenChat(container) {
     });
   });
 
-  // Keep Myra's Suggested Order
+  // Keep Orchestrator's Suggested Order
   container.querySelector('#btn-reset-macro-recommendation')?.addEventListener('click', () => {
     mmtState.resetMacroDaysToRecommended();
   });
@@ -2457,7 +2509,7 @@ export function renderFullscreenChat(container) {
     const memberId = container.querySelector('#btn-accept-budget-increase')?.getAttribute('data-member');
     const newAmount = parseInt(container.querySelector('#btn-accept-budget-increase')?.getAttribute('data-amount'), 10);
     if (memberId && newAmount) {
-      mmtState.increaseMemberBudget(memberId, newAmount);
+      mmtState.increaseMemberBudget(memberId, newAmount, persona.id);
     }
   });
 
@@ -2505,7 +2557,7 @@ export function renderFullscreenChat(container) {
     });
   });
 
-  // Step 5: Grantex Accounts Authorization & Individual Deposits (Requirement 3)
+  // Step 5: Group Wallet Accounts Authorization & Individual Deposits (Requirement 3)
   container.querySelectorAll('.btn-deposit-member-grantex').forEach(btn => {
     btn.addEventListener('click', () => {
       const memberId = btn.getAttribute('data-member-id');
@@ -2660,7 +2712,7 @@ export function renderFullscreenChat(container) {
   container.querySelector('#btn-finish-trip-radar')?.addEventListener('click', () => {
     mmtState.setPreviewViewMode('master_itinerary');
     mmtState.setActiveChatInterventionStage('live_radar');
-    mmtState.sendChatMessage("🎉 All bookings complete! Pine Labs Grantex autonomous checkout verified. Review master itinerary, group locker tickets, and live sentinel radar.");
+    mmtState.sendChatMessage("🎉 All bookings complete! Group Wallet (Simulated Payment Gateway) autonomous checkout verified. Review master itinerary, group locker tickets, and live sentinel radar.");
   });
 
   // Group Locker Member Filter Chips
@@ -2672,10 +2724,10 @@ export function renderFullscreenChat(container) {
   });
 
   container.querySelector('#btn-download-all-docs')?.addEventListener('click', () => {
-    alert("📦 Downloading Complete Group Travel Archive:\n\n• 4x Boarding Passes (DEL-GAU IndiGo 6E-2041)\n• 2x Luxury Resort Vouchers (Ri Kynjai & Polo Orchid)\n• 1x Chauffeur Credentials (Biplab Sangma AS-01-EQ-9821)\n• 4x Forest & Trek Eco-Permits\n\nArchive saved to MMT_Meghalaya_Passes.zip");
+    alert("📦 Downloading Complete Group Travel Archive:\n\n• 4x Boarding Passes (DEL-GAU IndiGo 6E-2041)\n• 2x Luxury Resort Vouchers (Ri Kynjai & Polo Orchid)\n• 1x Chauffeur Credentials (Biplab Sangma AS-01-EQ-9821)\n• 4x Forest & Trek Eco-Permits\n\nArchive saved to GTO_Meghalaya_Passes.zip");
   });
 
-  // Sentinel Notification Consent Toggles
+  // Support Agent Notification Consent Toggles
   container.querySelectorAll('.sentinel-consent-toggle').forEach(chk => {
     chk.addEventListener('change', () => {
       const key = chk.getAttribute('data-key');
@@ -2718,7 +2770,7 @@ export function renderFullscreenChat(container) {
     mmtState.applyDisruptionReplan();
   });
 
-  // Smart Cancellation & Grantex Refund
+  // Smart Cancellation & Group Wallet Refund
   container.querySelector('#cancel-member-select')?.addEventListener('change', (e) => {
     mmtState.simulateCancellation(e.target.value);
   });
@@ -2734,7 +2786,7 @@ export function renderFullscreenChat(container) {
     const sim = mmtState.state.cancellationSim;
     const passengerName = sim?.passengerName || "Traveller";
     const netRefund = sim?.refundAmount || 16200;
-    if (confirm(`⚠️ CONFIRM CANCELLATION FOR ${passengerName.toUpperCase()}?\n\n• Airline & MMT Penalty: ₹${sim?.flightPenalty || 3500}\n• Activity Processing Fee: ₹${sim?.activityPenalty || 150}\n• Net Refund Payable: ₹${netRefund.toLocaleString()}\n\nFunds will be instantly deposited back to ${passengerName}'s Pine Labs Grantex Vault.`)) {
+    if (confirm(`⚠️ CONFIRM CANCELLATION FOR ${passengerName.toUpperCase()}?\n\n• Airline & Group Trip Orchestrator Penalty: ₹${sim?.flightPenalty || 3500}\n• Activity Processing Fee: ₹${sim?.activityPenalty || 150}\n• Net Refund Payable: ₹${netRefund.toLocaleString()}\n\nFunds will be instantly deposited back to ${passengerName}'s Group Wallet (Simulated Payment Gateway) Vault.`)) {
       mmtState.executeCancellation(memberId);
     }
   });
@@ -2856,6 +2908,56 @@ export function renderFullscreenChat(container) {
   });
 
 
+
+  // Governance, Trace, Kill Switch, 72h Lock, Consensus Sliders, Live LLM Date Synthesis
+  container.querySelector('#tab-preview-governance')?.addEventListener('click', () => {
+    mmtState.setPreviewViewMode('governance_trace');
+  });
+
+  container.querySelector('#btn-ws-kill-switch')?.addEventListener('click', () => {
+    mmtState.toggleKillSwitch();
+  });
+
+  container.querySelector('#btn-gov-toggle-killswitch')?.addEventListener('click', () => {
+    mmtState.toggleKillSwitch();
+  });
+
+  container.querySelector('#btn-ws-5friend-demo')?.addEventListener('click', () => {
+    mmtState.initializeFiveFriendDemo();
+  });
+
+  container.querySelector('#btn-dismiss-policy-block')?.addEventListener('click', () => {
+    mmtState.state.lastPolicyBlock = null;
+    mmtState.notify('POLICY_BLOCK_DISMISSED', {});
+  });
+
+  container.querySelector('#btn-run-llm-date-synthesis')?.addEventListener('click', () => {
+    mmtState.synthesizeOptimalGroupDatesAsync();
+  });
+
+  container.querySelector('#btn-gov-simulate-72h-expire')?.addEventListener('click', () => {
+    mmtState.setPlanStartTimestamp(Date.now() - (73 * 60 * 60 * 1000));
+  });
+
+  container.querySelector('#btn-gov-reset-72h')?.addEventListener('click', () => {
+    mmtState.setPlanStartTimestamp(Date.now());
+  });
+
+  container.querySelectorAll('.btn-trace-filter').forEach(btn => {
+    btn.addEventListener('click', () => {
+      mmtState.setTraceFilter(btn.getAttribute('data-trace-filter'));
+    });
+  });
+
+  container.querySelectorAll('.gto-consensus-weight-slider').forEach(slider => {
+    slider.addEventListener('input', (e) => {
+      mmtState.updateScoringWeight(e.target.getAttribute('data-factor'), e.target.value);
+    });
+  });
+
+  container.querySelector('#btn-reset-consensus-weights')?.addEventListener('click', () => {
+    mmtState.resetScoringWeights();
+  });
 
   // Chat Form Submit
   container.querySelector('#split-chat-form')?.addEventListener('submit', (e) => {
