@@ -1,19 +1,19 @@
-// js/mmt-state.js - Reactive State Store with Split-Screen Seasonal Voting & Rearrangeable Itinerary Logic
+// js/trip-state.js - Reactive State Store with Split-Screen Seasonal Voting & Rearrangeable Itinerary Logic
 
 import { 
-  MMT_TRIP, 
-  MMT_MEMBERS, 
-  MMT_PHONE_DIRECTORY, 
+  GTO_TRIP, 
+  GTO_MEMBERS, 
+  GTO_PHONE_DIRECTORY, 
   SEASONAL_WINDOWS, 
-  MMT_ITINERARY_DETAILED, 
-  MMT_FLIGHT_ANCHORS, 
-  MMT_MACRO_DAYS, 
+  GTO_ITINERARY_DETAILED, 
+  GTO_FLIGHT_ANCHORS, 
+  GTO_MACRO_DAYS, 
   CANDIDATE_ACTIVITIES, 
   LOCAL_CUISINE_AND_MARKETS,
   DESTINATION_PACKAGES,
   GROUP_FLIGHT_BUNDLES,
   GROUP_HOTEL_PACKAGES,
-  GRANTEX_CONFIG,
+  WALLET_CONFIG,
   AIRPORT_OPTIONS,
   GROUP_FLIGHT_BUNDLES_BY_AIRPORT,
   INTERCITY_TRANSIT_MODES,
@@ -23,11 +23,11 @@ import {
   CANCELLATION_POLICIES,
   DISRUPTION_SCENARIOS,
   REPLAN_OPTIONS_MATRIX,
-  SENTINEL_ALERTS_INITIAL,
+  SUPPORT_ALERTS_INITIAL,
   CALENDAR_SLOTS_DATA
-} from './mmt-data.js';
+} from './trip-data.js';
 
-class MMTStore {
+class TripStore {
   constructor() {
     this.state = {
       isFullChatOpen: false,
@@ -39,11 +39,11 @@ class MMTStore {
       splitPaneWidth: 390, // width in pixels for chat pane
       mobileActiveTab: "preview", // "chat" | "preview"
 
-      trip: { ...MMT_TRIP },
-      members: JSON.parse(JSON.stringify(MMT_MEMBERS)),
-      phoneDirectory: { ...MMT_PHONE_DIRECTORY },
+      trip: { ...GTO_TRIP },
+      members: JSON.parse(JSON.stringify(GTO_MEMBERS)),
+      phoneDirectory: { ...GTO_PHONE_DIRECTORY },
       seasonalWindows: JSON.parse(JSON.stringify(SEASONAL_WINDOWS.meghalaya || SEASONAL_WINDOWS)),
-      macroDays: JSON.parse(JSON.stringify(MMT_MACRO_DAYS)),
+      macroDays: JSON.parse(JSON.stringify(GTO_MACRO_DAYS)),
       candidateActivities: JSON.parse(JSON.stringify(CANDIDATE_ACTIVITIES)),
       dayActivitySelections: {
         1: ["act-101", "act-102"],
@@ -51,19 +51,19 @@ class MMTStore {
         3: ["act-301", "act-302"],
         4: ["act-401", "act-402"]
       },
-      itinerary: JSON.parse(JSON.stringify(MMT_ITINERARY_DETAILED)),
+      itinerary: JSON.parse(JSON.stringify(GTO_ITINERARY_DETAILED)),
 
       // Itinerary Builder Sub-Steps:
-      // 1: macro_overview -> 2: activities_selection -> 3: itinerary_schedule -> 4: cuisines_markets -> 5: grantex_accounts -> 6: flight_booking -> 7: hotel_booking
+      // 1: macro_overview -> 2: activities_selection -> 3: itinerary_schedule -> 4: cuisines_markets -> 5: wallet_accounts -> 6: flight_booking -> 7: hotel_booking
       itinerarySubStep: "macro_overview",
       activeConfiguringDayNum: 2, // Default to Day 2 (Cherrapunji) for interactive activity selection
 
       // Sequential Step Locking (User cannot move to next part before completing preceding job)
       maxUnlockedSubStep: 1,
 
-      // Pine Labs Grantex Autonomous Agent Vault State
-      grantexConfig: { ...GRANTEX_CONFIG },
-      grantexAccounts: [
+      // Group Wallet Autonomous Agent Vault State
+      walletConfig: { ...WALLET_CONFIG },
+      walletAccounts: [
         {
           memberId: "user-1",
           memberName: "Kabir Roy",
@@ -73,7 +73,7 @@ class MMTStore {
           spent: 0,
           balance: 22000,
           grantStatus: "pending", // "pending" | "authorized"
-          grantexToken: "grntx_pinelabs_kabir_8892af",
+          walletToken: "gw_sim_kabir_8892af",
           scope: ["travel:flights:book", "travel:hotels:book"],
           deductions: []
         },
@@ -86,7 +86,7 @@ class MMTStore {
           spent: 0,
           balance: 18000,
           grantStatus: "pending",
-          grantexToken: "grntx_pinelabs_priya_4419bc",
+          walletToken: "gw_sim_priya_4419bc",
           scope: ["travel:flights:book", "travel:hotels:book"],
           deductions: []
         },
@@ -99,7 +99,7 @@ class MMTStore {
           spent: 0,
           balance: 18000,
           grantStatus: "pending",
-          grantexToken: "grntx_pinelabs_rohan_1290de",
+          walletToken: "gw_sim_rohan_1290de",
           scope: ["travel:flights:book", "travel:hotels:book"],
           deductions: []
         },
@@ -112,7 +112,7 @@ class MMTStore {
           spent: 0,
           balance: 20000,
           grantStatus: "pending",
-          grantexToken: "grntx_pinelabs_tanya_7731ca",
+          walletToken: "gw_sim_tanya_7731ca",
           scope: ["travel:flights:book", "travel:hotels:book"],
           deductions: []
         }
@@ -183,7 +183,7 @@ class MMTStore {
       isVoteSummaryExpanded: false,
       activeVoteCategory: 'auto', // 'auto' | 'seasons' | 'flights' | 'hotels'
 
-      // Post-Booking Master Itinerary, Group Locker & Sentinel Monitoring
+      // Post-Booking Master Itinerary, Group Locker & Support Agent Monitoring
       isTripFullyBooked: false,
       cancellationPolicies: { ...CANCELLATION_POLICIES },
       cancelledMemberIds: [],
@@ -212,8 +212,8 @@ class MMTStore {
         appliedOption: null,
         adminApproved: false
       },
-      sentinelMonitoring: {
-        alerts: JSON.parse(JSON.stringify(SENTINEL_ALERTS_INITIAL)),
+      supportMonitoring: {
+        alerts: JSON.parse(JSON.stringify(SUPPORT_ALERTS_INITIAL)),
         lastChecked: "Just now (Live)",
         consentSettings: {
           whatsapp: true,
@@ -280,7 +280,7 @@ class MMTStore {
       },
 
       // Macro Day-Wise Itinerary Baseline & Active Day (Requirement 4)
-      originalRecommendedMacroDays: JSON.parse(JSON.stringify(MMT_MACRO_DAYS)),
+      originalRecommendedMacroDays: JSON.parse(JSON.stringify(GTO_MACRO_DAYS)),
       activeMacroDayIdx: 0,
       lastSwappedDays: null,
       lastSwappedTimestamp: 0,
@@ -293,7 +293,7 @@ class MMTStore {
           sender: "Kabir Roy",
           role: "Trip Admin",
           isAI: false,
-          text: "Hey folks! Welcome to our MakeMyTrip group workspace for Meghalaya. First up: let's decide the best time to visit!",
+          text: "Hey folks! Welcome to our Group Trip Orchestrator group workspace for Meghalaya. First up: let's decide the best time to visit!",
           time: "10:14 AM"
         },
         {
@@ -314,8 +314,8 @@ class MMTStore {
         },
         {
           id: "msg-4",
-          sender: "Myra AI",
-          role: "MMT Travel Copilot",
+          sender: "Group Trip Orchestrator",
+          role: "GTO Travel Copilot",
           isAI: true,
           text: "I've analyzed weather, flight trends, and crowds across 3 seasonal windows in the preview panel. Mid-October currently has 3 votes! Notice: majority vote alone cannot finalize dates because Rohan has a hard work constraint. Reviewing flight solutions...",
           time: "10:16 AM"
@@ -477,7 +477,7 @@ class MMTStore {
         sender: "Kabir Roy",
         role: "Trip Admin",
         isAI: false,
-        text: `Hey everyone! Welcome to our MakeMyTrip group trip workspace for ${destShort}. First task: let's select our seasonal travel window!`,
+        text: `Hey everyone! Welcome to our Group Trip Orchestrator group trip workspace for ${destShort}. First task: let's select our seasonal travel window!`,
         time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
       },
       {
@@ -498,8 +498,8 @@ class MMTStore {
       },
       {
         id: `msg-${Date.now()}-4`,
-        sender: "Myra AI",
-        role: "MMT Travel Copilot",
+        sender: "Group Trip Orchestrator",
+        role: "GTO Travel Copilot",
         isAI: true,
         text: `I've analyzed real-time weather, flight airfares, and crowd density across 3 seasonal windows for ${destShort} in the review panel. Once all 4 members cast their votes, I will summarize the consensus so Kabir (Admin) can confirm our travel window!`,
         time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
@@ -534,8 +534,8 @@ class MMTStore {
     // Add passive AI notification in chat
     const budgetMsg = {
       id: `msg-${Date.now()}`,
-      sender: "Myra AI",
-      role: "MMT Travel Copilot",
+      sender: "Group Trip Orchestrator",
+      role: "GTO Travel Copilot",
       isAI: true,
       text: `Group budget range updated to ₹${min.toLocaleString()} - ₹${max.toLocaleString()}/person by ${this.getActivePersona().name}. Validating all seasonal windows and hotel options against these new limits.`,
       time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
@@ -553,7 +553,7 @@ class MMTStore {
       return { success: false, message: `${existing.name} is already part of this group trip.` };
     }
 
-    const matched = MMT_PHONE_DIRECTORY[cleanPhone];
+    const matched = GTO_PHONE_DIRECTORY[cleanPhone];
     let newMember;
     if (matched) {
       newMember = {
@@ -601,15 +601,15 @@ class MMTStore {
     // Chat announcement
     this.state.chatMessages.push({
       id: `msg-${Date.now()}`,
-      sender: "Myra AI",
-      role: "MMT Travel Copilot",
+      sender: "Group Trip Orchestrator",
+      role: "GTO Travel Copilot",
       isAI: true,
-      text: `Added ${newMember.name} (+91 ${cleanPhone}) to the workspace. Synced MMT preferences: ${newMember.pastRecords || 'Standard traveler profile'}.`,
+      text: `Added ${newMember.name} (+91 ${cleanPhone}) to the workspace. Synced GTO preferences: ${newMember.pastRecords || 'Standard traveler profile'}.`,
       time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
     });
 
     this.notify("TRAVELLER_ADDED", { member: newMember });
-    return { success: true, message: `Added ${newMember.name}! MMT records synced.` };
+    return { success: true, message: `Added ${newMember.name}! GTO records synced.` };
   }
 
   // Requirement 1: Highest Parity Window & Seasonal Voting
@@ -660,8 +660,8 @@ class MMTStore {
       this.state.isSeasonalConsensusReached = true;
       const briefMsg = {
         id: `msg-${Date.now()}`,
-        sender: "Myra AI",
-        role: "MMT Travel Copilot",
+        sender: "Group Trip Orchestrator",
+        role: "GTO Travel Copilot",
         isAI: true,
         text: `📊 VOTING SUMMARY BRIEF: All ${allVotedMembers.size} travellers have cast their votes! Highest parity choice: "${leadWin.title}" with ${parity.votesCount}/${this.state.members.length} votes (${parity.parityPercent}% consensus). All constraints (including Rohan's 11:30 AM client call) are accommodated by IndiGo 6E-542 departing at 12:45 PM. Trip Admin (Kabir Roy), please confirm this travel window to open the month calendar dropdown!`,
         time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
@@ -685,11 +685,11 @@ class MMTStore {
     this.state.monthCalendarSlots = this.generateMonthCalendarDays(this.state.activeCalendarMonth || "2026-10");
     this.state.calendarSlots = JSON.parse(JSON.stringify(CALENDAR_SLOTS_DATA[win.id] || CALENDAR_SLOTS_DATA["win-1"] || CALENDAR_SLOTS_DATA["default"]));
 
-    // Myra Announcement
+    // Orchestrator Announcement
     const msg = {
       id: `msg-${Date.now()}`,
-      sender: "Myra AI",
-      role: "MMT Travel Copilot",
+      sender: "Group Trip Orchestrator",
+      role: "GTO Travel Copilot",
       isAI: true,
       text: `✨ TRAVEL WINDOW CONFIRMED BY TRIP ADMIN (${admin.name}): "${win.title}". An entire month availability calendar is now ready below as a dropdown. Select the dropdown to open the calendar and mark your available dates. Once all members mark their dates, I will synthesize the combination and find the optimal group travel dates!`,
       time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
@@ -802,8 +802,8 @@ class MMTStore {
     const synth = this.state.synthesizedDateResult;
     const synthMsg = {
       id: `msg-${Date.now()}`,
-      sender: "Myra AI",
-      role: "MMT Travel Copilot",
+      sender: "Group Trip Orchestrator",
+      role: "GTO Travel Copilot",
       isAI: true,
       text: `🎯 DATES SYNTHESIZED: I have evaluated everyone's calendar availability across the entire month! The optimal travel window is ${synth.dates} (${synth.duration}) with 100% group consensus (4/4 members free). ${synth.constraintCheck} Trip Admin (${this.state.members[0].name}), please approve this travel window to move to the macro day-wise itinerary!`,
       time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
@@ -813,7 +813,7 @@ class MMTStore {
     this.notify("ALL_MEMBER_DATES_RECORDED", {});
   }
 
-  // Requirement 3: Myra AI Date Synthesis Algorithm
+  // Requirement 3: Group Trip Orchestrator Date Synthesis Algorithm
   synthesizeOptimalGroupDates() {
     const memberIds = Object.keys(this.state.memberDateSelections);
     if (memberIds.length === 0) return this.state.synthesizedDateResult;
@@ -868,10 +868,10 @@ class MMTStore {
 
     const approveMsg = {
       id: `msg-${Date.now()}`,
-      sender: "Myra AI",
-      role: "MMT Travel Copilot",
+      sender: "Group Trip Orchestrator",
+      role: "GTO Travel Copilot",
       isAI: true,
-      text: `🎉 TRAVEL DATES APPROVED BY ADMIN (${admin.name})! Group dates officially locked to ${synth.dates}. Shifting to the macro view of the day-wise itinerary. Review Myra's recommended day-by-day plan of places to visit, toggle between days, or reshuffle as preferred.`,
+      text: `🎉 TRAVEL DATES APPROVED BY ADMIN (${admin.name})! Group dates officially locked to ${synth.dates}. Shifting to the macro view of the day-wise itinerary. Review Orchestrator's recommended day-by-day plan of places to visit, toggle between days, or reshuffle as preferred.`,
       time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
     };
     this.state.chatMessages.push(approveMsg);
@@ -955,8 +955,8 @@ class MMTStore {
 
     this.state.chatMessages.push({
       id: `msg-${Date.now()}`,
-      sender: "Myra AI",
-      role: "MMT Route Engine",
+      sender: "Group Trip Orchestrator",
+      role: "GTO Route Engine",
       isAI: true,
       text: announcement,
       time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
@@ -978,10 +978,10 @@ class MMTStore {
     }
     this.state.chatMessages.push({
       id: `msg-${Date.now()}`,
-      sender: "Myra AI",
-      role: "MMT Route Engine",
+      sender: "Group Trip Orchestrator",
+      role: "GTO Route Engine",
       isAI: true,
-      text: "↺ RESTORED RECOMMENDATION: Reset day-wise itinerary back to Myra's original optimal route. Mountain transits and daylight hours are synchronized perfectly.",
+      text: "↺ RESTORED RECOMMENDATION: Reset day-wise itinerary back to Orchestrator's original optimal route. Mountain transits and daylight hours are synchronized perfectly.",
       time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
     });
     this.notify("MACRO_DAYS_REORDERED", { macroDays: this.state.macroDays });
@@ -1004,8 +1004,8 @@ class MMTStore {
 
     this.state.chatMessages.push({
       id: `msg-${Date.now() + 1}`,
-      sender: "Myra AI",
-      role: "MMT Itinerary Copilot",
+      sender: "Group Trip Orchestrator",
+      role: "GTO Itinerary Copilot",
       isAI: true,
       text: "🎯 STEP 2 ACTIVE: DAY ACTIVITIES & SIGHTSEEING. You can now configure activities for each day below while I protect group budget guardrails.",
       time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
@@ -1024,7 +1024,7 @@ class MMTStore {
       'macro_overview',       // 2
       'activities_selection', // 3
       'cuisines_markets',     // 4
-      'grantex_accounts',     // 5
+      'wallet_accounts',     // 5
       'transit_booking',      // 6
       'hotels_booking',       // 7
       'cab_booking',          // 8
@@ -1051,7 +1051,7 @@ class MMTStore {
     // Stage 5: Cuisines requires maxUnlockedSubStep >= 4
     if (idx === 4) return this.state.maxUnlockedSubStep >= 4;
 
-    // Stage 6: Grantex Vaults requires maxUnlockedSubStep >= 5
+    // Stage 6: Group Wallet Vaults requires maxUnlockedSubStep >= 5
     if (idx === 5) return this.state.maxUnlockedSubStep >= 5;
 
     // Stage 7: Transit/Flights requires maxUnlockedSubStep >= 6
@@ -1078,7 +1078,7 @@ class MMTStore {
     if (stageKey === 'macro_overview') return this.state.maxUnlockedSubStep >= 2;
     if (stageKey === 'activities_selection') return this.state.maxUnlockedSubStep >= 3;
     if (stageKey === 'cuisines_markets') return this.state.maxUnlockedSubStep >= 5;
-    if (stageKey === 'grantex_accounts') return this.state.maxUnlockedSubStep >= 6;
+    if (stageKey === 'wallet_accounts') return this.state.maxUnlockedSubStep >= 6;
     if (stageKey === 'transit_booking') return this.state.maxUnlockedSubStep >= 7;
     if (stageKey === 'hotels_booking') return this.state.maxUnlockedSubStep >= 8;
     if (stageKey === 'cab_booking') return this.state.maxUnlockedSubStep >= 9;
@@ -1089,7 +1089,7 @@ class MMTStore {
   getMaxUnlockedStageIndex() {
     const STAGES = [
       'seasons', 'calendar_dates', 'macro_overview', 'activities_selection',
-      'cuisines_markets', 'grantex_accounts', 'transit_booking', 'hotels_booking',
+      'cuisines_markets', 'wallet_accounts', 'transit_booking', 'hotels_booking',
       'cab_booking', 'activities_prebook', 'live_radar', 'cancellation_engine'
     ];
     for (let i = STAGES.length - 1; i >= 0; i--) {
@@ -1105,7 +1105,7 @@ class MMTStore {
       activities_selection: 2,
       itinerary_schedule: 3,
       cuisines_markets: 4,
-      grantex_accounts: 5,
+      wallet_accounts: 5,
       transit_booking: 6,
       flight_booking: 6,
       flight_hotel_selection: 6,
@@ -1191,8 +1191,8 @@ class MMTStore {
         // Post notice in chat
         this.state.chatMessages.push({
           id: `msg-${Date.now()}`,
-          sender: "Myra AI",
-          role: "MMT Budget Guardrail",
+          sender: "Group Trip Orchestrator",
+          role: "GTO Budget Guardrail",
           isAI: true,
           text: `⚠️ PERSONAL BUDGET ALERT for ${persona.name}: Adding "${targetAct.title}" (+₹${targetAct.cost.toLocaleString()}) pushes your personal projected total to ₹${projectedTotal.toLocaleString()}, which exceeds your individual personal budget of ₹${memberLimit.toLocaleString()} by ₹${excess.toLocaleString()}. ${persona.name}, please increase your personal budget to incorporate this activity.`,
           time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
@@ -1235,8 +1235,8 @@ class MMTStore {
 
       this.state.chatMessages.push({
         id: `msg-${Date.now()}`,
-        sender: "Myra AI",
-        role: "MMT Budget Copilot",
+        sender: "Group Trip Orchestrator",
+        role: "GTO Budget Copilot",
         isAI: true,
         text: `✅ Budget updated! ${persona.name} increased budget from ₹${oldLimit.toLocaleString()} to ₹${newBudgetAmount.toLocaleString()}. "${activityTitle}" has been successfully added to Day ${dayNum}!`,
         time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
@@ -1247,7 +1247,7 @@ class MMTStore {
     this.notify("MEMBER_BUDGET_INCREASED", { memberId, newBudget: newBudgetAmount });
   }
 
-  // Requirement 3 & 4: Myra synthesizes the optimal feasible day itinerary from group choices
+  // Requirement 3 & 4: Orchestrator synthesizes the optimal feasible day itinerary from group choices
   synthesizeDayItinerary(dayNum) {
     const selIds = this.state.dayActivitySelections[dayNum] || [];
     const pool = this.state.candidateActivities[dayNum] || [];
@@ -1281,8 +1281,8 @@ class MMTStore {
     // AI synthesis announcement in chat
     this.state.chatMessages.push({
       id: `msg-${Date.now()}`,
-      sender: "Myra AI",
-      role: "MMT Feasibility Engine",
+      sender: "Group Trip Orchestrator",
+      role: "GTO Feasibility Engine",
       isAI: true,
       text: `🧠 SCHEDULE SYNTHESIZED FOR DAY ${dayNum}: Assembled ${chosenActs.length} selected experiences into an optimal chronological sequence. Timed early morning slots to avoid afternoon valley mist, routed without backtracking, and ensured all cave visits finish before 5 PM closing.`,
       time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
@@ -1321,10 +1321,10 @@ class MMTStore {
 
     this.state.chatMessages.push({
       id: `msg-${Date.now() + 1}`,
-      sender: "Myra AI",
-      role: "MMT Feasibility Engine",
+      sender: "Group Trip Orchestrator",
+      role: "GTO Feasibility Engine",
       isAI: true,
-      text: "🍛 LOCAL CUISINES & MARKETS UNLOCKED: Browse or tag me in chat to add traditional meals and bazaars (e.g. '@Myra add Jadoh Rice Stall' or '@Myra choose Orange Roots Thali'). Once selected, the complete master itinerary will be revealed in your preview window!",
+      text: "🍛 LOCAL CUISINES & MARKETS UNLOCKED: Browse or tag me in chat to add traditional meals and bazaars (e.g. '@Orchestrator add Jadoh Rice Stall' or '@Orchestrator choose Orange Roots Thali'). Once selected, the complete master itinerary will be revealed in your preview window!",
       time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
     });
     this.state.revealedMessageCount = this.state.chatMessages.length;
@@ -1357,7 +1357,7 @@ class MMTStore {
   }
 
   // Requirement 1: Intelligent Dynamic Placement of Local Cuisines and Markets
-  // Myra decides where the local cuisine/market best fits based on geography, meal category, and active daylight transit timings
+  // Orchestrator decides where the local cuisine/market best fits based on geography, meal category, and active daylight transit timings
   getBestFitForCuisine(item) {
     if (!item) return { targetDay: 1, timeSlot: "01:15 PM", categorySlot: "Lunch", routingReason: "Standard slot" };
 
@@ -1518,7 +1518,7 @@ class MMTStore {
         } else {
           timeSlot = "08:15 PM";
           categorySlot = "Welcome Dinner";
-          routingReason = `Arrival flight lands in afternoon; Myra re-routed this culinary tasting to Day ${targetDayNum} welcome dinner at 08:15 PM`;
+          routingReason = `Arrival flight lands in afternoon; Orchestrator re-routed this culinary tasting to Day ${targetDayNum} welcome dinner at 08:15 PM`;
         }
       } else if (isDepartureDay) {
         timeSlot = "12:30 PM";
@@ -1582,11 +1582,11 @@ class MMTStore {
     }
     this.state.isCuisinesConfirmed = true;
 
-    // Myra announces schedule adjustment in chat
+    // Orchestrator announces schedule adjustment in chat
     this.state.chatMessages.push({
       id: `msg-${Date.now()}`,
-      sender: "Myra AI",
-      role: "MMT Feasibility Engine",
+      sender: "Group Trip Orchestrator",
+      role: "GTO Feasibility Engine",
       isAI: true,
       text: `🍴 ITINERARY UPDATED FOR DAY ${targetDay}: Successfully integrated "${item.title}" at ${timeSlot} (${item.venue}). ${bestFit.routingReason}.`,
       time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
@@ -1615,8 +1615,8 @@ class MMTStore {
 
     this.state.chatMessages.push({
       id: `msg-${Date.now()}`,
-      sender: "Myra AI",
-      role: "MMT Feasibility Engine",
+      sender: "Group Trip Orchestrator",
+      role: "GTO Feasibility Engine",
       isAI: true,
       text: `Removed "${item.title}" from Day ${removedFromDay || 1} schedule.`,
       time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
@@ -1625,13 +1625,13 @@ class MMTStore {
     this.notify("CUISINE_REMOVED_FROM_ITINERARY", { flavourId, targetDay: removedFromDay });
   }
 
-  // Requirement 1: Itinerary Approval and Transition to Step 5: Grantex Accounts Vault
+  // Requirement 1: Itinerary Approval and Transition to Step 5: Group Wallet Accounts Vault
   approveItineraryAndProceedToBooking() {
     const admin = this.state.members.find(m => m.role === "Trip Admin") || this.getActivePersona();
 
-    // Unlock Step 5 (Pine Labs Grantex Autonomous Accounts)
+    // Unlock Step 5 (Group Wallet Autonomous Accounts)
     this.state.maxUnlockedSubStep = Math.max(this.state.maxUnlockedSubStep, 5);
-    this.state.itinerarySubStep = "grantex_accounts";
+    this.state.itinerarySubStep = "wallet_accounts";
 
     // Chat announcements
     this.state.chatMessages.push({
@@ -1639,25 +1639,25 @@ class MMTStore {
       sender: admin.name,
       role: "Trip Admin",
       isAI: false,
-      text: "🏆 Group itinerary is officially finalized and approved! Day-wise schedule and culinary stops are locked. Moving to Accounts to deposit initial budgets via Pine Labs Grantex delegated vault.",
+      text: "🏆 Group itinerary is officially finalized and approved! Day-wise schedule and culinary stops are locked. Moving to Accounts to deposit initial budgets via Group Wallet delegated vault.",
       time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
     });
 
     this.state.chatMessages.push({
       id: `msg-${Date.now() + 1}`,
-      sender: "Myra AI",
-      role: "MMT Feasibility Engine",
+      sender: "Group Trip Orchestrator",
+      role: "GTO Feasibility Engine",
       isAI: true,
-      text: "🔐 PINE LABS GRANTEX VAULT INITIALIZED: Grantex operates as 'OAuth 2.0 for the AI era.' Each member delegates safe, time-bound permissions with spend limits to me. This enables autonomous booking execution without repetitive OTPs or manual authentications.",
+      text: "🔐 GROUP WALLET VAULT INITIALIZED: Group Wallet operates as 'OAuth 2.0 for the AI era.' Each member delegates safe, time-bound permissions with spend limits to me. This enables autonomous booking execution without repetitive OTPs or manual authentications.",
       time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
     });
 
-    this.notify("ITINERARY_SUBSTEP_CHANGED", { step: "grantex_accounts" });
+    this.notify("ITINERARY_SUBSTEP_CHANGED", { step: "wallet_accounts" });
   }
 
-  // Grantex Autonomous Agent Vault Methods (Pine Labs Protocol)
-  authorizeGrantexDeposit(memberId, customAmount = null) {
-    const acct = this.state.grantexAccounts.find(a => a.memberId === memberId);
+  // Group Wallet Autonomous Agent Vault Methods (Simulated Payment Gateway Protocol)
+  authorizeWalletDeposit(memberId, customAmount = null) {
+    const acct = this.state.walletAccounts.find(a => a.memberId === memberId);
     if (!acct) return;
     if (customAmount) acct.initialDeposit = customAmount;
     acct.balance = Math.max(0, acct.initialDeposit - acct.spent);
@@ -1666,24 +1666,24 @@ class MMTStore {
 
     this.state.chatMessages.push({
       id: `msg-${Date.now()}`,
-      sender: "Pine Labs Grantex",
+      sender: "Group Wallet",
       role: "Delegated Auth Protocol",
       isAI: true,
-      text: `✅ MANDATE ACTIVE: ${acct.memberName} authorized Grantex token (${acct.grantexToken.substring(0, 16)}...) with spend limit ₹${acct.initialDeposit.toLocaleString()}. Scoped to flights & hotels.`,
+      text: `✅ MANDATE ACTIVE: ${acct.memberName} authorized Group Wallet token (${acct.walletToken.substring(0, 16)}...) with spend limit ₹${acct.initialDeposit.toLocaleString()}. Scoped to flights & hotels.`,
       time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
     });
 
-    this.notify("GRANTEX_ACCOUNT_UPDATED", { memberId, account: acct });
+    this.notify("WALLET_ACCOUNT_UPDATED", { memberId, account: acct });
   }
 
-  isAllGrantexDeposited() {
-    return (this.state.grantexAccounts || []).length > 0 && 
-      (this.state.grantexAccounts || []).every(a => a.grantStatus === "authorized");
+  isAllWalletDeposited() {
+    return (this.state.walletAccounts || []).length > 0 && 
+      (this.state.walletAccounts || []).every(a => a.grantStatus === "authorized");
   }
 
-  // Requirement 3: Individual Per-Head Budget Deposit into Grantex Vault
-  depositMemberGrantexContribution(memberId, customAmount = null) {
-    const acct = this.state.grantexAccounts.find(a => a.memberId === memberId);
+  // Requirement 3: Individual Per-Head Budget Deposit into Group Wallet Vault
+  depositMemberWalletContribution(memberId, customAmount = null) {
+    const acct = this.state.walletAccounts.find(a => a.memberId === memberId);
     if (!acct) return;
     if (customAmount) acct.initialDeposit = customAmount;
     acct.balance = Math.max(0, acct.initialDeposit - acct.spent);
@@ -1692,24 +1692,24 @@ class MMTStore {
 
     this.state.chatMessages.push({
       id: `msg-${Date.now()}`,
-      sender: "Pine Labs Grantex",
+      sender: "Group Wallet",
       role: "Deposit Verified",
       isAI: true,
-      text: `💳 DEPOSIT CONFIRMED: ${acct.memberName} deposited per-head contribution of ₹${acct.initialDeposit.toLocaleString()} into Pine Labs Grantex vault (${acct.grantexToken.substring(0, 16)}...). Funds held securely in vault.`,
+      text: `💳 DEPOSIT CONFIRMED: ${acct.memberName} deposited per-head contribution of ₹${acct.initialDeposit.toLocaleString()} into Group Wallet vault (${acct.walletToken.substring(0, 16)}...). Funds held securely in vault.`,
       time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
     });
     this.state.revealedMessageCount = this.state.chatMessages.length;
-    this.notify("GRANTEX_ACCOUNT_UPDATED", { memberId, account: acct });
+    this.notify("WALLET_ACCOUNT_UPDATED", { memberId, account: acct });
   }
 
-  // Requirement 3: Myra Agentic AI Nudges for Pending Members
-  nudgePendingGrantexMembers() {
-    const pending = this.state.grantexAccounts.filter(a => a.grantStatus !== "authorized");
+  // Requirement 3: Orchestrator Agentic AI Nudges for Pending Members
+  nudgePendingWalletMembers() {
+    const pending = this.state.walletAccounts.filter(a => a.grantStatus !== "authorized");
     if (pending.length === 0) {
       this.state.chatMessages.push({
         id: `msg-${Date.now()}`,
-        sender: "Myra AI",
-        role: "Grantex Copilot",
+        sender: "Group Trip Orchestrator",
+        role: "Group Wallet Copilot",
         isAI: true,
         text: "✅ All travellers have already deposited their budget contribution! The pool is fully funded and ready for Admin approval.",
         time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
@@ -1718,27 +1718,27 @@ class MMTStore {
       const names = pending.map(p => `@${p.memberName.split(' ')[0]}`).join(', ');
       this.state.chatMessages.push({
         id: `msg-${Date.now()}`,
-        sender: "Myra AI",
+        sender: "Group Trip Orchestrator",
         role: "Agentic Travel AI",
         isAI: true,
-        text: `🔔 AGENTIC NUDGE: Friendly reminder to ${names}! Please deposit your per-head budget into your Pine Labs Grantex vault so Trip Admin (Kabir) can approve the group pool and initiate autonomous flight & hotel bookings!`,
+        text: `🔔 AGENTIC NUDGE: Friendly reminder to ${names}! Please deposit your per-head budget into your Group Wallet vault so Trip Admin (Kabir) can approve the group pool and initiate autonomous flight & hotel bookings!`,
         time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
       });
     }
     this.state.revealedMessageCount = this.state.chatMessages.length;
-    this.notify("GRANTEX_MEMBERS_NUDGED", { pendingCount: pending.length });
+    this.notify("WALLET_MEMBERS_NUDGED", { pendingCount: pending.length });
   }
 
   // Requirement 3: Admin Approves Deposit Pool and Proceeds to Mode of Transport
-  approveAllGrantexDeposits() {
+  approveAllWalletDeposits() {
     // Ensure all accounts are authorized
-    this.state.grantexAccounts.forEach(acct => {
+    this.state.walletAccounts.forEach(acct => {
       acct.grantStatus = "authorized";
       acct.balance = Math.max(0, acct.initialDeposit - acct.spent);
       acct.authorizedAt = new Date().toISOString();
     });
 
-    const totalPool = this.state.grantexAccounts.reduce((sum, a) => sum + a.initialDeposit, 0);
+    const totalPool = this.state.walletAccounts.reduce((sum, a) => sum + a.initialDeposit, 0);
 
     const admin = this.state.members.find(m => m.role === "Trip Admin") || this.getActivePersona();
     this.state.chatMessages.push({
@@ -1752,7 +1752,7 @@ class MMTStore {
 
     this.state.chatMessages.push({
       id: `msg-${Date.now() + 1}`,
-      sender: "Myra AI",
+      sender: "Group Trip Orchestrator",
       role: "Agentic Booking Engine",
       isAI: true,
       text: `🛫 MODE OF TRANSPORT READY: Evaluated flights, trains, and highway SUVs for all 4 travellers. Tell me your departure city or choose your preferred transit mode below!`,
@@ -1799,12 +1799,12 @@ class MMTStore {
     this.skipFlightBooking();
   }
 
-  authorizeAllGrantexAccounts() {
-    this.approveAllGrantexDeposits();
+  authorizeAllWalletAccounts() {
+    this.approveAllWalletDeposits();
   }
 
-  advanceFromGrantexToFlights() {
-    this.approveAllGrantexDeposits();
+  advanceFromWalletToFlights() {
+    this.approveAllWalletDeposits();
   }
 
   // Step 6: Multi-Modal Transit Selection & Flight Controls
@@ -1813,7 +1813,7 @@ class MMTStore {
     const modeObj = this.state.transitModes.find(m => m.mode === mode);
     this.state.chatMessages.push({
       id: `msg-${Date.now()}`,
-      sender: "Myra AI",
+      sender: "Group Trip Orchestrator",
       role: "Transit Optimization",
       isAI: true,
       text: `🔄 Switched preferred inter-city transit to ${modeObj?.title || mode} (Estimated duration: ${modeObj?.duration}, ₹${modeObj?.costPerPerson.toLocaleString()}/person).`,
@@ -1840,7 +1840,7 @@ class MMTStore {
 
     this.state.chatMessages.push({
       id: `msg-${Date.now()}`,
-      sender: "Myra AI",
+      sender: "Group Trip Orchestrator",
       role: "Flight Search Engine",
       isAI: true,
       text: `✈️ Starting airport set to ${airportCode}. Loaded optimal flight options to Guwahati (GAU) / Shillong (SHL). Recommended flight: ${bestFlight.airline} (${bestFlight.outboundFlight.split('•')[0].trim()}).`,
@@ -1887,15 +1887,15 @@ class MMTStore {
   executeAgenticFlightBooking() {
     const fl = this.state.flightOptions.find(f => f.id === this.state.selectedFlightId) || this.state.flightOptions[0];
     const fare = fl.farePerPerson;
-    const pnrCode = `MMT-6E-${Math.floor(1000 + Math.random() * 9000)}`;
+    const pnrCode = `GTO-6E-${Math.floor(1000 + Math.random() * 9000)}`;
 
     this.state.isFlightBooked = true;
     this.state.flightBookingPnr = pnrCode;
     this.state.isFlightSkipped = false;
     this.state.isTransitSkipped = false;
 
-    // Deduct from each member's Grantex Account Ledger
-    this.state.grantexAccounts.forEach(acct => {
+    // Deduct from each member's Group Wallet Account Ledger
+    this.state.walletAccounts.forEach(acct => {
       acct.spent += fare;
       acct.balance = Math.max(0, acct.initialDeposit - acct.spent);
       acct.deductions.push({
@@ -1920,10 +1920,10 @@ class MMTStore {
 
     this.state.chatMessages.push({
       id: `msg-${Date.now() + 1}`,
-      sender: "Myra AI",
+      sender: "Group Trip Orchestrator",
       role: "Agentic Booking Exec",
       isAI: true,
-      text: `🤖 PINE LABS GRANTEX EXECUTION: Flight booked autonomously! PNR: ${pnrCode}. Seats: ${fl.seats}. Deducted ₹${fare.toLocaleString()} from each member's vault. Now moving to Location 1 Hotel Selection (Shillong & Umiam)!`,
+      text: `🤖 GROUP WALLET EXECUTION: Flight booked autonomously! PNR: ${pnrCode}. Seats: ${fl.seats}. Deducted ₹${fare.toLocaleString()} from each member's vault. Now moving to Location 1 Hotel Selection (Shillong & Umiam)!`,
       time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
     });
 
@@ -2020,7 +2020,7 @@ class MMTStore {
     
     const mealExtraPerHead = mealPlan.pricePerHead || 0;
     const totalCostPerHead = hotel.costPerPerson + mealExtraPerHead;
-    const pnrCode = `MMT-HTL-${locIdx + 1}-${Math.floor(1000 + Math.random() * 9000)}`;
+    const pnrCode = `GTO-HTL-${locIdx + 1}-${Math.floor(1000 + Math.random() * 9000)}`;
 
     this.state.bookedHotelsByLocation[locIdx] = {
       hotelId: hotel.id,
@@ -2031,8 +2031,8 @@ class MMTStore {
       roomCombination: hotel.roomCombination
     };
 
-    // Deduct from each member's Grantex Account
-    this.state.grantexAccounts.forEach(acct => {
+    // Deduct from each member's Group Wallet Account
+    this.state.walletAccounts.forEach(acct => {
       acct.spent += totalCostPerHead;
       acct.balance = Math.max(0, acct.initialDeposit - acct.spent);
       acct.deductions.push({
@@ -2057,10 +2057,10 @@ class MMTStore {
 
     this.state.chatMessages.push({
       id: `msg-${Date.now() + 1}`,
-      sender: "Myra AI",
+      sender: "Group Trip Orchestrator",
       role: "Agentic Booking Exec",
       isAI: true,
-      text: `🤖 GRANTEX AUTONOMOUS DEBIT: Booked ${hotel.name} (${hotel.roomCombination}) under PNR ${pnrCode}. Deducted ₹${totalCostPerHead.toLocaleString()} per person.`,
+      text: `🤖 WALLET AUTONOMOUS DEBIT: Booked ${hotel.name} (${hotel.roomCombination}) under PNR ${pnrCode}. Deducted ₹${totalCostPerHead.toLocaleString()} per person.`,
       time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
     });
 
@@ -2070,7 +2070,7 @@ class MMTStore {
       const nextLoc = this.state.locationHotelOptions[locIdx + 1];
       this.state.chatMessages.push({
         id: `msg-${Date.now() + 2}`,
-        sender: "Myra AI",
+        sender: "Group Trip Orchestrator",
         role: "Hotel Concierge",
         isAI: true,
         text: `📍 Moving to ${nextLoc.locationTitle}! Synthesized member preferences for canyon stays. Please cast votes.`,
@@ -2085,7 +2085,7 @@ class MMTStore {
       this.state.hotelBookingPnr = pnrCode;
       this.state.chatMessages.push({
         id: `msg-${Date.now() + 2}`,
-        sender: "Myra AI",
+        sender: "Group Trip Orchestrator",
         role: "Fleet Logistics",
         isAI: true,
         text: "🚗 ALL STAYS SECURED! Moving to Step 8: Sightseeing Fleet & Chauffeur Booking. Sizing vehicle for 4 passengers + 4 check-in bags on mountain roads.",
@@ -2129,14 +2129,14 @@ class MMTStore {
   executeAgenticCabBooking() {
     const cab = this.state.cabFleetOptions.find(c => c.id === this.state.selectedCabId) || this.state.cabFleetOptions[0];
     const costPerPerson = cab.costPerPerson; // e.g. ₹3,200 for 4 days
-    const cabPnr = `MMT-CAB-${Math.floor(1000 + Math.random() * 9000)}`;
+    const cabPnr = `GTO-CAB-${Math.floor(1000 + Math.random() * 9000)}`;
 
     this.state.isCabBooked = true;
     this.state.cabBookingPnr = cabPnr;
     this.state.isCabSkipped = false;
 
-    // Deduct from each member's Grantex ledger
-    this.state.grantexAccounts.forEach(acct => {
+    // Deduct from each member's Group Wallet ledger
+    this.state.walletAccounts.forEach(acct => {
       acct.spent += costPerPerson;
       acct.balance = Math.max(0, acct.initialDeposit - acct.spent);
       acct.deductions.push({
@@ -2160,10 +2160,10 @@ class MMTStore {
 
     this.state.chatMessages.push({
       id: `msg-${Date.now() + 1}`,
-      sender: "Myra AI",
+      sender: "Group Trip Orchestrator",
       role: "Agentic Booking Exec",
       isAI: true,
-      text: `🤖 PINE LABS GRANTEX DEBIT: Assigned ${cab.model} for all 4 trip days (Booking: ${cabPnr}). Deducted ₹${costPerPerson.toLocaleString()} per person. Moving to Step 9: Individual Activity Pre-Booking!`,
+      text: `🤖 GROUP WALLET DEBIT: Assigned ${cab.model} for all 4 trip days (Booking: ${cabPnr}). Deducted ₹${costPerPerson.toLocaleString()} per person. Moving to Step 9: Individual Activity Pre-Booking!`,
       time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
     });
 
@@ -2208,15 +2208,15 @@ class MMTStore {
   executeAgenticActivityPrebooking() {
     const selectedActs = this.state.prebookableActivities.filter(a => this.state.selectedPrebookActivityIds.includes(a.id));
     const totalActsCostPerHead = selectedActs.reduce((sum, a) => sum + a.costPerPerson, 0);
-    const actPnr = `MMT-ACT-${Math.floor(1000 + Math.random() * 9000)}`;
+    const actPnr = `GTO-ACT-${Math.floor(1000 + Math.random() * 9000)}`;
 
     this.state.isActivitiesPrebooked = true;
     this.state.activitiesPnr = actPnr;
     this.state.isActivitiesSkipped = false;
 
     if (totalActsCostPerHead > 0) {
-      // Deduct from Grantex
-      this.state.grantexAccounts.forEach(acct => {
+      // Deduct from Group Wallet
+      this.state.walletAccounts.forEach(acct => {
         acct.spent += totalActsCostPerHead;
         acct.balance = Math.max(0, acct.initialDeposit - acct.spent);
         acct.deductions.push({
@@ -2241,10 +2241,10 @@ class MMTStore {
 
     this.state.chatMessages.push({
       id: `msg-${Date.now() + 1}`,
-      sender: "Myra AI",
+      sender: "Group Trip Orchestrator",
       role: "Trip Orchestration",
       isAI: true,
-      text: `🏆 COMPLETE GROUP TRIP BOOKED AUTONOMOUSLY! Flights, Location-wise Resorts, Mountain Chauffeur Cab, and Adventure Permits are locked. All remaining balances are safely preserved in your Pine Labs Grantex accounts. Have an incredible trip!`,
+      text: `🏆 COMPLETE GROUP TRIP BOOKED AUTONOMOUSLY! Flights, Location-wise Resorts, Mountain Chauffeur Cab, and Adventure Permits are locked. All remaining balances are safely preserved in your Group Wallet accounts. Have an incredible trip!`,
       time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
     });
 
@@ -2275,7 +2275,7 @@ class MMTStore {
 
     this.state.chatMessages.push({
       id: `msg-${Date.now() + 1}`,
-      sender: "Myra AI",
+      sender: "Group Trip Orchestrator",
       role: "Trip Orchestration",
       isAI: true,
       text: "🎉 Group bookings finalized! Opening the Central Repository & Group Locker with all your tickets, resort vouchers, and driver passes.",
@@ -2298,8 +2298,8 @@ class MMTStore {
     if (fl) {
       this.state.chatMessages.push({
         id: `msg-${Date.now()}`,
-        sender: "Myra AI",
-        role: "MMT Booking Engine",
+        sender: "Group Trip Orchestrator",
+        role: "GTO Booking Engine",
         isAI: true,
         text: `✈️ Selected ${fl.airline} (Fare: ₹${fl.farePerPerson.toLocaleString()}/person). ${fl.seats} assigned.`,
         time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
@@ -2329,8 +2329,8 @@ class MMTStore {
       if (item) {
         this.state.chatMessages.push({
           id: `msg-${Date.now()}`,
-          sender: "Myra AI",
-          role: "MMT Culinary Concierge",
+          sender: "Group Trip Orchestrator",
+          role: "GTO Culinary Concierge",
           isAI: true,
           text: `🍴 Added "${item.title}" (${item.venue}) to the group wishlist! Recommended for ${item.bestFor}.`,
           time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
@@ -2524,7 +2524,7 @@ class MMTStore {
   }
 
   // Chat message sending
-  // Natural Language Day-Swap Parser for Conversational Myra Interaction
+  // Natural Language Day-Swap Parser for Conversational Orchestrator Interaction
   parseDaySwapIntent(text) {
     if (!text || typeof text !== 'string') return null;
     const lower = text.toLowerCase().trim();
@@ -2532,10 +2532,10 @@ class MMTStore {
     // Check for swap / reorder / switch keywords
     const swapKeywords = ['swap', 'switch', 'interchange', 'exchange', 'flip', 'move', 'replace', 'reorder', 'shuffle', 'reshuffle'];
     const hasSwapWord = swapKeywords.some(kw => lower.includes(kw));
-    const mentionsMyra = lower.includes('@myra') || lower.includes('myra');
+    const mentionsOrchestrator = lower.includes('@orchestrator') || lower.includes('gto');
 
-    if (!hasSwapWord && !mentionsMyra) return null;
-    // If mentions myra and words like "change days" or "rearrange days"
+    if (!hasSwapWord && !mentionsOrchestrator) return null;
+    // If mentions gto and words like "change days" or "rearrange days"
     const hasRearrangeWord = lower.includes('rearrange') || lower.includes('re-order') || lower.includes('trade');
     if (!hasSwapWord && !hasRearrangeWord) return null;
 
@@ -2636,9 +2636,9 @@ class MMTStore {
 
     const actionKeywords = ['add', 'choose', 'select', 'pick', 'include', 'remove', 'delete', 'drop', 'do', 'book'];
     const hasAction = actionKeywords.some(kw => new RegExp(`\\b${kw}\\b`, 'i').test(lower));
-    const mentionsMyra = lower.includes('@myra') || lower.includes('myra');
+    const mentionsOrchestrator = lower.includes('@orchestrator') || lower.includes('gto');
 
-    if (!hasAction && !mentionsMyra) return null;
+    if (!hasAction && !mentionsOrchestrator) return null;
 
     const isRemove = lower.includes('remove') || lower.includes('delete') || lower.includes('drop');
 
@@ -2702,9 +2702,9 @@ class MMTStore {
     const actionKeywords = ['add', 'choose', 'select', 'pick', 'include', 'try', 'eat', 'taste', 'visit', 'book', 'schedule', 'remove', 'delete'];
     const hasAction = actionKeywords.some(kw => new RegExp(`\\b${kw}\\b`, 'i').test(lower));
     const mentionsFoodOrMarket = lower.includes('cuisine') || lower.includes('food') || lower.includes('market') || lower.includes('bazaar') || lower.includes('thali') || lower.includes('restaurant') || lower.includes('cafe') || lower.includes('meal') || lower.includes('lunch') || lower.includes('dinner');
-    const mentionsMyra = lower.includes('@myra') || lower.includes('myra');
+    const mentionsOrchestrator = lower.includes('@orchestrator') || lower.includes('gto');
 
-    if (!hasAction && !mentionsFoodOrMarket && !mentionsMyra) return null;
+    if (!hasAction && !mentionsFoodOrMarket && !mentionsOrchestrator) return null;
 
     const isRemove = lower.includes('remove') || lower.includes('delete') || lower.includes('drop');
 
@@ -2754,7 +2754,7 @@ class MMTStore {
     const lower = text.toLowerCase();
     const swapIntent = this.parseDaySwapIntent(text);
 
-    // 1. Natural Language Day Swapping via Myra
+    // 1. Natural Language Day Swapping via Orchestrator
     if (swapIntent && swapIntent.isSwapIntent) {
       setTimeout(() => {
         const maxDays = this.state.macroDays.length;
@@ -2763,10 +2763,10 @@ class MMTStore {
           if (swapIntent.dayA < 1 || swapIntent.dayA > maxDays || swapIntent.dayB < 1 || swapIntent.dayB > maxDays) {
             const aiMsg = {
               id: `msg-${Date.now()}`,
-              sender: "Myra AI",
-              role: "MMT Route Engine",
+              sender: "Group Trip Orchestrator",
+              role: "GTO Route Engine",
               isAI: true,
-              text: `⚠️ Our Meghalaya itinerary currently has ${maxDays} days (Day 1 to Day ${maxDays}). Please specify two days within this range (for example: "@Myra swap Day 2 and Day 3").`,
+              text: `⚠️ Our Meghalaya itinerary currently has ${maxDays} days (Day 1 to Day ${maxDays}). Please specify two days within this range (for example: "@Orchestrator swap Day 2 and Day 3").`,
               time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
             };
             this.state.chatMessages.push(aiMsg);
@@ -2778,10 +2778,10 @@ class MMTStore {
           if (swapIntent.dayA === swapIntent.dayB) {
             const aiMsg = {
               id: `msg-${Date.now()}`,
-              sender: "Myra AI",
-              role: "MMT Route Engine",
+              sender: "Group Trip Orchestrator",
+              role: "GTO Route Engine",
               isAI: true,
-              text: `ℹ️ Day ${swapIntent.dayA} is already in that position! Pick two different days to interchange (for example: "@Myra swap Day ${swapIntent.dayA} and Day ${swapIntent.dayA === 1 ? 2 : 1}").`,
+              text: `ℹ️ Day ${swapIntent.dayA} is already in that position! Pick two different days to interchange (for example: "@Orchestrator swap Day ${swapIntent.dayA} and Day ${swapIntent.dayA === 1 ? 2 : 1}").`,
               time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
             };
             this.state.chatMessages.push(aiMsg);
@@ -2811,10 +2811,10 @@ class MMTStore {
           const dayOptions = this.state.macroDays.map((d, i) => `Day ${i + 1}: ${d.region || d.title.split('—')[0].trim()}`).join('\n• ');
           const aiMsg = {
             id: `msg-${Date.now()}`,
-            sender: "Myra AI",
-            role: "MMT Route Engine",
+            sender: "Group Trip Orchestrator",
+            role: "GTO Route Engine",
             isAI: true,
-            text: `🗺️ I can swap any two days in your itinerary! Available days:\n• ${dayOptions}\n\nTell me which two days to interchange, for example:\n• "@Myra swap Day 2 and Day 3"\n• "@Myra swap Day 1 and Day 4"`,
+            text: `🗺️ I can swap any two days in your itinerary! Available days:\n• ${dayOptions}\n\nTell me which two days to interchange, for example:\n• "@Orchestrator swap Day 2 and Day 3"\n• "@Orchestrator swap Day 1 and Day 4"`,
             time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
           };
           this.state.chatMessages.push(aiMsg);
@@ -2825,7 +2825,7 @@ class MMTStore {
       return;
     }
 
-    // 2. Natural Language Activity Selection via Myra (Requirement 1)
+    // 2. Natural Language Activity Selection via Orchestrator (Requirement 1)
     const actIntent = this.parseActivityChoiceIntent(text);
     if (actIntent && actIntent.isActivityIntent) {
       setTimeout(() => {
@@ -2838,8 +2838,8 @@ class MMTStore {
             this.notify("ACTIVITY_SELECTION_UPDATED", { dayNum, activityId: activity.id, selected: false });
             const aiMsg = {
               id: `msg-${Date.now()}`,
-              sender: "Myra AI",
-              role: "MMT Travel Copilot",
+              sender: "Group Trip Orchestrator",
+              role: "GTO Travel Copilot",
               isAI: true,
               text: `❌ Removed "${activity.title}" from Day ${dayNum} experiences.`,
               time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
@@ -2850,8 +2850,8 @@ class MMTStore {
           } else {
             const aiMsg = {
               id: `msg-${Date.now()}`,
-              sender: "Myra AI",
-              role: "MMT Travel Copilot",
+              sender: "Group Trip Orchestrator",
+              role: "GTO Travel Copilot",
               isAI: true,
               text: `ℹ️ "${activity.title}" is not currently in Day ${dayNum}.`,
               time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
@@ -2874,12 +2874,12 @@ class MMTStore {
           const allDone = this.isAllDaysActivitiesSelected();
           const celebration = allDone 
             ? `\n\n🎉 All 4 days now have activities chosen! Click **"Move to Local Cuisines & Markets"** on the left or tag me to explore local dining.`
-            : `\n\nDay ${dayNum} schedule updated. Tag me to add more activities (e.g. "@Myra choose Nohkalikai trek for Day 2")!`;
+            : `\n\nDay ${dayNum} schedule updated. Tag me to add more activities (e.g. "@Orchestrator choose Nohkalikai trek for Day 2")!`;
 
           const aiMsg = {
             id: `msg-${Date.now()}`,
-            sender: "Myra AI",
-            role: "MMT Travel Copilot",
+            sender: "Group Trip Orchestrator",
+            role: "GTO Travel Copilot",
             isAI: true,
             text: `✅ Added **${activity.title}** (+₹${activity.cost}) to Day ${dayNum}! Duration: ${activity.duration}.${celebration}`,
             time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
@@ -2892,7 +2892,7 @@ class MMTStore {
       return;
     }
 
-    // 3. Natural Language Cuisine & Market Selection via Myra (Requirement 4)
+    // 3. Natural Language Cuisine & Market Selection via Orchestrator (Requirement 4)
     const cuisineIntent = this.parseCuisineChoiceIntent(text);
     if (cuisineIntent && cuisineIntent.isCuisineIntent) {
       setTimeout(() => {
@@ -2908,8 +2908,8 @@ class MMTStore {
           const bestFit = this.getBestFitForCuisine(cuisine);
           const aiMsg = {
             id: `msg-${Date.now()}`,
-            sender: "Myra AI",
-            role: "MMT Feasibility Engine",
+            sender: "Group Trip Orchestrator",
+            role: "GTO Feasibility Engine",
             isAI: true,
             text: `🍴 Selected **${cuisine.title}**! Automatically scheduled into Day ${bestFit.targetDay} at ${bestFit.timeSlot} (${cuisine.venue}). ${bestFit.routingReason}.\n\n✨ The complete and entire master itinerary schedule is now fully unlocked in your visual preview window!`,
             time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
@@ -2923,8 +2923,8 @@ class MMTStore {
       return;
     }
 
-    // 2. Requirement 5 & 2: Passive AI responds dynamically when tagged @Myra or on vote/conflict questions
-    if (text.toLowerCase().includes("@myra") || text.toLowerCase().includes("budget") || text.toLowerCase().includes("vote") || text.toLowerCase().includes("conflict") || text.toLowerCase().includes("logic") || text.toLowerCase().includes("lock") || text.toLowerCase().includes("summary")) {
+    // 2. Requirement 5 & 2: Passive AI responds dynamically when tagged @Orchestrator or on vote/conflict questions
+    if (text.toLowerCase().includes("@orchestrator") || text.toLowerCase().includes("budget") || text.toLowerCase().includes("vote") || text.toLowerCase().includes("conflict") || text.toLowerCase().includes("logic") || text.toLowerCase().includes("lock") || text.toLowerCase().includes("summary")) {
       setTimeout(() => {
         let aiReply = "I'm monitoring in passive mode (Level 0: Observe). I'll alert the group if any schedule change impacts Priya's pure veg meals or Rohan's 11:30 AM demo.";
         
@@ -2947,8 +2947,8 @@ class MMTStore {
 
         const aiMsg = {
           id: `msg-${Date.now()}`,
-          sender: "Myra AI",
-          role: "MMT Travel Copilot",
+          sender: "Group Trip Orchestrator",
+          role: "GTO Travel Copilot",
           isAI: true,
           text: aiReply,
           time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
@@ -2965,7 +2965,7 @@ class MMTStore {
   // ===========================================================================
 
   // Requirement 2: Centralized Group Repository for all Booking Info & Tickets
-  calculateTotalGrantexSpent() {
+  calculateTotalWalletSpent() {
     let total = 0;
     if (this.state.isFlightBooked) total += 35600;
     const bookedLocs = Object.values(this.state.bookedHotelsByLocation || {});
@@ -2975,16 +2975,16 @@ class MMTStore {
     return total > 0 ? total : 74500;
   }
 
-  getRemainingGrantexBalance() {
-    const totalDeposited = (this.state.grantexAccounts || []).reduce((sum, a) => sum + (a.initialDeposit || 0), 0) || 100000;
-    const totalSpent = (this.state.grantexAccounts || []).reduce((sum, a) => sum + (a.spent || 0), 0);
+  getRemainingWalletBalance() {
+    const totalDeposited = (this.state.walletAccounts || []).reduce((sum, a) => sum + (a.initialDeposit || 0), 0) || 100000;
+    const totalSpent = (this.state.walletAccounts || []).reduce((sum, a) => sum + (a.spent || 0), 0);
     return Math.max(0, totalDeposited - totalSpent);
   }
 
   getBookingRepository() {
-    const flightPnr = this.state.flightBookingPnr || "MMT-6E-8060";
-    const cabPnr = this.state.cabBookingPnr || "MMT-CAB-6102";
-    const actPnr = this.state.activitiesPnr || "MMT-ACT-9021";
+    const flightPnr = this.state.flightBookingPnr || "GTO-6E-8060";
+    const cabPnr = this.state.cabBookingPnr || "GTO-CAB-6102";
+    const actPnr = this.state.activitiesPnr || "GTO-ACT-9021";
     const seatMap = { "user-1": "4A (Window)", "user-2": "4B (Middle)", "user-3": "4C (Aisle)", "user-4": "4D (Aisle)" };
 
     const flightTickets = this.state.members.map(m => {
@@ -3021,7 +3021,7 @@ class MMTStore {
         dates: "16 Oct - 18 Oct 2026 (2 Nights)",
         rooms: "2 Interconnected Superior Lake View Cottages (Cottage 101: Kabir & Rohan; Cottage 102: Priya & Tanya)",
         mealPlan: "MAP (Buffet Breakfast & Multi-Cuisine Dinner Included)",
-        pnr: "MMT-HTL-8891",
+        pnr: "GTO-HTL-8891",
         contact: "+91 364 257 0214 • frontdesk@rikynjai.com",
         status: this.state.bookedHotelsByLocation[0] ? "CONFIRMED" : "RESERVED",
         costPerPerson: 2100,
@@ -3035,7 +3035,7 @@ class MMTStore {
         dates: "18 Oct - 19 Oct 2026 (1 Night)",
         rooms: "2 Dew Drop Thatched Villas (Villa 201: Kabir & Rohan; Villa 202: Priya & Tanya)",
         mealPlan: "CP (Continental Breakfast Included)",
-        pnr: "MMT-HTL-4412",
+        pnr: "GTO-HTL-4412",
         contact: "+91 3637 235 001 • reservations@poloorchid.com",
         status: this.state.bookedHotelsByLocation[1] ? "CONFIRMED" : "RESERVED",
         costPerPerson: 3050,
@@ -3148,14 +3148,14 @@ class MMTStore {
     };
   }
 
-  // Requirement 3: Cancellation Simulator & Pine Labs Grantex Autonomous Refund
+  // Requirement 3: Cancellation Simulator & Group Wallet Autonomous Refund
   simulateCancellation(memberId) {
     const member = this.state.members.find(m => m.id === memberId) || this.state.members[2]; // Rohan by default
-    const acct = this.state.grantexAccounts.find(a => a.memberId === member.id);
+    const acct = this.state.walletAccounts.find(a => a.memberId === member.id);
     const totalPaid = acct ? acct.spent : 19850;
 
     // Policies:
-    // Flight: ₹3,000 airline fee + ₹500 MMT fee = ₹3,500 penalty
+    // Flight: ₹3,000 airline fee + ₹500 GTO fee = ₹3,500 penalty
     // Hotel: 100% refund (>48 hrs) = ₹0 penalty
     // Cab: 100% refund (>12 hrs) = ₹0 penalty
     // Activity: ₹150 admin fee
@@ -3195,19 +3195,19 @@ class MMTStore {
       this.simulateCancellation(member.id);
     }
     const sim = this.state.cancellationSim;
-    const receiptId = `GRNTX-RFND-${Math.floor(1000 + Math.random() * 9000)}`;
+    const receiptId = `GW-RFND-${Math.floor(1000 + Math.random() * 9000)}`;
 
     if (!this.state.cancelledMemberIds.includes(member.id)) {
       this.state.cancelledMemberIds.push(member.id);
     }
 
-    // Refund net amount back to member's Grantex Vault
-    const acct = this.state.grantexAccounts.find(a => a.memberId === member.id);
+    // Refund net amount back to member's Group Wallet Vault
+    const acct = this.state.walletAccounts.find(a => a.memberId === member.id);
     if (acct) {
       acct.spent = Math.max(0, acct.spent - sim.refundAmount);
       acct.balance = Math.min(acct.initialDeposit, acct.balance + sim.refundAmount);
       acct.deductions.push({
-        item: `Pine Labs Grantex Autonomous Refund: Net cancellation credit for ${member.name} (Ref: ${receiptId})`,
+        item: `Group Wallet Autonomous Refund: Net cancellation credit for ${member.name} (Ref: ${receiptId})`,
         amount: -sim.refundAmount,
         time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
         category: 'refund',
@@ -3220,10 +3220,10 @@ class MMTStore {
 
     this.state.chatMessages.push({
       id: `msg-${Date.now()}`,
-      sender: "Myra AI",
-      role: "Grantex Settlement Engine",
+      sender: "Group Trip Orchestrator",
+      role: "Group Wallet Settlement Engine",
       isAI: true,
-      text: `🚨 CANCELLATION PROCESSED: Partial cancellation confirmed for ${member.name}. Refund of ₹${sim.refundAmount.toLocaleString()} credited directly to ${member.name}'s Pine Labs Grantex vault (Ref: ${receiptId}). Cancellation penalty deducted: ₹${sim.cancellationLoss.toLocaleString()} per policy.`,
+      text: `🚨 CANCELLATION PROCESSED: Partial cancellation confirmed for ${member.name}. Refund of ₹${sim.refundAmount.toLocaleString()} credited directly to ${member.name}'s Group Wallet vault (Ref: ${receiptId}). Cancellation penalty deducted: ₹${sim.cancellationLoss.toLocaleString()} per policy.`,
       time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
     });
 
@@ -3274,10 +3274,10 @@ class MMTStore {
 
     this.state.chatMessages.push({
       id: `msg-${Date.now()}`,
-      sender: "Myra Sentinel",
+      sender: "Support Agent",
       role: "Live Disruption Radar",
       isAI: true,
-      text: `⚠️ DISRUPTION DETECTED: ${scenario.title}. Trigger: ${scenario.triggerReason} Downstream effect: ${scenario.rippleImpact}. Myra is calculating Minimal-Disruption, Optimised-Replan and Cost-Minimising recovery paths.`,
+      text: `⚠️ DISRUPTION DETECTED: ${scenario.title}. Trigger: ${scenario.triggerReason} Downstream effect: ${scenario.rippleImpact}. Orchestrator is calculating Minimal-Disruption, Optimised-Replan and Cost-Minimising recovery paths.`,
       time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
     });
 
@@ -3355,7 +3355,7 @@ class MMTStore {
 
     this.state.chatMessages.push({
       id: `msg-${Date.now()}`,
-      sender: "Myra AI",
+      sender: "Group Trip Orchestrator",
       role: "Recovery Engine",
       isAI: true,
       text: `✅ REPLAN ADAPTED (${scope.toUpperCase()} IMPACT): Successfully executed '${option.title}'. ${option.description} Time impact: ${option.timeImpact} • Cost impact: ${option.costImpact}. All connected reservations updated.`,
@@ -3373,11 +3373,11 @@ class MMTStore {
     this.notify("DISRUPTION_REPLAN_RESET", {});
   }
 
-  // Requirement 6: Sentinel Monitoring & Consent Settings
-  updateSentinelConsent(key, value) {
-    if (this.state.sentinelMonitoring.consentSettings[key] !== undefined) {
-      this.state.sentinelMonitoring.consentSettings[key] = value;
-      this.notify("SENTINEL_CONSENT_UPDATED", { key, value });
+  // Requirement 6: Support Agent Monitoring & Consent Settings
+  updateSupportConsent(key, value) {
+    if (this.state.supportMonitoring.consentSettings[key] !== undefined) {
+      this.state.supportMonitoring.consentSettings[key] = value;
+      this.notify("SUPPORT_CONSENT_UPDATED", { key, value });
     }
   }
 
@@ -3398,4 +3398,4 @@ class MMTStore {
   }
 }
 
-export const mmtState = new MMTStore();
+export const tripState = new TripStore();

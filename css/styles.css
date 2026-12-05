@@ -1,14 +1,14 @@
-/* css/styles.css - Design System for MakeMyTrip Myra 2.0 Customer Journey */
+/* css/styles.css - Design System for Group Trip Orchestrator Customer Journey */
 
 @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Inter:wght@300;400;500;600;700&display=swap');
 
 :root {
   /* Brand Palettes */
-  --mmt-red: #E41D2D;
-  --mmt-red-glow: rgba(228, 29, 45, 0.28);
-  --mmt-red-dark: #C01423;
-  --mmt-coral: #FF5A36;
-  --mmt-blue: #0084FF;
+  --gto-red: #E41D2D;
+  --gto-red-glow: rgba(228, 29, 45, 0.28);
+  --gto-red-dark: #C01423;
+  --gto-coral: #FF5A36;
+  --gto-blue: #0084FF;
   
   /* Dark Mode Base Tokens */
   --bg-app: #0A0F1D;
@@ -42,7 +42,7 @@
   --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.25);
   --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.35);
   --shadow-lg: 0 16px 40px rgba(0, 0, 0, 0.45);
-  --shadow-glow: 0 0 24px var(--mmt-red-glow);
+  --shadow-glow: 0 0 24px var(--gto-red-glow);
 
   /* Fonts */
   --font-heading: 'Outfit', -apple-system, BlinkMacSystemFont, sans-serif;
@@ -113,8 +113,8 @@ body {
   gap: 12px;
 }
 
-.mmt-logo-badge {
-  background: linear-gradient(135deg, var(--mmt-red), var(--mmt-coral));
+.gto-logo-badge {
+  background: linear-gradient(135deg, var(--gto-red), var(--gto-coral));
   color: #fff;
   font-family: var(--font-heading);
   font-weight: 800;
@@ -187,7 +187,7 @@ body {
 }
 
 .view-tab-btn.active {
-  background: var(--mmt-red);
+  background: var(--gto-red);
   color: #fff;
   box-shadow: 0 2px 10px rgba(228, 29, 45, 0.4);
 }
@@ -293,7 +293,7 @@ body {
   left: 0;
   right: 0;
   height: 2.5px;
-  background: var(--mmt-red);
+  background: var(--gto-red);
   border-radius: 2px 2px 0 0;
 }
 
@@ -391,8 +391,8 @@ body {
 }
 
 .phase-segment.active .segment-dot {
-  background: var(--mmt-red);
-  box-shadow: 0 0 10px var(--mmt-red-glow);
+  background: var(--gto-red);
+  box-shadow: 0 0 10px var(--gto-red-glow);
 }
 
 .phase-segment.active .segment-label {
@@ -411,7 +411,7 @@ body {
 }
 
 .stage-num-tag {
-  color: var(--mmt-coral);
+  color: var(--gto-coral);
   font-size: 11px;
   font-family: var(--font-heading);
   font-weight: 800;
@@ -444,7 +444,7 @@ body {
 
 .stage-details-box {
   background: rgba(0, 0, 0, 0.25);
-  border-left: 3px solid var(--mmt-red);
+  border-left: 3px solid var(--gto-red);
   padding: 14px 18px;
   border-radius: 0 var(--radius-md) var(--radius-md) 0;
   font-size: 14px;
@@ -578,13 +578,13 @@ body {
 }
 
 .btn-primary {
-  background: var(--mmt-red);
+  background: var(--gto-red);
   color: #fff;
   box-shadow: 0 4px 14px rgba(228, 29, 45, 0.35);
 }
 
 .btn-primary:hover:not(:disabled) {
-  background: var(--mmt-red-dark);
+  background: var(--gto-red-dark);
   transform: translateY(-1px);
 }
 
@@ -785,13 +785,13 @@ body {
   width: 34px;
   height: 34px;
   border-radius: 50%;
-  background: linear-gradient(135deg, var(--mmt-red), #FF7B86);
+  background: linear-gradient(135deg, var(--gto-red), #FF7B86);
   color: #fff;
   display: flex;
   align-items: center;
   justify-content: center;
   font-size: 14px;
-  box-shadow: 0 0 12px var(--mmt-red-glow);
+  box-shadow: 0 0 12px var(--gto-red-glow);
 }
 
 .chat-bubble-content {
@@ -905,7 +905,7 @@ body {
 .input-avatar-badge {
   width: 32px;
   height: 32px;
-  background: var(--mmt-red);
+  background: var(--gto-red);
   color: #fff;
   border-radius: 50%;
   display: flex;
@@ -929,13 +929,13 @@ body {
 }
 
 .chat-text-input:focus {
-  border-color: var(--mmt-red);
+  border-color: var(--gto-red);
 }
 
 .chat-send-btn {
   width: 40px;
   height: 40px;
-  background: var(--mmt-red);
+  background: var(--gto-red);
   border: none;
   color: #fff;
   border-radius: var(--radius-md);
@@ -958,7 +958,7 @@ body {
 }
 
 .section-kicker {
-  color: var(--mmt-coral);
+  color: var(--gto-coral);
   font-size: 11px;
   font-weight: 800;
   text-transform: uppercase;
@@ -1036,12 +1036,12 @@ body {
 }
 
 .factor-value {
-  color: var(--mmt-coral);
+  color: var(--gto-coral);
 }
 
 .weight-range-input {
   width: 100%;
-  accent-color: var(--mmt-red);
+  accent-color: var(--gto-red);
   cursor: pointer;
 }
 
@@ -1089,7 +1089,7 @@ body {
   font-size: 11px;
   font-weight: 800;
   text-transform: uppercase;
-  color: var(--mmt-coral);
+  color: var(--gto-coral);
   margin-bottom: 4px;
 }
 
@@ -1177,7 +1177,7 @@ body {
 }
 
 .bar-fill.bar-alert {
-  background: var(--mmt-red);
+  background: var(--gto-red);
 }
 
 .mini-bar-val {
@@ -1328,7 +1328,7 @@ body {
 }
 
 .day-number-badge {
-  background: var(--mmt-red);
+  background: var(--gto-red);
   color: #fff;
   font-family: var(--font-heading);
   font-size: 12px;
@@ -1571,7 +1571,7 @@ body {
 /* Exception Alert Banner */
 .exception-alert-banner {
   background: linear-gradient(135deg, rgba(228, 29, 45, 0.15), var(--bg-card));
-  border: 2px solid var(--mmt-red);
+  border: 2px solid var(--gto-red);
   border-radius: var(--radius-xl);
   padding: 20px;
   animation: pulse-border 2s infinite alternate;
@@ -1688,7 +1688,7 @@ body {
   font-size: 10px;
   font-weight: 800;
   text-transform: uppercase;
-  color: var(--mmt-coral);
+  color: var(--gto-coral);
   margin-bottom: 4px;
 }
 
@@ -1866,8 +1866,8 @@ body {
   flex-wrap: wrap;
 }
 
-/* Sentinel Card */
-.monitoring-sentinel-card {
+/* Support Agent Card */
+.monitoring-support-card {
   background: var(--bg-card);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-xl);
@@ -1879,29 +1879,29 @@ body {
   flex-wrap: wrap;
 }
 
-.monitoring-sentinel-card.alert-active {
+.monitoring-support-card.alert-active {
   border-color: var(--accent-amber);
   background: linear-gradient(135deg, rgba(245, 158, 11, 0.1), var(--bg-card));
 }
 
-.sentinel-left {
+.support-left {
   display: flex;
   align-items: center;
   gap: 14px;
   flex: 1;
 }
 
-.sentinel-radar-icon {
+.support-radar-icon {
   font-size: 30px;
 }
 
-.sentinel-left h4 {
+.support-left h4 {
   font-family: var(--font-heading);
   font-size: 15.5px;
   font-weight: 700;
 }
 
-.sentinel-text {
+.support-text {
   font-size: 12.5px;
   color: var(--text-secondary);
 }
@@ -2252,7 +2252,7 @@ body {
   font-family: var(--font-heading);
   font-weight: 800;
   font-size: 13px;
-  color: var(--mmt-coral);
+  color: var(--gto-coral);
 }
 
 .risk-badge {

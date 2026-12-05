@@ -19,7 +19,7 @@ export function renderBookingConsole(container) {
           <div class="section-kicker">Stages 18–20 & Sections 8–9 • Agentic Booking & Progressive Capture</div>
           <h2 class="panel-heading">Permissioned Booking Console</h2>
           <p class="panel-subtext">
-            Myra executes pre-approved bookings in scarcity priority order. Funds are captured progressively from individual member mandates.
+            Orchestrator executes pre-approved bookings in scarcity priority order. Funds are captured progressively from individual member mandates.
           </p>
         </div>
         
@@ -55,7 +55,7 @@ export function renderBookingConsole(container) {
           <div class="exception-header">
             <span class="exception-icon">🛑</span>
             <div class="exception-title-group">
-              <h3>Myra Agentic Booking Paused: Human Checkpoint Needed</h3>
+              <h3>Orchestrator Agentic Booking Paused: Human Checkpoint Needed</h3>
               <span class="exception-level">Escalated to Level 5: Human Confirmation Required</span>
             </div>
           </div>

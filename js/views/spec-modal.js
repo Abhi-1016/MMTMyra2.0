@@ -1,10 +1,10 @@
 // js/views/spec-modal.js - 27-Stage Journey Spec, HITL Framework & Loopholes Modal
 
-import { mmtState } from '../mmt-state.js';
+import { tripState } from '../trip-state.js';
 import { JOURNEY_STAGES, PERMISSION_LEVELS } from '../data.js';
 
 export function renderSpecModal(container) {
-  const isOpen = mmtState.state.isSpecModalOpen;
+  const isOpen = tripState.state.isSpecModalOpen;
 
   if (!isOpen) {
     container.innerHTML = '';
@@ -19,7 +19,7 @@ export function renderSpecModal(container) {
             <span style="font-size: 22px;">📋</span>
             <div>
               <h3 style="font-size: 16px; font-weight: 800; color: #fff;">
-                MakeMyTrip Myra 2.0 Customer Journey Specification
+                Group Trip Orchestrator Customer Journey Specification
               </h3>
               <span style="font-size: 11px; color: #a4c2e6;">
                 Architecture, 27 Journey Stages, Loopholes & HITL Principles
@@ -80,12 +80,12 @@ export function renderSpecModal(container) {
 
   // Handlers
   container.querySelector('#btn-close-spec-modal')?.addEventListener('click', () => {
-    mmtState.toggleSpecModal();
+    tripState.toggleSpecModal();
   });
 
   container.querySelector('#spec-modal-backdrop')?.addEventListener('click', (e) => {
     if (e.target.id === 'spec-modal-backdrop') {
-      mmtState.toggleSpecModal();
+      tripState.toggleSpecModal();
     }
   });
 }

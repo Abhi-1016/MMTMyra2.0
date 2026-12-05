@@ -23,13 +23,13 @@ export function renderLiveTripDashboard(container) {
         </div>
       </div>
 
-      <!-- Live Monitoring Sentinel & Disruption Trigger Box -->
-      <div class="monitoring-sentinel-card ${isDisrupted ? 'alert-active' : ''}">
-        <div class="sentinel-left">
-          <div class="sentinel-radar-icon">${isDisrupted ? '⚠️' : '📡'}</div>
+      <!-- Live Monitoring Support Agent & Disruption Trigger Box -->
+      <div class="monitoring-support-card ${isDisrupted ? 'alert-active' : ''}">
+        <div class="support-left">
+          <div class="support-radar-icon">${isDisrupted ? '⚠️' : '📡'}</div>
           <div>
-            <h4>${isDisrupted ? 'Real-Time Disruption Alert Detected' : 'Myra Real-Time Sentinel Active (Level 0: Observe)'}</h4>
-            <p class="sentinel-text">
+            <h4>${isDisrupted ? 'Real-Time Disruption Alert Detected' : 'Orchestrator Real-Time Support Agent Active (Level 0: Observe)'}</h4>
+            <p class="support-text">
               ${isDisrupted 
                 ? disruption.trigger 
                 : 'Monitoring 1 flight route, 2 hotel check-in cutoffs, and Shillong weather radar. All systems operational.'
@@ -38,7 +38,7 @@ export function renderLiveTripDashboard(container) {
           </div>
         </div>
 
-        <div class="sentinel-right">
+        <div class="support-right">
           ${!isDisrupted && !isResolved ? `
             <button class="btn btn-warning" id="btn-trigger-disruption">
               ⚡ Simulate 90-Min Flight Delay
@@ -119,7 +119,7 @@ export function renderLiveTripDashboard(container) {
           <div class="success-info">
             <h4>Adaptive Recovery Executed Successfully!</h4>
             <p>
-              Myra rescheduled Innova Crysta pickup to 05:00 PM at Guwahati Airport, shifted Umiam Lake photoshoot to Day 4 return drive, and alerted Ri Kynjai Resort for a relaxed 07:30 PM check-in. All tickets & vouchers updated.
+              Orchestrator rescheduled Innova Crysta pickup to 05:00 PM at Guwahati Airport, shifted Umiam Lake photoshoot to Day 4 return drive, and alerted Ri Kynjai Resort for a relaxed 07:30 PM check-in. All tickets & vouchers updated.
             </p>
           </div>
           <button class="btn btn-sm btn-ghost" id="btn-reset-disruption">Reset Disruption Simulation</button>
@@ -183,7 +183,7 @@ export function renderLiveTripDashboard(container) {
             <div class="hotel-perks">✨ Complimentary Breakfast & High-Tea Included</div>
           </div>
           <div class="doc-details-row">
-            <span>Booking ID: MMT-HTL-77412</span>
+            <span>Booking ID: GTO-HTL-77412</span>
             <span>Veg Kitchen: Verified</span>
           </div>
         </div>

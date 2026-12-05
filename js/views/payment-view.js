@@ -1,12 +1,12 @@
-// js/views/payment-view.js - MMT Progressive Mandate Payment Gateway (Stages 19-20 & Section 9)
+// js/views/payment-view.js - GTO Progressive Mandate Payment Gateway (Stages 19-20 & Section 9)
 
-import { mmtState } from '../mmt-state.js';
+import { tripState } from '../trip-state.js';
 
 export function renderPaymentView(container) {
-  const members = mmtState.state.members;
+  const members = tripState.state.members;
 
   container.innerHTML = `
-    <div class="mmt-page-main">
+    <div class="gto-page-main">
       <div style="margin-bottom: 20px;">
         <span style="font-size: 11px; font-weight: 700; color: #7e7e7e; text-transform: uppercase;">
           Stages 19–20 & Section 9 • Regulated Payment Architecture
@@ -18,7 +18,7 @@ export function renderPaymentView(container) {
 
       <!-- Progressive Mandate Explainer -->
       <div style="background: #e6f7ec; border-left: 4px solid #1ab64f; border-radius: 4px; padding: 14px 18px; margin-bottom: 20px; font-size: 13px; color: #008542;">
-        <strong>Section 9 Safeguard — Individual Authorisations:</strong> MMT does not hold pooled customer money in an informal account. Each member signs an individual UPI/Card mandate. Funds are progressively captured strictly as each booking component is successfully confirmed.
+        <strong>Section 9 Safeguard — Individual Authorisations:</strong> GTO does not hold pooled customer money in an informal account. Each member signs an individual UPI/Card mandate. Funds are progressively captured strictly as each booking component is successfully confirmed.
       </div>
 
       <div class="review-booking-container">
@@ -123,6 +123,6 @@ export function renderPaymentView(container) {
 
   // Attach handlers
   container.querySelector('#btn-open-live-trip')?.addEventListener('click', () => {
-    mmtState.setStep('live');
+    tripState.setStep('live');
   });
 }

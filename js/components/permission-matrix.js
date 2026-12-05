@@ -11,7 +11,7 @@ export function renderPermissionMatrix(container) {
     { risk: "Mandatory app download for invitees", problem: "High onboarding friction & drop-offs", fix: "Deep link, lightweight web join; account creation only when booking/paying." },
     { risk: "Majority vote ignores member hard constraint", problem: "Infeasible trip / excluded friend", fix: "Hard constraints override simple majority. Admin review required." },
     { risk: "Rigid single fixed budget number", problem: "Too brittle for dynamic trip options", fix: "3-Tier budget: Preferred budget + flexible range + hard limit with privacy toggle." },
-    { risk: "AI constantly interrupts group chat", problem: "Annoying & poor social experience", fix: "Passive-by-default; intervenes only when tagged @Myra or on hard conflict." },
+    { risk: "AI constantly interrupts group chat", problem: "Annoying & poor social experience", fix: "Passive-by-default; intervenes only when tagged @Orchestrator or on hard conflict." },
     { risk: "Black-box destination scoring", problem: "Low customer trust & confusion", fix: "Explainable factors, transparent weights, 'Why this scored higher' breakdown." },
     { risk: "AI books without clear scoped authority", problem: "Severe financial & legal risk", fix: "Explicit scoped permissions, spending caps, and pause on exception." },
     { risk: "Informal pooled escrow account", problem: "Regulatory & refund nightmare", fix: "Compliant payment partner: individual member mandates & progressive capture." },
@@ -27,7 +27,7 @@ export function renderPermissionMatrix(container) {
           <div class="section-kicker">Section 6 • Core Design Principle</div>
           <h2 class="panel-heading">Human-in-the-Loop Permission Framework</h2>
           <p class="panel-subtext">
-            Myra can be agentic without becoming dangerously autonomous. Every action operates inside a defined permission boundary.
+            Orchestrator can be agentic without becoming dangerously autonomous. Every action operates inside a defined permission boundary.
           </p>
         </div>
       </div>
@@ -64,7 +64,7 @@ export function renderPermissionMatrix(container) {
               <span class="chip chip-flex">Flex: ₹${currentPersona.flexBudget.toLocaleString()}</span>
               <span class="chip chip-hard">Hard Limit: ₹${currentPersona.hardLimit.toLocaleString()}</span>
             </div>
-            <span class="privacy-note">${currentPersona.isBudgetPrivate ? '🔒 Exact budget is hidden from group (private to Myra)' : '👥 Budget visible to group members'}</span>
+            <span class="privacy-note">${currentPersona.isBudgetPrivate ? '🔒 Exact budget is hidden from group (private to Orchestrator)' : '👥 Budget visible to group members'}</span>
           </div>
 
           <div class="p-col">
@@ -74,7 +74,7 @@ export function renderPermissionMatrix(container) {
           </div>
 
           <div class="p-col">
-            <span class="p-lbl">MMT Booking History Consent:</span>
+            <span class="p-lbl">GTO Booking History Consent:</span>
             <div class="p-val">${currentPersona.historyShared ? '✓ Consented to aggregate preference extraction' : '✗ Private mode enabled (no history shared)'}</div>
             <span class="p-mandate">💳 ${currentPersona.authStatus}</span>
           </div>
@@ -85,7 +85,7 @@ export function renderPermissionMatrix(container) {
       <div class="loopholes-section">
         <div class="loopholes-header">
           <h3>Section 15: Major Loopholes and Product Fixes</h3>
-          <p>How Myra 2.0 proactively mitigates coordination, financial, and UX risks in group travel.</p>
+          <p>How Group Trip Orchestrator proactively mitigates coordination, financial, and UX risks in group travel.</p>
         </div>
 
         <div class="loopholes-table-wrap">
@@ -94,7 +94,7 @@ export function renderPermissionMatrix(container) {
               <tr>
                 <th>Identified Travel Loophole</th>
                 <th>Underlying Risk</th>
-                <th>Myra 2.0 Product Fix</th>
+                <th>Group Trip Orchestrator Product Fix</th>
               </tr>
             </thead>
             <tbody>

@@ -1,6 +1,6 @@
 // scratch/test-sequential-intel-calendar.mjs
-import { mmtState } from '../js/mmt-state.js';
-import { DESTINATION_PACKAGES, CALENDAR_SLOTS_DATA } from '../js/mmt-data.js';
+import { tripState } from '../js/trip-state.js';
+import { DESTINATION_PACKAGES, CALENDAR_SLOTS_DATA } from '../js/trip-data.js';
 import { renderFullscreenChat } from '../js/views/fullscreen-chat.js';
 
 console.log("=== RUNNING FULL TEST SUITE FOR SEQUENTIAL CHAT, DEST INTEL & CALENDAR SYNTHESIS ===");
@@ -21,57 +21,57 @@ console.log(`✓ CALENDAR_SLOTS_DATA loaded with keys: ${Object.keys(CALENDAR_SL
 
 // 2. Test Sequential Chat Initialization
 console.log("\n--- Testing Sequential Chat Streaming ---");
-mmtState.openFullChat();
-console.log(`Initial revealedCount: ${mmtState.state.revealedMessageCount}, totalMessages: ${mmtState.state.chatMessages.length}, isStreaming: ${mmtState.state.isChatStreaming}`);
+tripState.openFullChat();
+console.log(`Initial revealedCount: ${tripState.state.revealedMessageCount}, totalMessages: ${tripState.state.chatMessages.length}, isStreaming: ${tripState.state.isChatStreaming}`);
 
 // Fast forward / skip animation
-mmtState.skipChatAnimation();
-console.log(`After skipChatAnimation: revealedCount: ${mmtState.state.revealedMessageCount}, isStreaming: ${mmtState.state.isChatStreaming}`);
-if (mmtState.state.revealedMessageCount !== mmtState.state.chatMessages.length) {
+tripState.skipChatAnimation();
+console.log(`After skipChatAnimation: revealedCount: ${tripState.state.revealedMessageCount}, isStreaming: ${tripState.state.isChatStreaming}`);
+if (tripState.state.revealedMessageCount !== tripState.state.chatMessages.length) {
   throw new Error("skipChatAnimation did not reveal all messages");
 }
 
 // 3. Test Destination Switching and Dynamic Destination Intelligence
 console.log("\n--- Testing Destination Switch ---");
-mmtState.setDestination("goa");
-console.log(`After setDestination("goa"): trip.destination="${mmtState.state.trip.destination}", trip.title="${mmtState.state.trip.title}"`);
-if (!mmtState.state.trip.destination.toLowerCase().includes("goa")) {
+tripState.setDestination("goa");
+console.log(`After setDestination("goa"): trip.destination="${tripState.state.trip.destination}", trip.title="${tripState.state.trip.title}"`);
+if (!tripState.state.trip.destination.toLowerCase().includes("goa")) {
   throw new Error("Destination did not switch to goa");
 }
-mmtState.skipChatAnimation();
+tripState.skipChatAnimation();
 
 // Switch back to Meghalaya
-mmtState.setDestination("meghalaya");
-console.log(`Switched back to Meghalaya: trip.title="${mmtState.state.trip.title}"`);
-mmtState.skipChatAnimation();
+tripState.setDestination("meghalaya");
+console.log(`Switched back to Meghalaya: trip.title="${tripState.state.trip.title}"`);
+tripState.skipChatAnimation();
 
 // 4. Test Seasonal Voting & Consensus Brief Generation
 console.log("\n--- Testing Seasonal Voting Consensus ---");
-const winId = mmtState.state.seasonalWindows[0].id;
-console.log(`Voting window: ${winId} ("${mmtState.state.seasonalWindows[0].title}")`);
+const winId = tripState.state.seasonalWindows[0].id;
+console.log(`Voting window: ${winId} ("${tripState.state.seasonalWindows[0].title}")`);
 
 // Vote 1: Kabir (Admin)
-mmtState.voteSeasonalWindow(winId, 'user-1');
-console.log(`Vote 1 cast. isConsensusReached=${mmtState.state.isSeasonalConsensusReached}`);
+tripState.voteSeasonalWindow(winId, 'user-1');
+console.log(`Vote 1 cast. isConsensusReached=${tripState.state.isSeasonalConsensusReached}`);
 
 // Vote 2: Priya
-mmtState.voteSeasonalWindow(winId, 'user-2');
-console.log(`Vote 2 cast. isConsensusReached=${mmtState.state.isSeasonalConsensusReached}`);
+tripState.voteSeasonalWindow(winId, 'user-2');
+console.log(`Vote 2 cast. isConsensusReached=${tripState.state.isSeasonalConsensusReached}`);
 
 // Vote 3: Rohan
-mmtState.voteSeasonalWindow(winId, 'user-3');
-console.log(`Vote 3 cast. isConsensusReached=${mmtState.state.isSeasonalConsensusReached}`);
+tripState.voteSeasonalWindow(winId, 'user-3');
+console.log(`Vote 3 cast. isConsensusReached=${tripState.state.isSeasonalConsensusReached}`);
 
 // Vote 4: Ananya (Completes 4/4)
-mmtState.voteSeasonalWindow(winId, 'user-4');
-console.log(`Vote 4 cast. isConsensusReached=${mmtState.state.isSeasonalConsensusReached}`);
+tripState.voteSeasonalWindow(winId, 'user-4');
+console.log(`Vote 4 cast. isConsensusReached=${tripState.state.isSeasonalConsensusReached}`);
 
-if (!mmtState.state.isSeasonalConsensusReached) {
+if (!tripState.state.isSeasonalConsensusReached) {
   throw new Error("Seasonal consensus was not reached after 4/4 votes!");
 }
 
-// Verify that Myra added a consensus summary message
-const lastMsg = mmtState.state.chatMessages[mmtState.state.chatMessages.length - 1];
+// Verify that Orchestrator added a consensus summary message
+const lastMsg = tripState.state.chatMessages[tripState.state.chatMessages.length - 1];
 console.log(`Last message sender: ${lastMsg.senderName || lastMsg.sender}`);
 console.log(`Last message snippet: ${lastMsg.text.slice(0, 80)}...`);
 if (!lastMsg.text.includes("VOTING SUMMARY BRIEF") && !lastMsg.text.includes("Consensus")) {
@@ -80,29 +80,29 @@ if (!lastMsg.text.includes("VOTING SUMMARY BRIEF") && !lastMsg.text.includes("Co
 
 // 5. Test Admin Confirm Seasonal Window & Open Calendar
 console.log("\n--- Testing Travel Window Confirmation by Admin ---");
-mmtState.confirmSeasonalWindow(winId);
-console.log(`isSeasonalWindowConfirmed: ${mmtState.state.isSeasonalWindowConfirmed}`);
-console.log(`activeChatInterventionStage: ${mmtState.state.activeChatInterventionStage}`);
-if (!mmtState.state.isSeasonalWindowConfirmed) {
+tripState.confirmSeasonalWindow(winId);
+console.log(`isSeasonalWindowConfirmed: ${tripState.state.isSeasonalWindowConfirmed}`);
+console.log(`activeChatInterventionStage: ${tripState.state.activeChatInterventionStage}`);
+if (!tripState.state.isSeasonalWindowConfirmed) {
   throw new Error("Travel window was not marked confirmed!");
 }
-if (mmtState.state.activeChatInterventionStage !== 'calendar_dates') {
+if (tripState.state.activeChatInterventionStage !== 'calendar_dates') {
   throw new Error("Active intervention stage did not transition to calendar_dates");
 }
 
 // 6. Test Calendar Availability Picking & Date Synthesis
 console.log("\n--- Testing Member Availability Calendar ---");
 // Toggle a date for current user
-const firstSlot = mmtState.state.calendarSlots[0];
-mmtState.toggleMemberDate('mem-1', firstSlot.dateKey);
-console.log(`Toggled ${firstSlot.dateKey} for mem-1. Count=${mmtState.state.memberDateSelections['mem-1'].length}`);
+const firstSlot = tripState.state.calendarSlots[0];
+tripState.toggleMemberDate('mem-1', firstSlot.dateKey);
+console.log(`Toggled ${firstSlot.dateKey} for mem-1. Count=${tripState.state.memberDateSelections['mem-1'].length}`);
 
 // Record all member availabilities
-mmtState.recordAllMemberDates();
+tripState.recordAllMemberDates();
 console.log("Recorded all member dates across all 4 travellers.");
 
 // Check synthesis verdict
-const synth = mmtState.synthesizeOptimalGroupDates();
+const synth = tripState.synthesizeOptimalGroupDates();
 console.log(`Synthesized dates: "${synth.dates}", overlap: ${synth.overlapCount}/4 members, constraint: ${synth.constraintCheck}`);
 if (!synth.dates || synth.overlapCount !== 4) {
   throw new Error("Date synthesis failed to find optimal overlapping dates!");
@@ -110,16 +110,16 @@ if (!synth.dates || synth.overlapCount !== 4) {
 
 // 7. Test Admin Approve Final Dates & Unlock Itinerary Selection
 console.log("\n--- Testing Admin Final Date Approval ---");
-mmtState.approveFinalTravelDates();
-console.log(`After approval: trip.dates="${mmtState.state.trip.dates}"`);
-console.log(`isDecisionLocked: ${mmtState.state.isDecisionLocked}`);
-console.log(`activeChatInterventionStage: ${mmtState.state.activeChatInterventionStage}`);
-console.log(`itinerarySubStep: ${mmtState.state.itinerarySubStep}`);
+tripState.approveFinalTravelDates();
+console.log(`After approval: trip.dates="${tripState.state.trip.dates}"`);
+console.log(`isDecisionLocked: ${tripState.state.isDecisionLocked}`);
+console.log(`activeChatInterventionStage: ${tripState.state.activeChatInterventionStage}`);
+console.log(`itinerarySubStep: ${tripState.state.itinerarySubStep}`);
 
-if (!mmtState.state.isDecisionLocked) {
+if (!tripState.state.isDecisionLocked) {
   throw new Error("Decision was not locked upon final date approval!");
 }
-if (mmtState.state.itinerarySubStep !== 'macro_overview') {
+if (tripState.state.itinerarySubStep !== 'macro_overview') {
   throw new Error("Did not advance to macro_overview itinerary selection!");
 }
 

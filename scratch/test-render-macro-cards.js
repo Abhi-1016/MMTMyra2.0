@@ -1,6 +1,6 @@
 // scratch/test-render-macro-cards.js - Test HTML output of Macro Day Cards & Chat Workspace
 
-import { mmtState } from '../js/mmt-state.js';
+import { tripState } from '../js/trip-state.js';
 import { renderFullscreenChat } from '../js/views/fullscreen-chat.js';
 
 function assert(condition, message) {
@@ -14,12 +14,12 @@ function assert(condition, message) {
 console.log('=== RUNNING TESTS: MACRO DAY CARDS HTML & INTERACTION RENDERING ===\n');
 
 // 1. Advance state to macro_overview stage
-mmtState.state.isFullChatOpen = true;
-mmtState.state.isSeasonalWindowConfirmed = true;
-mmtState.state.isDecisionLocked = true;
-mmtState.state.itinerarySubStep = 'macro_overview';
-mmtState.state.activeChatInterventionStage = 'macro_overview';
-mmtState.state.previewViewMode = 'master_itinerary';
+tripState.state.isFullChatOpen = true;
+tripState.state.isSeasonalWindowConfirmed = true;
+tripState.state.isDecisionLocked = true;
+tripState.state.itinerarySubStep = 'macro_overview';
+tripState.state.activeChatInterventionStage = 'macro_overview';
+tripState.state.previewViewMode = 'master_itinerary';
 
 // Mock DOM container
 const container = {
@@ -51,9 +51,9 @@ assert(html.includes('macro-day-number-badge'), 'Renders DAY number badges');
 assert(html.includes('macro-spec-chip'), 'Renders metadata specs chips (km, hotel, daylight)');
 assert(html.includes('macro-swap-select'), 'Renders 1-click macro-swap-select dropdowns');
 
-// Check Ask @Myra Chat Chips
-assert(html.includes('@Myra swap Day 2 and Day 3'), 'Contains @Myra swap Day 2 & 3 chat tag chip');
-assert(html.includes('@Myra swap Day 1 and Day 2'), 'Contains @Myra swap Day 1 & 2 chat tag chip');
+// Check Ask @Orchestrator Chat Chips
+assert(html.includes('@Orchestrator swap Day 2 and Day 3'), 'Contains @Orchestrator swap Day 2 & 3 chat tag chip');
+assert(html.includes('@Orchestrator swap Day 1 and Day 2'), 'Contains @Orchestrator swap Day 1 & 2 chat tag chip');
 
 // Check Master Review Canvas Day Cards
 assert(html.includes('master-swap-select'), 'Renders master-swap-select on review canvas day cards');

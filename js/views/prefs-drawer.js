@@ -1,15 +1,15 @@
 // js/views/prefs-drawer.js - Member Preferences & 3-Tier Budget Setup (Stages 4-6)
 
-import { mmtState } from '../mmt-state.js';
+import { tripState } from '../trip-state.js';
 
 export function renderPrefsDrawer(container) {
-  const isOpen = mmtState.state.isPrefsDrawerOpen;
-  const persona = mmtState.getActivePersona();
+  const isOpen = tripState.state.isPrefsDrawerOpen;
+  const persona = tripState.getActivePersona();
 
   container.innerHTML = `
     <!-- Preferences Slide-in Drawer -->
-    <div class="mmt-chat-drawer-overlay ${isOpen ? 'is-open' : ''}" id="prefs-drawer-root" style="width: 440px;">
-      <div class="chat-drawer-header" style="background: var(--mmt-navy);">
+    <div class="gto-chat-drawer-overlay ${isOpen ? 'is-open' : ''}" id="prefs-drawer-root" style="width: 440px;">
+      <div class="chat-drawer-header" style="background: var(--gto-navy);">
         <div class="drawer-title-wrap">
           <span style="font-size: 20px;">⚙️</span>
           <div>
@@ -33,10 +33,10 @@ export function renderPrefsDrawer(container) {
         <!-- Stage 4: Consent & Identity -->
         <div style="border: 1px solid #e7e7e7; border-radius: 8px; padding: 14px;">
           <div style="font-size: 13px; font-weight: 800; margin-bottom: 6px; color: #0a223d;">
-            Stage 4 — MMT Booking History Consent
+            Stage 4 — GTO Booking History Consent
           </div>
           <p style="font-size: 11.5px; color: #666; margin-bottom: 10px;">
-            Raw past bookings are <strong>never</strong> shared with friends. Myra only extracts aggregate preferences (e.g. non-smoking rooms, window seats).
+            Raw past bookings are <strong>never</strong> shared with friends. Orchestrator only extracts aggregate preferences (e.g. non-smoking rooms, window seats).
           </p>
           <label style="display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 700; cursor: pointer;">
             <input type="checkbox" checked />
@@ -94,7 +94,7 @@ export function renderPrefsDrawer(container) {
           <div style="margin-top: 12px; padding-top: 10px; border-top: 1px solid #eee; display: flex; align-items: center; justify-content: space-between;">
             <span style="font-size: 12px; font-weight: 700;">Hide Budget from Group:</span>
             <span style="font-size: 11px; font-weight: 800; color: ${persona.isBudgetPrivate ? '#008542' : '#777'};">
-              ${persona.isBudgetPrivate ? '🔒 Private to Myra' : '👥 Visible to Friends'}
+              ${persona.isBudgetPrivate ? '🔒 Private to Orchestrator' : '👥 Visible to Friends'}
             </span>
           </div>
         </div>
@@ -108,10 +108,10 @@ export function renderPrefsDrawer(container) {
 
   // Handlers
   container.querySelector('#btn-close-prefs-drawer')?.addEventListener('click', () => {
-    mmtState.togglePrefsDrawer();
+    tripState.togglePrefsDrawer();
   });
 
   container.querySelector('#btn-save-prefs')?.addEventListener('click', () => {
-    mmtState.togglePrefsDrawer();
+    tripState.togglePrefsDrawer();
   });
 }

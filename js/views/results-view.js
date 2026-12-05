@@ -1,32 +1,32 @@
-// js/views/results-view.js - MMT Flight & Stay Search Results with Myra Group Scoring (Stages 7-11 & Section 7)
+// js/views/results-view.js - GTO Flight & Stay Search Results with Orchestrator Group Scoring (Stages 7-11 & Section 7)
 
-import { mmtState } from '../mmt-state.js';
+import { tripState } from '../trip-state.js';
 
 export function renderResultsView(container) {
-  const flights = mmtState.state.flights;
-  const hotels = mmtState.state.hotels;
-  const weights = mmtState.state.weights;
+  const flights = tripState.state.flights;
+  const hotels = tripState.state.hotels;
+  const weights = tripState.state.weights;
 
   container.innerHTML = `
-    <div class="mmt-page-main">
+    <div class="gto-page-main">
       <!-- Breadcrumb and Summary Strip -->
       <div class="results-top-banner">
         <div>
           <span style="font-size: 11px; color: #7e7e7e; text-transform: uppercase; font-weight: 700;">
-            MMT Flight & Hotel Search • Meghalaya Group Escape
+            GTO Flight & Hotel Search • Meghalaya Group Escape
           </span>
           <h2 class="results-title">Bengaluru (BLR) ➔ Guwahati (GAU) • 16 Oct 2026</h2>
         </div>
         <div class="results-sort-bar">
           <span style="color: #777;">Sort By:</span>
-          <strong>Myra Group Fit (Recommended) ▼</strong>
+          <strong>Orchestrator Group Fit (Recommended) ▼</strong>
         </div>
       </div>
 
       <!-- Main Layout: Filters Sidebar + Results Stream -->
       <div class="results-layout-grid" style="margin-top: 20px;">
-        <!-- Left Sidebar: Authentic MMT Filters + Myra Scoring Config -->
-        <aside class="mmt-filters-sidebar">
+        <!-- Left Sidebar: Authentic GTO Filters + Orchestrator Scoring Config -->
+        <aside class="gto-filters-sidebar">
           <h3 class="filter-heading">Filters & Constraints</h3>
 
           <!-- Section 7 Explainable Scoring Sliders -->
@@ -101,10 +101,10 @@ export function renderResultsView(container) {
 
           <!-- Flight Cards -->
           ${flights.map(fl => `
-            <div class="mmt-flight-card ${fl.isRecommended ? 'is-recommended' : ''}">
+            <div class="gto-flight-card ${fl.isRecommended ? 'is-recommended' : ''}">
               ${fl.isRecommended ? `
                 <div class="card-top-tag">
-                  <span>👑 #1 Recommended by Myra AI</span>
+                  <span>👑 #1 Recommended by Group Trip Orchestrator</span>
                   <span>• 4 Seats Available at ₹${fl.price.toLocaleString()}</span>
                 </div>
               ` : ''}
@@ -142,14 +142,14 @@ export function renderResultsView(container) {
                 <div class="flight-pricing-block">
                   <div class="price-currency">₹${fl.price.toLocaleString()}</div>
                   <div class="price-unit">per adult</div>
-                  <button class="btn-book-mmt btn-select-flight" data-flight-id="${fl.id}">
+                  <button class="btn-book-gto btn-select-flight" data-flight-id="${fl.id}">
                     ${fl.isRecommended ? 'Select Flight ➔' : 'Choose Flight'}
                   </button>
                 </div>
               </div>
 
-              <!-- Myra Group Fit Explainability Footer -->
-              <div class="myra-fit-card-footer">
+              <!-- Orchestrator Group Fit Explainability Footer -->
+              <div class="gto-fit-card-footer">
                 <div style="display: flex; align-items: center; gap: 8px;">
                   <span class="fit-score-pill ${fl.groupFitScore < 50 ? 'score-alert' : ''}">
                     ${fl.groupFitScore}% Group Fit
@@ -170,7 +170,7 @@ export function renderResultsView(container) {
           </div>
 
           ${hotels.map(h => `
-            <div class="mmt-hotel-card">
+            <div class="gto-hotel-card">
               <img src="${h.image}" alt="${h.name}" class="hotel-thumb-img" />
 
               <div class="hotel-info-block">
@@ -189,7 +189,7 @@ export function renderResultsView(container) {
                 </div>
 
                 <div style="margin-top: 10px; font-size: 11.5px; color: #2d5885; background: #eef6ff; padding: 6px 10px; border-radius: 4px;">
-                  <strong>Myra 2.0 Fit (${h.groupFitScore}%):</strong> ${h.fitHighlights.join(' • ')}
+                  <strong>Group Trip Orchestrator Fit (${h.groupFitScore}%):</strong> ${h.fitHighlights.join(' • ')}
                 </div>
               </div>
 
@@ -197,7 +197,7 @@ export function renderResultsView(container) {
                 <span style="font-size: 10px; color: #eb2026; font-weight: 800; text-transform: uppercase;">Limited Inventory</span>
                 <div class="price-currency">₹${h.pricePerNight.toLocaleString()}</div>
                 <div class="price-unit">per room / night</div>
-                <button class="btn-book-mmt btn-select-hotel" style="margin-top: 10px;">
+                <button class="btn-book-gto btn-select-hotel" style="margin-top: 10px;">
                   Add to Itinerary
                 </button>
               </div>
@@ -205,12 +205,12 @@ export function renderResultsView(container) {
           `).join('')}
 
           <!-- Proceed Bar -->
-          <div style="background: #ffffff; border: 1px solid #e7e7e7; border-radius: 8px; padding: 18px 24px; display: flex; justify-content: space-between; align-items: center; box-shadow: var(--mmt-shadow-sm);">
+          <div style="background: #ffffff; border: 1px solid #e7e7e7; border-radius: 8px; padding: 18px 24px; display: flex; justify-content: space-between; align-items: center; box-shadow: var(--gto-shadow-sm);">
             <div>
               <div style="font-size: 16px; font-weight: 800; color: #0a223d;">Selections Ready for Group Itinerary</div>
               <div style="font-size: 12px; color: #666;">IndiGo 6E-542 + Ri Kynjai & Polo Orchid Resorts pre-selected</div>
             </div>
-            <button class="mmt-giant-search-btn" id="btn-proceed-to-itinerary" style="font-size: 15px; padding: 10px 32px;">
+            <button class="gto-giant-search-btn" id="btn-proceed-to-itinerary" style="font-size: 15px; padding: 10px 32px;">
               Review 4-Day Itinerary ➔
             </button>
           </div>
@@ -221,19 +221,19 @@ export function renderResultsView(container) {
 
   // Attach event handlers
   container.querySelector('#btn-proceed-to-itinerary')?.addEventListener('click', () => {
-    mmtState.setStep('itinerary');
+    tripState.setStep('itinerary');
   });
 
   container.querySelectorAll('.btn-select-flight').forEach(btn => {
     btn.addEventListener('click', () => {
-      mmtState.setStep('itinerary');
+      tripState.setStep('itinerary');
     });
   });
 
   container.querySelectorAll('.weight-slider').forEach(slider => {
     slider.addEventListener('input', (e) => {
       const factor = e.target.getAttribute('data-factor');
-      mmtState.updateWeight(factor, e.target.value);
+      tripState.updateWeight(factor, e.target.value);
     });
   });
 }
