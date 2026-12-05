@@ -95,6 +95,7 @@ function renderWorkflows(s, actorId) {
         <div class="gov-row">Vote: ${catalog.destinations.map(x => `<button class="gov-mini ${s.votes[actorId] === x.id ? 'gov-on' : ''}" data-gov-cmd="CAST_VOTE" data-destination="${esc(x.id)}">${esc(x.name)}</button>`).join(' ')}</div>
         ${scoring ? `<table class="gov-table"><tr><th>Destination</th><th>Hard feasible</th><th>Score</th><th>Normalised factors (* = synthetic)</th></tr>${scoring}</table>` : ''}
         ${s.plan.destinationId ? `<div class="gov-kv"><b>Selected destination</b> ${esc(s.plan.destinationId)}</div>` : ''}
+        <div class="gov-row">Hard cap for active persona: <button class="gov-mini" data-gov-cmd="SET_SPENDING_CAP" data-cap="24000">Set my cap ₹24,000</button><button class="gov-mini" data-gov-cmd="SET_SPENDING_CAP" data-cap="30000">Set my cap ₹30,000</button></div>
       </section>
       <section class="gov-panel"><h4>2 · Scheduler Agent (date synthesis)</h4>
         <p class="gov-muted">Live LLM proposes → rule engine validates dates, flight IDs, hard constraints → Trip Admin approves.</p>
@@ -195,7 +196,7 @@ function bind(root, s, actorId) {
     const payload = {
       CAST_VOTE: { destinationId: ds.destination }, RESPOND_INVITATION: { accept: true }, TOGGLE_ACTIVITY: { activityId: ds.activity },
       EXECUTE_BOOKING: { type: ds.type }, TRIGGER_DISRUPTION: { scenarioId: ds.scenario }, REQUEST_REFUND: { amountInr: Number(ds.amount), reason: 'Demo refund request' },
-      ADVANCE_DEMO_CLOCK: { hours: Number(ds.hours) },
+      ADVANCE_DEMO_CLOCK: { hours: Number(ds.hours) }, SET_SPENDING_CAP: { capInr: Number(ds.cap) },
       APPROVE_PAYMENT_SHARE: { planVersion: s.planVersion, amountInr: (s.derived.shares[actorId]?.totalPaise || 0) / 100 }
     }[t] || {};
     if (t === 'RESET_DEMO' && !confirm('Reset the synthetic demo state?')) return;

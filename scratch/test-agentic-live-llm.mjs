@@ -39,5 +39,6 @@ console.log('Scenario C (Aditi budget escalation):', pc?.payload.messageSource, 
 check('C: deterministic escalation + live personalised message', r.escalated && pc.payload.messageSource === 'live-llm', pc?.payload.messageSource);
 check('C: cap not raised by LLM', c.engine.state.travellers.find(t => t.id === 'user-5').spendingCapPaise === 2500000);
 
+for (const l of interactions) console.log(`  [log] ${l.agent} attempt ${l.attempt}: ${l.validation}${l.errors?.length ? ' — ' + l.errors.join('; ') : ''}${l.error ? ' — ' + l.error : ''}`);
 console.log(`\nLLM calls: ${interactions.length}; failed checks: ${failed}`);
 process.exit(failed ? 1 : 0);

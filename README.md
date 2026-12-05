@@ -1,15 +1,20 @@
-# Group Trip Orchestrator — Group Travel with Group Trip Orchestrator (Conversational Itinerary OS)
+# Group Trip Orchestrator — Governed Multi-Agent Group Travel Planning
 
-[![Status](https://img.shields.io/badge/status-active-success.svg)]()
-[![Platform](https://img.shields.io/badge/platform-Web%20%7C%20Mobile-blue.svg)]()
-[![License](https://img.shields.io/badge/license-MIT-green.svg)]()
-[![Tests](https://img.shields.io/badge/tests-158%20passing-brightgreen.svg)]()
+> **Academic proof of concept** (MAAO capstone, IIM Lucknow — Track A: Functional Proof of Concept). Simulated travel inventory, bookings and payments. Live AI reasoning is used in enabled agent workflows. No real financial transactions are executed.
 
-An agentic, collaborative group travel platform built for **Group Trip Orchestrator**, powered by **Group Trip Orchestrator**. Designed to solve multi-stakeholder coordination friction, dynamic schedule optimization, shared budget management via **Group Wallet Escrow**, multimodal bookings, and real-time disruption monitoring.
+Group Trip Orchestrator coordinates a group trip with **seven agents** (Orchestrator, Preference, Consensus, Scheduler, Payment, Booking, Support) under a governance model:
+
+**LLM proposes. Rules verify. Humans approve. System executes.**
+
+- **Live LLM (Google Gemini, server-side)** for date synthesis, personalised budget-escalation messages and disruption recovery ranking — every output is schema- and rule-validated against current state, retried once, and otherwise replaced by a clearly labelled deterministic fallback.
+- **Deterministic guardrails**: hard constraints override majority votes, 72-hour planning lock, individual spending caps, ₹5,000 Operations threshold, flight → hotel → cab dependencies, plan-version invalidation of approvals.
+- **Human decision rights**: each traveller confirms their own preferences and signs their own payment share (HMAC-verified); the admin approves dates; Operations approves above-threshold refunds; agents can never approve or impersonate.
+- **Transparency**: Governance Console with approvals, agent trace (provenance: `live-llm`, `deterministic-rule`, `fallback-simulation`, `simulation`, `human`), hash-chained audit log, live monitoring, agent specs, and a server-enforced **Pause Autonomous Execution** kill switch.
+- **Static hosting still works**: without the backend (e.g. GitHub Pages) the same engine runs in the browser in **Simulation Mode — Live LLM inference unavailable.**
 
 ---
 
-## 🌟 Key Architecture & Features
+## 🌟 Existing Journey Features (retained)
 
 ### 1. Conversational Itinerary Builder with `@Orchestrator`
 - **Natural Language Parsing**: Tag `@Orchestrator` in group chat to swap macro days (e.g. `@Orchestrator swap Day 2 and Day 3`), choose day-specific activities (`@Orchestrator add Nohkalikai trek for Day 2`), or slot authentic regional meals.
@@ -39,77 +44,74 @@ An agentic, collaborative group travel platform built for **Group Trip Orchestra
 
 ---
 
+
+---
+
 ## 🚀 Quick Start
 
-### Prerequisites
-- [Node.js](https://nodejs.org/) (v16+ recommended, v20+ supported)
-
-### Running Locally
-Clone the repository and run the built-in zero-dependency HTTP server:
+Requires [Node.js](https://nodejs.org/) 20+. No npm dependencies.
 
 ```bash
-# Clone repository
-git clone https://github.com/Abhi-1016/panu.git
-cd panu
-
-# Start the local development server
-node scratch/server.js
+git clone https://github.com/Abhi-1016/MMTMyra2.0.git
+cd MMTMyra2.0
+cp .env.example .env     # optional: set LLM_API_KEY (Google Gemini) for live agent reasoning
+npm start                # node scratch/server.js
 ```
 
-Then open your browser and navigate to:
-```
-http://localhost:8080/index.html
-```
+Open http://localhost:8080/index.html. The header shows **Live LLM · <model>** or **Simulation Mode**. Follow [docs/DEMO_GUIDE.md](docs/DEMO_GUIDE.md) for the 10-minute governed demo.
 
----
+| Variable | Default | Purpose |
+|---|---|---|
+| `LLM_PROVIDER` | `gemini` | Provider (Gemini implemented) |
+| `LLM_API_KEY` | — | Server-side key; never sent to the browser or committed |
+| `LLM_MODEL` | `gemini-3.5-flash-lite` | Model id |
+| `LLM_TIMEOUT_MS` | `25000` | Per-call timeout |
+| `AGENT_RATE_LIMIT_PER_MIN` | `30` | Per-IP limit for agent workflows |
 
-## 🧪 Running Automated Test Suites
-
-The project contains comprehensive unit and integration test suites covering all workflows and edge cases:
+## 🧪 Tests
 
 ```bash
-# End-to-End Booking Flow (52 tests)
-node scratch/test-end-to-end-booking-flow.js
-
-# DOM Rendering & Zero 'undefined' Verification (20 tests)
-node scratch/test-dom-rendering.js
-
-# Conversational Chat Commands & Gating (25 tests)
-node scratch/test-chat-activities-cuisines.js
-
-# Interactive Calendar & Macro Itinerary Gating (20 tests)
-node scratch/test-calendar-macro-gating.js
-
-# Chat-Based Macro Day Swapping (4 tests)
-node scratch/test-macro-chat-swap.js
-
-# Smart Cancellation, Disruptions & Group Locker (37 tests)
-node scratch/test-postbooking-suite.js
+npm test          # all offline suites: 15 governance scenarios, backend HTTP, legacy journey suites
+npm run test:live # live Gemini scenarios (needs LLM_API_KEY)
+npm run export-logs   # redacted audit/trace/LLM logs → exports/
 ```
 
----
+Results: [docs/TEST_RESULTS.md](docs/TEST_RESULTS.md).
+
+## 📚 Documentation
+
+- [Architecture](docs/ARCHITECTURE.md)
+- [Agent specifications](docs/AGENT_SPECIFICATIONS.md) (generated from code: `node scripts/generate-docs.mjs`)
+- [Governance](docs/GOVERNANCE.md)
+- [Prompt documentation](docs/PROMPT_DOCUMENTATION.md)
+- [Demo guide](docs/DEMO_GUIDE.md)
+- [Test results](docs/TEST_RESULTS.md)
 
 ## 📁 Repository Structure
 
 ```
-├── css/
-│   ├── gto-theme.css          # Core Group Trip Orchestrator design tokens & responsive styles
-│   └── styles.css             # Base utilities & layout definitions
+├── index.html                  # App shell + governance bar
+├── css/                        # gto-theme.css (existing design), governance.css (console/bar)
 ├── js/
-│   ├── app.js                 # Application entry point & router
-│   ├── trip-data.js            # Itineraries, flight schedules, hotels & Group Wallet catalogs
-│   ├── trip-state.js           # Reactive central state store & Group Trip Orchestrator logic
-│   ├── components/            # Reusable UI components (chat, itinerary board, etc.)
-│   └── views/                 # Fullscreen views (chat, preview canvas, locker, etc.)
-├── scratch/                   # Test suites and lightweight HTTP server
-│   ├── server.js              # Zero-dependency Node.js HTTP server
-│   └── test-*.js              # Automated test suites
-├── index.html                 # Main web application entry point
-├── .gitignore                 # Git ignore rules
-└── README.md                  # Project documentation
+│   ├── app.js                  # Entry point, router, governance wiring
+│   ├── trip-state.js           # Existing journey store, routed through governance when attached
+│   ├── trip-data.js            # Synthetic inventory
+│   ├── agentic/                # policy, rule engine, schema, scoring, governance engine, agents, client
+│   └── views/                  # Journey views + governance-console.js
+├── server/                     # app.js (routes), llm-provider.js, logger.js, env.js
+├── scratch/                    # server.js entrypoint + test suites
+├── scripts/                    # export-logs.mjs, generate-docs.mjs
+└── docs/
 ```
 
----
-
 ## 🔒 Security & Privacy
-All mock payments and escrow protocols are simulated through the Group Wallet architecture. No live banking APIs or credentials are required or stored in this repository.
+
+- The LLM key lives only in the server's `.env` (git-ignored); the browser never sees it.
+- Logs redact keys, tokens, emails, phone numbers and UPI ids; runtime state and logs are git-ignored.
+- Server-side authorisation on every command; 64 KiB body limit; rate limiting; static server blocks `.env`, `.git`, `data/`, `logs/`, `server/`.
+- Personas (`X-Actor-Id`) are simulated identities for the prototype; production would use authenticated sessions.
+- All bookings, payments, wallets and disruptions are simulated. No real money moves.
+
+## 🌐 Deployment
+
+`.github/workflows` deploys the static site to GitHub Pages (Simulation Mode). Live LLM mode requires running the Node server (`npm start`) with `LLM_API_KEY` set.
