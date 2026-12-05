@@ -3,45 +3,35 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Group Trip Orchestrator — Multi-Agent Collaborative Travel Planner</title>
-  <meta name="description" content="Group Trip Orchestrator: governed multi-agent collaborative group travel planning proof of concept with human-in-the-loop approvals, deterministic policy guardrails, and live LLM orchestration." />
-  <link rel="stylesheet" href="css/mmt-theme.css" />
+  <title>Group Trip Orchestrator — Agentic Group Travel Planning (Prototype)</title>
+  <meta name="description" content="Prototype of an agentic group-trip orchestrator: six agents plus an orchestrator, rule-checked proposals, human approvals. Uses synthetic demo data." />
+  <link rel="stylesheet" href="css/ota-theme.css" />
 </head>
 <body>
-
-  <!-- Persistent Synthetic Data & Mode Transparency Banner (Section 11) -->
-  <div id="gto-transparency-banner" style="position: sticky; top: 0; z-index: 1200; background: #0f172a; color: #e2e8f0; font-size: 11.5px; padding: 6px 16px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; border-bottom: 1px solid #334155;">
-    <div>
-      <strong>Academic Proof of Concept:</strong> Simulated travel inventory, bookings and payments. Live AI reasoning is used in enabled agent workflows. No real financial transactions are executed.
-    </div>
-    <div id="gto-mode-indicator" style="font-weight: 800; padding: 2px 10px; border-radius: 999px; background: #1e293b; color: #fbbf24; border: 1px solid #475569;">
-      Simulation Mode — Checking backend status...
-    </div>
-  </div>
 
   <!-- Device Shell (Responsive Desktop Web or Native Mobile App Frame) -->
   <div class="device-viewport-wrapper" id="device-wrapper">
 
-    <!-- 1. Global Dark Navy Header -->
-    <header class="mmt-global-header">
-      <div class="mmt-header-container">
+    <!-- 1. Dark navy header -->
+    <header class="ota-global-header">
+      <div class="ota-header-container">
         <!-- Brand Logo -->
-        <div class="mmt-brand-logo" id="btn-brand-logo">
-          <div class="mmt-logo-text">
+        <div class="ota-brand-logo" id="btn-brand-logo">
+          <div class="ota-logo-text">
             <span class="make">group</span><span class="my">trip</span><span class="trip">orchestrator</span>
           </div>
-          <span class="mmt-myra-badge">MULTI-AGENT POC</span>
+          <span class="ota-orchestrator-badge">PROTOTYPE</span>
         </div>
 
         <!-- Header Utilities -->
-        <div class="mmt-header-utilities">
-          <!-- Governance & Spec Modal Trigger -->
-          <button class="btn-spec-guide" id="btn-open-spec-modal" title="View 27-Stage Journey Specification & Governance Decision Rights">
+        <div class="ota-header-utilities">
+          <!-- 27-Stage Journey Spec & HITL Guide Modal Trigger -->
+          <button class="btn-spec-guide" id="btn-open-spec-modal" title="View official 27-Stage Journey Specification & Loopholes">
             <span>📋</span> Journey Spec & HITL
           </button>
 
           <!-- Perspective / Persona Switcher -->
-          <div class="mmt-user-profile-pill" title="Switch viewpoint between Admin and Members">
+          <div class="ota-user-profile-pill" title="Switch viewpoint between Admin and Members">
             <img src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=120&h=120&q=80" id="header-persona-avatar" class="persona-avatar-img" alt="Avatar" />
             <select class="persona-role-dropdown" id="header-persona-select" aria-label="Switch Persona">
               <option value="user-1">Kabir (Admin)</option>
@@ -52,7 +42,7 @@
           </div>
 
           <!-- Desktop vs Mobile App Mode Switcher -->
-          <button class="device-toggle-btn" id="btn-device-toggle" title="Switch between Desktop Website and Mobile App View">
+          <button class="device-toggle-btn" id="btn-device-toggle" title="Switch between OTA Desktop Website and OTA Mobile App">
             <span id="device-mode-icon">📱</span>
             <span id="device-mode-text">Mobile App View</span>
           </button>
@@ -60,55 +50,61 @@
       </div>
     </header>
 
-    <!-- 2. Service Navigation Bar -->
-    <nav class="mmt-services-bar">
-      <div class="mmt-services-container">
-        <div class="mmt-service-item">
+    <!-- 2. Group Trip Orchestrator Iconic Service Navigation Bar -->
+    <!-- Requirement 1: Only Group Trips is clickable and named 'Group Trips' -->
+    <nav class="ota-services-bar">
+      <div class="ota-services-container">
+        <div class="ota-service-item">
           <span class="service-icon">✈️</span>
           <span class="service-label">Flights</span>
         </div>
-        <div class="mmt-service-item">
+        <div class="ota-service-item">
           <span class="service-icon">🏨</span>
           <span class="service-label">Hotels</span>
         </div>
-        <div class="mmt-service-item">
+        <div class="ota-service-item">
           <span class="service-icon">🏡</span>
           <span class="service-label">Homestays</span>
         </div>
-        <div class="mmt-service-item">
+        <div class="ota-service-item">
           <span class="service-icon">🌴</span>
           <span class="service-label">Holiday Packages</span>
         </div>
-        <div class="mmt-service-item">
+        <div class="ota-service-item">
           <span class="service-icon">🚆</span>
           <span class="service-label">Trains</span>
         </div>
-        <div class="mmt-service-item">
+        <div class="ota-service-item">
           <span class="service-icon">🚌</span>
           <span class="service-label">Buses</span>
         </div>
-        <div class="mmt-service-item">
+        <div class="ota-service-item">
           <span class="service-icon">🚖</span>
           <span class="service-label">Cabs</span>
         </div>
         <!-- ONLY CLICKABLE ITEM -->
-        <a class="mmt-service-item is-clickable active" id="nav-item-grouptrips" title="Plan Collaborative Group Travel with Group Trip Orchestrator">
+        <a class="ota-service-item is-clickable active" id="nav-item-grouptrips" title="Plan Collaborative Group Travel with Orchestrator">
           <span class="service-icon">👥</span>
           <span class="service-label">Group Trips</span>
         </a>
       </div>
     </nav>
 
+    <!-- Requirement 2: Top progress bar removed! Flow is intuitive inside search and Orchestrator chat. -->
+
     <!-- 3. Dynamic Main View Area (Search Widget & Home Content) -->
-    <main id="mmt-view-root">
+    <main id="ota-view-root">
       <!-- Injected by JavaScript -->
     </main>
 
-    <!-- 4. Full-Screen Orchestrator Workspace Mount Point -->
-    <div id="mmt-fullscreen-chat-root"></div>
+    <!-- 4. Full-Screen Orchestrator Chat Workspace Mount Point (Requirement 7) -->
+    <div id="ota-fullscreen-chat-root"></div>
+
+    <!-- Agent trace / audit log / kill switch panel (separate mount so app re-renders do not wipe it) -->
+    <div id="agent-trace-root"></div>
 
     <!-- 5. Spec & HITL Modal Mount Point -->
-    <div id="mmt-spec-modal-container"></div>
+    <div id="ota-spec-modal-container"></div>
 
   </div>
 
